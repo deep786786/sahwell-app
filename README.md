@@ -1,1 +1,68 @@
-# sahwell-app
+# Sahwell — Full-Stack PWA, Community & Health Levels App
+
+Sahwell is an installable Progressive Web App (PWA) for hyper-local neighbor help (10 km radius, 24-hour auto-expiring posts), community tips & knowledge sharing, and 6-pillar holistic wellness tracking backed by **Node.js + Express + SQLite (`node:sqlite`)**.
+
+## Project Structure
+
+- `server/index.js` — Server entry point (loads `.env` and starts HTTP server)
+- `server/app.js` — Express REST API routes, media uploads, proxy-aware cookies, and static hosting
+- `server/db.js` — SQLite schema (`node:sqlite` `DatabaseSync`) & initial data seeding
+- `server/auth.js` — Session tokens + verified Google OAuth 2.0 ID token verification (`GOOGLE_CLIENT_ID`)
+- `server/serializers.js` — API payload formatters
+- `public/index.html` & `public/app.js` — Frontend UI & PWA client
+- `public/manifest.webmanifest`, `public/sw.js`, `public/offline.html`, `public/icons/` — Installable PWA & offline shell
+- `Dockerfile`, `.dockerignore`, `render.yaml`, `railway.json` — Cloud & container deployment configs
+- `tests/api.test.js` — Automated end-to-end API test suite (`node --test`)
+
+## Quick Start (Local)
+
+```bash
+npm install
+node server/index.js
+```
+
+Open `http://localhost:3000` in your browser.
+
+## PWA Installation (Mobile & Desktop)
+
+- **Chrome / Edge / Android**: Visit the live HTTPS (or `localhost`) URL and click **Install App** in the browser bar or open **Menu -> Install Sahwell App**.
+- **iOS Safari**: Tap **Share -> Add to Home Screen**.
+- Static app shell assets are cached via `public/sw.js`, while `/api/*` stays network-first so feed/wellness data never serves stale cached responses.
+
+## Real Google OAuth 2.0 Setup
+
+1. Open [Google Cloud Console](https://console.cloud.google.com/) -> **APIs & Services -> Credentials**.
+2. Create an **OAuth client ID** (Application type: **Web application**).
+3. Under **Authorized JavaScript origins**, add:
+   - `http://localhost:3000` (for local testing)
+   - Your production HTTPS domain (e.g. `https://sahwell.onrender.com`)
+4. Copy `.env.example` to `.env` and set `GOOGLE_CLIENT_ID=<your-client-id>`.
+5. Restart the server. When `GOOGLE_CLIENT_ID` is set, the backend strictly verifies `aud`, `iss`, `exp`, and `email_verified` via Google and disables passwordless dev sign-in.
+
+## Deployment Options
+
+### Option 1: Render (`render.yaml`)
+1. Push this folder to a GitHub repository.
+2. In Render, choose **New -> Blueprint** and select the repo (`render.yaml` auto-configures `/var/data` persistent disk for SQLite + `/uploads`).
+3. Add your `GOOGLE_CLIENT_ID` in Render Environment Variables if using Google OAuth.
+
+### Option 2: Railway (`railway.json` + `Dockerfile`)
+1. Connect the repo in Railway (uses `Dockerfile` automatically).
+2. Attach a persistent Volume mounted at `/app/data` (or configure `DB_PATH` + `UPLOADS_DIR` on a shared mount).
+3. Set `GOOGLE_CLIENT_ID` (optional) and deploy.
+
+### Option 3: Docker (Any VPS / Fly.io / Cloud Run)
+```bash
+docker build -t sahwell-app .
+docker run -d -p 3000:3000 \
+  -v sahwell_data:/app/data \
+  -v sahwell_uploads:/app/uploads \
+  -e GOOGLE_CLIENT_ID="your-client-id" \
+  sahwell-app
+```
+
+## Run Tests
+
+```bash
+node --test tests/api.test.js
+```

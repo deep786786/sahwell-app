@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sahwell — Offline</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      background: #FAF9F6;
+      color: #0F172A;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+    .card {
+      max-width: 360px;
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 24px;
+      padding: 28px 24px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+    }
+    h1 { font-size: 20px; margin: 12px 0 8px; }
+    p { font-size: 13px; color: #64748B; line-height: 1.5; margin: 0 0 20px; }
+    button {
+      background: #10B981;
+      color: #FFFFFF;
+      border: 0;
+      border-radius: 14px;
+      padding: 12px 20px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <img src="/icons/icon-192.png" alt="Sahwell" width="68" height="68" style="border-radius:16px;" />
+    <h1>You're Offline</h1>
+    <p>Sahwell couldn't reach the server right now. Check your internet connection and tap below to reconnect.</p>
+    <button onclick="window.location.reload()">Try Again</button>
+  </div>
+</body>
+</html>

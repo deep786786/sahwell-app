@@ -1,0 +1,734 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const express = require('express');
+const { initDatabase } = require('./db');
+const {
+  COOKIE_NAME,
+  SESSION_TTL_MS,
+  extractToken,
+  createSession,
+  verifyGoogleCredential,
+  findOrCreateUser,
+  requireAuth
+} = require('./auth');
+const {
+  serializeUser,
+  getBlockedNames,
+  getFeedPostsForUser,
+  getCommunityPostsForUser,
+  getWellnessForUser,
+  getActivityLogForUser,
+  buildBootstrapPayload
+} = require('./serializers');
+
+const ALLOWED_CATEGORIES = new Set([
+  'Food',
+  'Water',
+  'Health',
+  'Tools',
+  'Ride',
+  'Education',
+  'Lift',
+  'Others'
+]);
+
+const ALLOWED_UPLOAD_MIMES = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+  'audio/webm': 'webm',
+  'audio/ogg': 'ogg',
+  'audio/mp4': 'm4a',
+  'audio/mpeg': 'mp3'
+};
+
+function countWords(str) {
+  const trimmed = String(str || '').trim();
+  return trimmed ? trimmed.split(/\s+/).length : 0;
+}
+
+function clampScore(val, fallback = 0) {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.max(0, Math.min(100, Math.round(num)));
+}
+
+function sanitizeImageUrl(rawUrl) {
+  if (rawUrl === undefined || rawUrl === null || rawUrl === '') return { ok: true, url: '' };
+  if (typeof rawUrl !== 'string' || rawUrl.length > 1000) {
+    return { ok: false, error: 'Image URL is too long or invalid.' };
+  }
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return { ok: true, url: '' };
+  if (/^\/uploads\/[a-zA-Z0-9._-]+$/.test(trimmed)) {
+    return { ok: true, url: trimmed };
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return { ok: true, url: trimmed };
+    }
+  } catch {}
+  return { ok: false, error: 'Image URL must use http(s) or /uploads/.' };
+}
+
+function computePolarMapCoords(db, distanceKm) {
+  const existing = db
+    .prepare('SELECT map_x, map_y FROM feed_posts WHERE expires_at > ?')
+    .all(Date.now());
+  const rNorm = Math.min(41, Math.max(11, (Number(distanceKm) / 10) * 39 + 6));
+  let best = { x: 50 + Math.round(rNorm), y: 50, minD: -1 };
+  for (let i = 0; i < 16; i++) {
+    const angle = (i / 16) * Math.PI * 2 + 0.35;
+    const cx = Math.round(50 + rNorm * Math.cos(angle));
+    const cy = Math.round(50 + rNorm * Math.sin(angle));
+    const minD =
+      existing.length === 0
+        ? 999
+        : Math.min(...existing.map((p) => Math.hypot(cx - p.map_x, cy - p.map_y)));
+    if (minD > best.minD) {
+      best = { x: cx, y: cy, minD };
+    }
+  }
+  return { mapX: best.x, mapY: best.y };
+}
+
+function createApp(options = {}) {
+  const db = options.db || initDatabase(options.dbPath);
+  const uploadsDir = options.uploadsDir || process.env.UPLOADS_DIR || path.join(__dirname, '..', 'uploads');
+  const publicDir = options.publicDir || path.join(__dirname, '..', 'public');
+
+  fs.mkdirSync(uploadsDir, { recursive: true });
+
+  const app = express();
+  app.set('trust proxy', 1);
+  app.use(express.json({ limit: '6mb' }));
+
+  // Ensure PWA service worker is never aggressively cached
+  app.get('/sw.js', (req, res, next) => {
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    next();
+  });
+
+  // Serve uploaded media and static frontend
+  app.use('/uploads', express.static(uploadsDir, { maxAge: '1d' }));
+  app.use(express.static(publicDir));
+
+  // Health check
+  app.get('/api/health', (req, res) => {
+    res.json({ ok: true, timestamp: Date.now() });
+  });
+
+  // Auth configuration (tells frontend whether real Google OAuth is active)
+  app.get('/api/auth/config', (req, res) => {
+    const clientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
+    res.json({
+      googleClientId: clientId || null,
+      mode: clientId ? 'google_oauth' : 'dev_google_signin'
+    });
+  });
+
+  // Google Sign-In (supports verified Google ID token OR local dev Google sign-in)
+  app.post('/api/auth/google', async (req, res) => {
+    try {
+      const { idToken, email, name } = req.body || {};
+      const configuredClientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
+      let profile;
+
+      if (idToken) {
+        profile = await verifyGoogleCredential(idToken);
+      } else if (configuredClientId) {
+        return res.status(401).json({ error: 'Google ID token is required when Google OAuth is enabled.' });
+      } else {
+        const cleanEmail = String(email || '').trim().toLowerCase();
+        if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+          return res.status(400).json({ error: 'Please provide a valid Google email address.' });
+        }
+        profile = {
+          email: cleanEmail,
+          name: String(name || '').trim() || cleanEmail.split('@')[0]
+        };
+      }
+
+      const user = findOrCreateUser(db, profile);
+      const { token } = createSession(db, user.id);
+
+      db.prepare('INSERT INTO activity_logs (user_id, type, text, created_at) VALUES (?, ?, ?, ?)').run(
+        user.id,
+        'auth',
+        'Signed in with Google',
+        Date.now()
+      );
+
+      const isHttps = Boolean(req.secure || req.headers['x-forwarded-proto'] === 'https');
+      res.cookie(COOKIE_NAME, token, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: isHttps,
+        maxAge: SESSION_TTL_MS,
+        path: '/'
+      });
+
+      res.json({
+        token,
+        ...buildBootstrapPayload(db, user)
+      });
+    } catch (err) {
+      res.status(401).json({ error: err.message || 'Google authentication failed' });
+    }
+  });
+
+  // Logout
+  app.post('/api/auth/logout', (req, res) => {
+    const token = extractToken(req);
+    if (token) {
+      db.prepare('DELETE FROM sessions WHERE token = ?').run(token);
+    }
+    const isHttps = Boolean(req.secure || req.headers['x-forwarded-proto'] === 'https');
+    res.clearCookie(COOKIE_NAME, { path: '/', secure: isHttps, sameSite: 'lax' });
+    res.json({ ok: true });
+  });
+
+  const auth = requireAuth(db);
+
+  // Full bootstrap state for authenticated user
+  app.get('/api/bootstrap', auth, (req, res) => {
+    res.json(buildBootstrapPayload(db, req.user));
+  });
+
+  // Update profile & app preferences
+  app.patch('/api/profile', auth, (req, res) => {
+    const body = req.body || {};
+    const updates = [];
+    const params = [];
+
+    if (typeof body.name === 'string') {
+      const cleanName = body.name.trim();
+      if (!cleanName || cleanName.length > 60) {
+        return res.status(400).json({ error: 'Name must be 1-60 characters.' });
+      }
+      updates.push('name = ?');
+      params.push(cleanName);
+    }
+    if (typeof body.location === 'string') {
+      updates.push('location = ?');
+      params.push(body.location.trim().slice(0, 80) || 'Patiala, Punjab');
+    }
+    if (typeof body.bio === 'string') {
+      updates.push('bio = ?');
+      params.push(body.bio.trim().slice(0, 200));
+    }
+    if (body.theme === 'light' || body.theme === 'dark') {
+      updates.push('theme = ?');
+      params.push(body.theme);
+    }
+    if (['en', 'hi', 'pa'].includes(body.language)) {
+      updates.push('language = ?');
+      params.push(body.language);
+    }
+    if (body.radiusKm !== undefined) {
+      const r = Math.max(1, Math.min(10, Math.round(Number(body.radiusKm) || 10)));
+      updates.push('radius_km = ?');
+      params.push(r);
+    }
+    if (typeof body.locationPrivacy === 'boolean') {
+      updates.push('location_privacy = ?');
+      params.push(body.locationPrivacy ? 1 : 0);
+    }
+    if (typeof body.notificationsEnabled === 'boolean') {
+      updates.push('notifications_enabled = ?');
+      params.push(body.notificationsEnabled ? 1 : 0);
+    }
+    if (typeof body.fullWidthDesktop === 'boolean') {
+      updates.push('full_width_desktop = ?');
+      params.push(body.fullWidthDesktop ? 1 : 0);
+    }
+
+    if (updates.length > 0) {
+      params.push(req.user.id);
+      db.prepare(`UPDATE users SET ${updates.join(', ')} WHERE id = ?`).run(...params);
+    }
+
+    const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
+    if (typeof body.name === 'string' && updated.name !== req.user.name) {
+      db.prepare('UPDATE feed_posts SET author_name = ? WHERE user_id = ?').run(updated.name, req.user.id);
+      db.prepare('UPDATE feed_replies SET author_name = ? WHERE user_id = ?').run(updated.name, req.user.id);
+      db.prepare('UPDATE community_posts SET author_name = ? WHERE user_id = ?').run(updated.name, req.user.id);
+      db.prepare('UPDATE community_comments SET author_name = ? WHERE user_id = ?').run(updated.name, req.user.id);
+    }
+
+    res.json({
+      user: serializeUser(updated),
+      feedPosts: getFeedPostsForUser(db, updated.id, updated.radius_km),
+      communityPosts: getCommunityPostsForUser(db, updated.id)
+    });
+  });
+
+  // Media upload (images & voice audio) via base64 data URL
+  app.post('/api/uploads', auth, (req, res) => {
+    const { dataUrl } = req.body || {};
+    if (typeof dataUrl !== 'string') {
+      return res.status(400).json({ error: 'Missing media dataUrl.' });
+    }
+    const match = dataUrl.match(/^data:([a-zA-Z0-9/+.-]+)(?:;[^;,]+)*;base64,(.+)$/);
+    if (!match) {
+      return res.status(400).json({ error: 'Invalid base64 data URL format.' });
+    }
+    const mime = match[1].toLowerCase();
+    const ext = ALLOWED_UPLOAD_MIMES[mime];
+    if (!ext) {
+      return res.status(400).json({ error: `Unsupported media type: ${mime}` });
+    }
+    const buffer = Buffer.from(match[2], 'base64');
+    if (buffer.length === 0 || buffer.length > 4 * 1024 * 1024) {
+      return res.status(400).json({ error: 'File must be between 1 byte and 4 MB.' });
+    }
+
+    const filename = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+    fs.writeFileSync(path.join(uploadsDir, filename), buffer);
+    res.status(201).json({ url: `/uploads/${filename}` });
+  });
+
+  // Nearby Feed: List
+  app.get('/api/feed', auth, (req, res) => {
+    const radius = Number(req.query.radiusKm || req.user.radius_km || 10);
+    res.json({
+      feedPosts: getFeedPostsForUser(db, req.user.id, radius)
+    });
+  });
+
+  // Nearby Feed: Create (24h expiry + max 30 words reason)
+  app.post('/api/feed', auth, (req, res) => {
+    const { type, category, title, reason, image } = req.body || {};
+    const cleanType = type === 'GIVE HELP' ? 'GIVE HELP' : type === 'NEED' ? 'NEED' : '';
+    if (!cleanType) {
+      return res.status(400).json({ error: 'Post type must be NEED or GIVE HELP.' });
+    }
+    const cleanCat = ALLOWED_CATEGORIES.has(category) ? category : 'Others';
+    const cleanTitle = String(title || '').trim();
+    const cleanReason = String(reason || '').trim();
+
+    if (!cleanTitle || cleanTitle.length > 120) {
+      return res.status(400).json({ error: 'Title is required (max 120 characters).' });
+    }
+    if (!cleanReason) {
+      return res.status(400).json({ error: 'Reason is required.' });
+    }
+    if (countWords(cleanReason) > 30) {
+      return res.status(400).json({ error: 'Reason cannot exceed 30 words.' });
+    }
+
+    const imgCheck = sanitizeImageUrl(image);
+    if (!imgCheck.ok) {
+      return res.status(400).json({ error: imgCheck.error });
+    }
+    const cleanImage = imgCheck.url;
+    const now = Date.now();
+    const expiresAt = now + 24 * 3600 * 1000;
+    const id = 'p_' + crypto.randomUUID().slice(0, 10);
+    const distance = Number((Math.random() * Math.max(1, req.user.radius_km - 0.5) + 0.4).toFixed(1));
+    const { mapX, mapY } = computePolarMapCoords(db, distance);
+
+    db.prepare(`
+      INSERT INTO feed_posts (
+        id, user_id, type, category, title, reason, author_name, distance_km, map_x, map_y, image_url, created_at, expires_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      id,
+      req.user.id,
+      cleanType,
+      cleanCat,
+      cleanTitle,
+      cleanReason,
+      req.user.name,
+      distance,
+      mapX,
+      mapY,
+      cleanImage,
+      now,
+      expiresAt
+    );
+
+    db.prepare('INSERT INTO activity_logs (user_id, type, text, created_at) VALUES (?, ?, ?, ?)').run(
+      req.user.id,
+      'post',
+      `Posted "${cleanTitle}"`,
+      now
+    );
+
+    res.status(201).json({
+      feedPosts: getFeedPostsForUser(db, req.user.id, req.user.radius_km),
+      activityLog: getActivityLogForUser(db, req.user.id)
+    });
+  });
+
+  // Nearby Feed: Delete / Resolve own post
+  app.delete('/api/feed/:id', auth, (req, res) => {
+    const post = db.prepare('SELECT * FROM feed_posts WHERE id = ?').get(req.params.id);
+    if (!post) {
+      return res.status(404).json({ error: 'Post not found.' });
+    }
+    if (post.user_id !== req.user.id) {
+      return res.status(403).json({ error: 'You can only remove your own posts.' });
+    }
+
+    db.prepare('DELETE FROM feed_posts WHERE id = ?').run(post.id);
+    db.prepare('INSERT INTO activity_logs (user_id, type, text, created_at) VALUES (?, ?, ?, ?)').run(
+      req.user.id,
+      'post',
+      `Resolved & closed "${post.title}"`,
+      Date.now()
+    );
+
+    res.json({
+      ok: true,
+      feedPosts: getFeedPostsForUser(db, req.user.id, req.user.radius_km),
+      activityLog: getActivityLogForUser(db, req.user.id)
+    });
+  });
+
+  // Nearby Feed: Add reply (text or voice note)
+  app.post('/api/feed/:id/replies', auth, (req, res) => {
+    const post = db.prepare('SELECT * FROM feed_posts WHERE id = ?').get(req.params.id);
+    if (!post) {
+      return res.status(404).json({ error: 'Post not found.' });
+    }
+    if (post.expires_at <= Date.now()) {
+      return res.status(410).json({ error: 'This post has expired after 24 hours.' });
+    }
+
+    const { text, isVoice, audioUrl, durationSec } = req.body || {};
+    const cleanText = String(text || '').trim();
+    if (!cleanText && !audioUrl) {
+      return res.status(400).json({ error: 'Reply text or audio is required.' });
+    }
+
+    const now = Date.now();
+    const replyId = 'r_' + crypto.randomUUID().slice(0, 10);
+    const cleanAudio = typeof audioUrl === 'string' && audioUrl.startsWith('/uploads/') ? audioUrl : '';
+    const dur = Math.max(0, Math.min(300, Math.round(Number(durationSec) || 0)));
+
+    db.prepare(`
+      INSERT INTO feed_replies (id, post_id, user_id, author_name, text, is_voice, audio_url, duration_sec, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      replyId,
+      post.id,
+      req.user.id,
+      req.user.name,
+      cleanText || `Voice note (0:${String(dur).padStart(2, '0')})`,
+      isVoice ? 1 : 0,
+      cleanAudio,
+      dur,
+      now
+    );
+
+    db.prepare('INSERT INTO activity_logs (user_id, type, text, created_at) VALUES (?, ?, ?, ?)').run(
+      req.user.id,
+      'help',
+      `${isVoice ? 'Sent voice help on' : 'Replied to'} "${post.title}"`,
+      now
+    );
+
+    res.status(201).json({
+      feedPosts: getFeedPostsForUser(db, req.user.id, req.user.radius_km),
+      activityLog: getActivityLogForUser(db, req.user.id)
+    });
+  });
+
+  // Community: List
+  app.get('/api/community', auth, (req, res) => {
+    res.json({
+      communityPosts: getCommunityPostsForUser(db, req.user.id)
+    });
+  });
+
+  // Community: Create tip / experience
+  app.post('/api/community', auth, (req, res) => {
+    const { title, text, category, image } = req.body || {};
+    const cleanTitle = String(title || '').trim();
+    const cleanText = String(text || '').trim();
+    const cleanCat =
+      category === 'Knowledge & Experience' ? 'Knowledge & Experience' : 'Tips & Tricks (Grow Plants)';
+
+    if (!cleanTitle || !cleanText) {
+      return res.status(400).json({ error: 'Both title and experience text are required.' });
+    }
+
+    const imgCheck = sanitizeImageUrl(image);
+    if (!imgCheck.ok) {
+      return res.status(400).json({ error: imgCheck.error });
+    }
+    const now = Date.now();
+    const id = 'c_' + crypto.randomUUID().slice(0, 10);
+    const cleanImage = imgCheck.url;
+
+    db.prepare(`
+      INSERT INTO community_posts (id, user_id, author_name, avatar_color, category, title, text, image_url, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      id,
+      req.user.id,
+      req.user.name,
+      req.user.avatar_color || 'bg-emerald-600',
+      cleanCat,
+      cleanTitle.slice(0, 140),
+      cleanText.slice(0, 1500),
+      cleanImage,
+      now
+    );
+
+    db.prepare('INSERT INTO activity_logs (user_id, type, text, created_at) VALUES (?, ?, ?, ?)').run(
+      req.user.id,
+      'community',
+      `Shared community post "${cleanTitle.slice(0, 60)}"`,
+      now
+    );
+
+    res.status(201).json({
+      communityPosts: getCommunityPostsForUser(db, req.user.id),
+      activityLog: getActivityLogForUser(db, req.user.id)
+    });
+  });
+
+  // Community: Delete own post
+  app.delete('/api/community/:id', auth, (req, res) => {
+    const post = db.prepare('SELECT * FROM community_posts WHERE id = ?').get(req.params.id);
+    if (!post) {
+      return res.status(404).json({ error: 'Community post not found.' });
+    }
+    if (post.user_id !== req.user.id) {
+      return res.status(403).json({ error: 'You can only delete your own community posts.' });
+    }
+
+    db.prepare('DELETE FROM community_posts WHERE id = ?').run(post.id);
+    db.prepare('INSERT INTO activity_logs (user_id, type, text, created_at) VALUES (?, ?, ?, ?)').run(
+      req.user.id,
+      'community',
+      `Deleted community post "${post.title.slice(0, 60)}"`,
+      Date.now()
+    );
+
+    res.json({
+      ok: true,
+      communityPosts: getCommunityPostsForUser(db, req.user.id),
+      activityLog: getActivityLogForUser(db, req.user.id)
+    });
+  });
+
+  // Community: Toggle Thanks
+  app.post('/api/community/:id/thanks', auth, (req, res) => {
+    const post = db.prepare('SELECT id FROM community_posts WHERE id = ?').get(req.params.id);
+    if (!post) return res.status(404).json({ error: 'Community post not found.' });
+
+    const existing = db
+      .prepare('SELECT 1 FROM community_thanks WHERE post_id = ? AND user_id = ?')
+      .get(post.id, req.user.id);
+
+    if (existing) {
+      db.prepare('DELETE FROM community_thanks WHERE post_id = ? AND user_id = ?').run(post.id, req.user.id);
+    } else {
+      db.prepare('INSERT INTO community_thanks (post_id, user_id, created_at) VALUES (?, ?, ?)').run(
+        post.id,
+        req.user.id,
+        Date.now()
+      );
+    }
+
+    res.json({
+      communityPosts: getCommunityPostsForUser(db, req.user.id)
+    });
+  });
+
+  // Community: Toggle Repost
+  app.post('/api/community/:id/repost', auth, (req, res) => {
+    const post = db.prepare('SELECT id FROM community_posts WHERE id = ?').get(req.params.id);
+    if (!post) return res.status(404).json({ error: 'Community post not found.' });
+
+    const existing = db
+      .prepare('SELECT 1 FROM community_reposts WHERE post_id = ? AND user_id = ?')
+      .get(post.id, req.user.id);
+
+    if (existing) {
+      db.prepare('DELETE FROM community_reposts WHERE post_id = ? AND user_id = ?').run(post.id, req.user.id);
+    } else {
+      db.prepare('INSERT INTO community_reposts (post_id, user_id, created_at) VALUES (?, ?, ?)').run(
+        post.id,
+        req.user.id,
+        Date.now()
+      );
+    }
+
+    res.json({
+      communityPosts: getCommunityPostsForUser(db, req.user.id)
+    });
+  });
+
+  // Community: Add comment
+  app.post('/api/community/:id/comments', auth, (req, res) => {
+    const post = db.prepare('SELECT id FROM community_posts WHERE id = ?').get(req.params.id);
+    if (!post) return res.status(404).json({ error: 'Community post not found.' });
+
+    const text = String((req.body && req.body.text) || '').trim();
+    if (!text) return res.status(400).json({ error: 'Comment text is required.' });
+
+    const id = 'cc_' + crypto.randomUUID().slice(0, 10);
+    db.prepare(`
+      INSERT INTO community_comments (id, post_id, user_id, author_name, text, created_at)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `).run(id, post.id, req.user.id, req.user.name, text.slice(0, 500), Date.now());
+
+    res.status(201).json({
+      communityPosts: getCommunityPostsForUser(db, req.user.id)
+    });
+  });
+
+  // Report & block post author
+  app.post('/api/community/:id/report', auth, (req, res) => {
+    const post = db.prepare('SELECT author_name FROM community_posts WHERE id = ?').get(req.params.id);
+    if (!post) return res.status(404).json({ error: 'Community post not found.' });
+    if (post.author_name === req.user.name) {
+      return res.status(400).json({ error: 'Cannot block yourself.' });
+    }
+
+    db.prepare('INSERT OR IGNORE INTO blocked_users (user_id, blocked_name, reason, created_at) VALUES (?, ?, ?, ?)').run(
+      req.user.id,
+      post.author_name,
+      'Reported community post',
+      Date.now()
+    );
+
+    res.json({
+      blockedUsers: getBlockedNames(db, req.user.id),
+      communityPosts: getCommunityPostsForUser(db, req.user.id),
+      feedPosts: getFeedPostsForUser(db, req.user.id, req.user.radius_km)
+    });
+  });
+
+  // Wellness: Save Daily Check-in
+  app.put('/api/wellness/checkin', auth, (req, res) => {
+    const body = req.body || {};
+    const cur = db.prepare('SELECT * FROM health_pillars WHERE user_id = ?').get(req.user.id);
+    const next = {
+      nothingness: clampScore(body.nothingness, cur ? cur.nothingness : 100),
+      pureness: clampScore(body.pureness, cur ? cur.pureness : 100),
+      gratitude: clampScore(body.gratitude, cur ? cur.gratitude : 80),
+      balanceEnergy: clampScore(body.balanceEnergy, cur ? cur.balance_energy : 100),
+      kindness: clampScore(body.kindness, cur ? cur.kindness : 75),
+      physicalActivity: clampScore(body.physicalActivity, cur ? cur.physical_activity : 50)
+    };
+
+    const overall = Math.round(
+      (next.nothingness +
+        next.pureness +
+        next.gratitude +
+        next.balanceEnergy +
+        next.kindness +
+        next.physicalActivity) /
+        6
+    );
+    const now = Date.now();
+
+    db.prepare(`
+      UPDATE health_pillars
+      SET nothingness = ?, pureness = ?, gratitude = ?, balance_energy = ?, kindness = ?, physical_activity = ?, updated_at = ?
+      WHERE user_id = ?
+    `).run(
+      next.nothingness,
+      next.pureness,
+      next.gratitude,
+      next.balanceEnergy,
+      next.kindness,
+      next.physicalActivity,
+      now,
+      req.user.id
+    );
+
+    // Update the latest point of Weekly, Monthly, Yearly charts
+    for (const period of ['Weekly', 'Monthly', 'Yearly']) {
+      const latest = db
+        .prepare('SELECT id FROM health_history WHERE user_id = ? AND period = ? ORDER BY sort_order DESC LIMIT 1')
+        .get(req.user.id, period);
+      if (latest) {
+        db.prepare('UPDATE health_history SET score = ?, updated_at = ? WHERE id = ?').run(overall, now, latest.id);
+      }
+    }
+
+    db.prepare('INSERT INTO activity_logs (user_id, type, text, created_at) VALUES (?, ?, ?, ?)').run(
+      req.user.id,
+      'health',
+      `Synced Daily Wellness Check-in (${overall}%)`,
+      now
+    );
+
+    res.json({
+      overallScore: overall,
+      health: getWellnessForUser(db, req.user.id),
+      activityLog: getActivityLogForUser(db, req.user.id)
+    });
+  });
+
+  // Wellness: Update Chart Period
+  app.patch('/api/wellness/period', auth, (req, res) => {
+    const period = req.body && req.body.period;
+    if (!['Weekly', 'Monthly', 'Yearly'].includes(period)) {
+      return res.status(400).json({ error: 'Invalid period.' });
+    }
+    db.prepare('UPDATE health_pillars SET chart_period = ?, updated_at = ? WHERE user_id = ?').run(
+      period,
+      Date.now(),
+      req.user.id
+    );
+    res.json({ health: getWellnessForUser(db, req.user.id) });
+  });
+
+  // Block / Unblock user
+  app.post('/api/blocks', auth, (req, res) => {
+    const name = String((req.body && req.body.name) || '').trim();
+    if (!name || name === req.user.name) {
+      return res.status(400).json({ error: 'Invalid user name to block.' });
+    }
+    db.prepare('INSERT OR IGNORE INTO blocked_users (user_id, blocked_name, reason, created_at) VALUES (?, ?, ?, ?)').run(
+      req.user.id,
+      name,
+      'Blocked by user',
+      Date.now()
+    );
+    res.json({
+      blockedUsers: getBlockedNames(db, req.user.id),
+      feedPosts: getFeedPostsForUser(db, req.user.id, req.user.radius_km),
+      communityPosts: getCommunityPostsForUser(db, req.user.id)
+    });
+  });
+
+  app.delete('/api/blocks/:name', auth, (req, res) => {
+    const name = decodeURIComponent(req.params.name);
+    db.prepare('DELETE FROM blocked_users WHERE user_id = ? AND blocked_name = ?').run(req.user.id, name);
+    res.json({
+      blockedUsers: getBlockedNames(db, req.user.id),
+      feedPosts: getFeedPostsForUser(db, req.user.id, req.user.radius_km),
+      communityPosts: getCommunityPostsForUser(db, req.user.id)
+    });
+  });
+
+  // SPA fallback for non-API routes
+  app.use((req, res, next) => {
+    if (req.path.startsWith('/api/') || req.path.startsWith('/uploads/')) {
+      return res.status(404).json({ error: 'Endpoint not found' });
+    }
+    const indexPath = path.join(publicDir, 'index.html');
+    if (fs.existsSync(indexPath)) {
+      return res.sendFile(indexPath);
+    }
+    next();
+  });
+
+  return { app, db };
+}
+
+module.exports = {
+  createApp
+};

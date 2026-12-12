@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const express = require('express');
-const { initDatabase } = require('./db');
+const { initDatabase, ensureUserWellness } = require('./db');
 const {
   COOKIE_NAME,
   SESSION_TTL_MS,
@@ -15,6 +15,8 @@ const {
   requireAuth
 } = require('./auth');
 const {
+  normalizeCoords,
+  resolveViewerCoords,
   serializeUser,
   getBlockedNames,
   getFeedPostsForUser,
@@ -46,6 +48,8 @@ const ALLOWED_UPLOAD_MIMES = {
   'audio/mp4': 'm4a',
   'audio/mpeg': 'mp3'
 };
+
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 function countWords(str) {
   const trimmed = String(str || '').trim();
@@ -80,25 +84,9 @@ function sanitizeImageUrl(rawUrl) {
   return { ok: false, error: 'Image URL must use http(s) or /uploads/.' };
 }
 
-function computePolarMapCoords(db, distanceKm) {
-  const existing = db
-    .prepare('SELECT map_x, map_y FROM feed_posts WHERE expires_at > ?')
-    .all(Date.now());
-  const rNorm = Math.min(41, Math.max(11, (Number(distanceKm) / 10) * 39 + 6));
-  let best = { x: 50 + Math.round(rNorm), y: 50, minD: -1 };
-  for (let i = 0; i < 16; i++) {
-    const angle = (i / 16) * Math.PI * 2 + 0.35;
-    const cx = Math.round(50 + rNorm * Math.cos(angle));
-    const cy = Math.round(50 + rNorm * Math.sin(angle));
-    const minD =
-      existing.length === 0
-        ? 999
-        : Math.min(...existing.map((p) => Math.hypot(cx - p.map_x, cy - p.map_y)));
-    if (minD > best.minD) {
-      best = { x: cx, y: cy, minD };
-    }
-  }
-  return { mapX: best.x, mapY: best.y };
+function getQueryViewerCoords(req, userRow) {
+  const queryCoords = normalizeCoords(req.query && req.query.lat, req.query && req.query.lng);
+  return resolveViewerCoords(queryCoords, userRow);
 }
 
 function createApp(options = {}) {
@@ -138,12 +126,9 @@ function createApp(options = {}) {
   // Auth configuration (tells frontend whether real Google OAuth is active)
   app.get('/api/auth/config', (req, res) => {
     const clientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
-    const devLoginAllowed =
-      !clientId && (process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEV_LOGIN === 'true');
     res.json({
       googleClientId: clientId || null,
-      mode: clientId ? 'google_oauth' : 'dev_google_signin',
-      devLoginAllowed
+      configured: Boolean(clientId)
     });
   });
 
@@ -154,37 +139,27 @@ function createApp(options = {}) {
     if (!user) {
       return res.json({ authenticated: false });
     }
+    const queryCoords = normalizeCoords(req.query && req.query.lat, req.query && req.query.lng);
     return res.json({
       authenticated: true,
-      ...buildBootstrapPayload(db, user)
+      ...buildBootstrapPayload(db, user, queryCoords)
     });
   });
 
-  // Google Sign-In (supports verified Google ID token OR local dev Google sign-in)
+  // Google Sign-In (requires GOOGLE_CLIENT_ID and verified Google ID token)
   app.post('/api/auth/google', async (req, res) => {
     try {
-      const { idToken, email, name } = req.body || {};
       const configuredClientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
-      if (process.env.NODE_ENV === 'production' && !configuredClientId && process.env.ALLOW_DEV_LOGIN !== 'true') {
-        return res.status(503).json({ error: 'Google OAuth is required in production.' });
-      }
-      let profile;
-
-      if (idToken) {
-        profile = await verifyGoogleCredential(idToken);
-      } else if (configuredClientId) {
-        return res.status(401).json({ error: 'Google ID token is required when Google OAuth is enabled.' });
-      } else {
-        const cleanEmail = String(email || '').trim().toLowerCase();
-        if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-          return res.status(400).json({ error: 'Please provide a valid Google email address.' });
-        }
-        profile = {
-          email: cleanEmail,
-          name: String(name || '').trim() || cleanEmail.split('@')[0]
-        };
+      if (!configuredClientId) {
+        return res.status(503).json({ error: 'Google OAuth is not configured on the server.' });
       }
 
+      const { idToken } = req.body || {};
+      if (typeof idToken !== 'string' || !idToken.trim()) {
+        return res.status(401).json({ error: 'Google ID token is required.' });
+      }
+
+      const profile = await verifyGoogleCredential(idToken.trim());
       const user = findOrCreateUser(db, profile);
       const { token } = createSession(db, user.id);
 
@@ -209,7 +184,8 @@ function createApp(options = {}) {
         ...buildBootstrapPayload(db, user)
       });
     } catch (err) {
-      res.status(401).json({ error: err.message || 'Google authentication failed' });
+      const status = err && err.statusCode === 503 ? 503 : 401;
+      res.status(status).json({ error: err.message || 'Google authentication failed' });
     }
   });
 
@@ -228,7 +204,8 @@ function createApp(options = {}) {
 
   // Full bootstrap state for authenticated user
   app.get('/api/bootstrap', auth, (req, res) => {
-    res.json(buildBootstrapPayload(db, req.user));
+    const queryCoords = normalizeCoords(req.query && req.query.lat, req.query && req.query.lng);
+    res.json(buildBootstrapPayload(db, req.user, queryCoords));
   });
 
   // Update profile & app preferences
@@ -247,11 +224,23 @@ function createApp(options = {}) {
     }
     if (typeof body.location === 'string') {
       updates.push('location = ?');
-      params.push(body.location.trim().slice(0, 80) || 'Patiala, Punjab');
+      params.push(body.location.trim().slice(0, 80));
     }
     if (typeof body.bio === 'string') {
       updates.push('bio = ?');
       params.push(body.bio.trim().slice(0, 200));
+    }
+    if (Object.prototype.hasOwnProperty.call(body, 'lat') || Object.prototype.hasOwnProperty.call(body, 'lng')) {
+      if (body.lat === null && body.lng === null) {
+        updates.push('lat = NULL', 'lng = NULL');
+      } else {
+        const coords = normalizeCoords(body.lat, body.lng);
+        if (!coords) {
+          return res.status(400).json({ error: 'Valid latitude (-90..90) and longitude (-180..180) are required.' });
+        }
+        updates.push('lat = ?', 'lng = ?');
+        params.push(coords.lat, coords.lng);
+      }
     }
     if (body.theme === 'light' || body.theme === 'dark') {
       updates.push('theme = ?');
@@ -293,9 +282,10 @@ function createApp(options = {}) {
       db.prepare('UPDATE blocked_users SET blocked_name = ? WHERE blocked_user_id = ?').run(updated.name, req.user.id);
     }
 
+    const viewerCoords = getQueryViewerCoords(req, updated);
     res.json({
       user: serializeUser(updated),
-      feedPosts: getFeedPostsForUser(db, updated.id, updated.radius_km),
+      feedPosts: getFeedPostsForUser(db, updated.id, updated.radius_km, viewerCoords),
       communityPosts: getCommunityPostsForUser(db, updated.id)
     });
   });
@@ -332,14 +322,15 @@ function createApp(options = {}) {
     const fallbackRadius = Number(req.user.radius_km || 10);
     const effectiveRadius = Number.isFinite(parsedRadius) && parsedRadius > 0 ? parsedRadius : fallbackRadius;
     const radius = Math.max(1, Math.min(10, effectiveRadius));
+    const viewerCoords = getQueryViewerCoords(req, req.user);
     res.json({
-      feedPosts: getFeedPostsForUser(db, req.user.id, radius)
+      feedPosts: getFeedPostsForUser(db, req.user.id, radius, viewerCoords)
     });
   });
 
-  // Nearby Feed: Create (24h expiry + max 30 words reason)
+  // Nearby Feed: Create (24h expiry + max 30 words reason + optional real GPS lat/lng)
   app.post('/api/feed', auth, (req, res) => {
-    const { type, category, title, reason, image } = req.body || {};
+    const { type, category, title, reason, image, lat, lng } = req.body || {};
     const cleanType = type === 'GIVE HELP' ? 'GIVE HELP' : type === 'NEED' ? 'NEED' : '';
     if (!cleanType) {
       return res.status(400).json({ error: 'Post type must be NEED or GIVE HELP.' });
@@ -363,16 +354,15 @@ function createApp(options = {}) {
       return res.status(400).json({ error: imgCheck.error });
     }
     const cleanImage = imgCheck.url;
+    const postCoords = normalizeCoords(lat, lng);
     const now = Date.now();
     const expiresAt = now + 24 * 3600 * 1000;
     const id = 'p_' + crypto.randomUUID().slice(0, 10);
-    const distance = Number((Math.random() * Math.max(1, req.user.radius_km - 0.5) + 0.4).toFixed(1));
-    const { mapX, mapY } = computePolarMapCoords(db, distance);
 
     db.prepare(`
       INSERT INTO feed_posts (
-        id, user_id, type, category, title, reason, author_name, distance_km, map_x, map_y, image_url, created_at, expires_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        id, user_id, type, category, title, reason, author_name, lat, lng, distance_km, map_x, map_y, image_url, created_at, expires_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL, ?, ?, ?)
     `).run(
       id,
       req.user.id,
@@ -381,9 +371,8 @@ function createApp(options = {}) {
       cleanTitle,
       cleanReason,
       req.user.name,
-      distance,
-      mapX,
-      mapY,
+      postCoords ? postCoords.lat : null,
+      postCoords ? postCoords.lng : null,
       cleanImage,
       now,
       expiresAt
@@ -396,8 +385,9 @@ function createApp(options = {}) {
       now
     );
 
+    const viewerCoords = getQueryViewerCoords(req, req.user);
     res.status(201).json({
-      feedPosts: getFeedPostsForUser(db, req.user.id, req.user.radius_km),
+      feedPosts: getFeedPostsForUser(db, req.user.id, req.user.radius_km, viewerCoords),
       activityLog: getActivityLogForUser(db, req.user.id)
     });
   });
@@ -420,14 +410,15 @@ function createApp(options = {}) {
       Date.now()
     );
 
+    const viewerCoords = getQueryViewerCoords(req, req.user);
     res.json({
       ok: true,
-      feedPosts: getFeedPostsForUser(db, req.user.id, req.user.radius_km),
+      feedPosts: getFeedPostsForUser(db, req.user.id, req.user.radius_km, viewerCoords),
       activityLog: getActivityLogForUser(db, req.user.id)
     });
   });
 
-  // Nearby Feed: Add reply (text or voice note)
+  // Nearby Feed: Add reply (text or real uploaded voice note)
   app.post('/api/feed/:id/replies', auth, (req, res) => {
     const post = db.prepare('SELECT * FROM feed_posts WHERE id = ?').get(req.params.id);
     if (!post) {
@@ -440,7 +431,13 @@ function createApp(options = {}) {
     const { text, isVoice, audioUrl, durationSec } = req.body || {};
     const cleanText = String(text || '').trim();
     const trimmedAudio = typeof audioUrl === 'string' ? audioUrl.trim() : '';
-    const cleanAudio = /^\/uploads\/[a-zA-Z0-9._-]+$/.test(trimmedAudio) ? trimmedAudio : '';
+    const hasValidAudio = /^\/uploads\/[a-zA-Z0-9._-]+$/.test(trimmedAudio);
+
+    if (isVoice && !hasValidAudio) {
+      return res.status(400).json({ error: 'A valid uploaded audioUrl (/uploads/...) is required for voice replies.' });
+    }
+
+    const cleanAudio = hasValidAudio ? trimmedAudio : '';
     if (!cleanText && !cleanAudio) {
       return res.status(400).json({ error: 'Reply text or audio is required.' });
     }
@@ -471,8 +468,9 @@ function createApp(options = {}) {
       now
     );
 
+    const viewerCoords = getQueryViewerCoords(req, req.user);
     res.status(201).json({
-      feedPosts: getFeedPostsForUser(db, req.user.id, req.user.radius_km),
+      feedPosts: getFeedPostsForUser(db, req.user.id, req.user.radius_km, viewerCoords),
       activityLog: getActivityLogForUser(db, req.user.id)
     });
   });
@@ -642,24 +640,26 @@ function createApp(options = {}) {
       Date.now()
     );
 
+    const viewerCoords = getQueryViewerCoords(req, req.user);
     res.json({
       blockedUsers: getBlockedNames(db, req.user.id),
       communityPosts: getCommunityPostsForUser(db, req.user.id),
-      feedPosts: getFeedPostsForUser(db, req.user.id, req.user.radius_km)
+      feedPosts: getFeedPostsForUser(db, req.user.id, req.user.radius_km, viewerCoords)
     });
   });
 
   // Wellness: Save Daily Check-in
   app.put('/api/wellness/checkin', auth, (req, res) => {
+    ensureUserWellness(db, req.user.id);
     const body = req.body || {};
     const cur = db.prepare('SELECT * FROM health_pillars WHERE user_id = ?').get(req.user.id);
     const next = {
-      nothingness: clampScore(body.nothingness, cur ? cur.nothingness : 100),
-      pureness: clampScore(body.pureness, cur ? cur.pureness : 100),
-      gratitude: clampScore(body.gratitude, cur ? cur.gratitude : 80),
-      balanceEnergy: clampScore(body.balanceEnergy, cur ? cur.balance_energy : 100),
-      kindness: clampScore(body.kindness, cur ? cur.kindness : 75),
-      physicalActivity: clampScore(body.physicalActivity, cur ? cur.physical_activity : 50)
+      nothingness: clampScore(body.nothingness, cur ? cur.nothingness : 0),
+      pureness: clampScore(body.pureness, cur ? cur.pureness : 0),
+      gratitude: clampScore(body.gratitude, cur ? cur.gratitude : 0),
+      balanceEnergy: clampScore(body.balanceEnergy, cur ? cur.balance_energy : 0),
+      kindness: clampScore(body.kindness, cur ? cur.kindness : 0),
+      physicalActivity: clampScore(body.physicalActivity, cur ? cur.physical_activity : 0)
     };
 
     const overall = Math.round(
@@ -688,13 +688,31 @@ function createApp(options = {}) {
       req.user.id
     );
 
-    // Update the latest point of Weekly, Monthly, Yearly charts
-    for (const period of ['Weekly', 'Monthly', 'Yearly']) {
-      const latest = db
-        .prepare('SELECT id FROM health_history WHERE user_id = ? AND period = ? ORDER BY sort_order DESC LIMIT 1')
-        .get(req.user.id, period);
-      if (latest) {
-        db.prepare('UPDATE health_history SET score = ?, updated_at = ? WHERE id = ?').run(overall, now, latest.id);
+    const nowDate = new Date(now);
+    const weekLabel = WEEKDAYS[nowDate.getDay()];
+    const monthLabel = `W${Math.min(4, Math.floor((nowDate.getDate() - 1) / 7) + 1)}`;
+    const yearLabel = `Q${Math.floor(nowDate.getMonth() / 3) + 1}`;
+
+    const periodTargets = [
+      { period: 'Weekly', label: weekLabel },
+      { period: 'Monthly', label: monthLabel },
+      { period: 'Yearly', label: yearLabel }
+    ];
+
+    for (const { period, label } of periodTargets) {
+      const existing = db
+        .prepare('SELECT id FROM health_history WHERE user_id = ? AND period = ? AND label = ? ORDER BY sort_order DESC LIMIT 1')
+        .get(req.user.id, period, label);
+      if (existing) {
+        db.prepare('UPDATE health_history SET score = ?, updated_at = ? WHERE id = ?').run(overall, now, existing.id);
+      } else {
+        const maxRow = db
+          .prepare('SELECT COALESCE(MAX(sort_order), -1) AS max_order FROM health_history WHERE user_id = ? AND period = ?')
+          .get(req.user.id, period);
+        const nextOrder = Number(maxRow.max_order) + 1;
+        db.prepare(
+          'INSERT INTO health_history (user_id, period, label, score, sort_order, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
+        ).run(req.user.id, period, label, overall, nextOrder, now);
       }
     }
 
@@ -718,6 +736,7 @@ function createApp(options = {}) {
     if (!['Weekly', 'Monthly', 'Yearly'].includes(period)) {
       return res.status(400).json({ error: 'Invalid period.' });
     }
+    ensureUserWellness(db, req.user.id);
     db.prepare('UPDATE health_pillars SET chart_period = ?, updated_at = ? WHERE user_id = ?').run(
       period,
       Date.now(),
@@ -745,9 +764,10 @@ function createApp(options = {}) {
       'Blocked by user',
       Date.now()
     );
+    const viewerCoords = getQueryViewerCoords(req, req.user);
     res.json({
       blockedUsers: getBlockedNames(db, req.user.id),
-      feedPosts: getFeedPostsForUser(db, req.user.id, req.user.radius_km),
+      feedPosts: getFeedPostsForUser(db, req.user.id, req.user.radius_km, viewerCoords),
       communityPosts: getCommunityPostsForUser(db, req.user.id)
     });
   });
@@ -755,9 +775,10 @@ function createApp(options = {}) {
   app.delete('/api/blocks/:name', auth, (req, res) => {
     const name = decodeURIComponent(req.params.name);
     db.prepare('DELETE FROM blocked_users WHERE user_id = ? AND blocked_name = ?').run(req.user.id, name);
+    const viewerCoords = getQueryViewerCoords(req, req.user);
     res.json({
       blockedUsers: getBlockedNames(db, req.user.id),
-      feedPosts: getFeedPostsForUser(db, req.user.id, req.user.radius_km),
+      feedPosts: getFeedPostsForUser(db, req.user.id, req.user.radius_km, viewerCoords),
       communityPosts: getCommunityPostsForUser(db, req.user.id)
     });
   });

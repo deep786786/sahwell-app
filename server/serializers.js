@@ -33,9 +33,28 @@ function getBlockedNames(db, userId) {
     .map((r) => r.blocked_name);
 }
 
+function getBlockMatchers(db, userId) {
+  const rows = db
+    .prepare('SELECT blocked_name, blocked_user_id FROM blocked_users WHERE user_id = ?')
+    .all(userId);
+  const blockedNames = new Set();
+  const blockedUserIds = new Set();
+  for (const row of rows) {
+    if (row.blocked_name) blockedNames.add(row.blocked_name);
+    if (row.blocked_user_id) blockedUserIds.add(row.blocked_user_id);
+  }
+  return { blockedNames, blockedUserIds };
+}
+
+function isBlockedAuthor(blockMatchers, targetUserId, authorName) {
+  if (targetUserId && blockMatchers.blockedUserIds.has(targetUserId)) return true;
+  if (authorName && blockMatchers.blockedNames.has(authorName)) return true;
+  return false;
+}
+
 function getFeedPostsForUser(db, userId, radiusKm) {
   const now = Date.now();
-  const blocked = new Set(getBlockedNames(db, userId));
+  const blockMatchers = getBlockMatchers(db, userId);
   const maxDist = Number(radiusKm || 10);
 
   const posts = db
@@ -45,7 +64,7 @@ function getFeedPostsForUser(db, userId, radiusKm) {
        ORDER BY created_at DESC`
     )
     .all(now, maxDist)
-    .filter((p) => !blocked.has(p.author_name));
+    .filter((p) => !isBlockedAuthor(blockMatchers, p.user_id, p.author_name));
 
   const replyStmt = db.prepare(
     `SELECT * FROM feed_replies WHERE post_id = ? ORDER BY created_at ASC`
@@ -66,24 +85,27 @@ function getFeedPostsForUser(db, userId, radiusKm) {
     image: p.image_url,
     x: Number(p.map_x),
     y: Number(p.map_y),
-    replies: replyStmt.all(p.id).map((r) => ({
-      id: r.id,
-      author: r.author_name,
-      text: r.text,
-      time: formatRelativeTime(r.created_at),
-      isVoice: Boolean(r.is_voice),
-      audioUrl: r.audio_url || '',
-      durationSec: Number(r.duration_sec || 0)
-    }))
+    replies: replyStmt
+      .all(p.id)
+      .filter((r) => !isBlockedAuthor(blockMatchers, r.user_id, r.author_name))
+      .map((r) => ({
+        id: r.id,
+        author: r.author_name,
+        text: r.text,
+        time: formatRelativeTime(r.created_at),
+        isVoice: Boolean(r.is_voice),
+        audioUrl: r.audio_url || '',
+        durationSec: Number(r.duration_sec || 0)
+      }))
   }));
 }
 
 function getCommunityPostsForUser(db, userId) {
-  const blocked = new Set(getBlockedNames(db, userId));
+  const blockMatchers = getBlockMatchers(db, userId);
   const posts = db
     .prepare('SELECT * FROM community_posts ORDER BY created_at DESC')
     .all()
-    .filter((p) => !blocked.has(p.author_name));
+    .filter((p) => !isBlockedAuthor(blockMatchers, p.user_id, p.author_name));
 
   const thanksCountStmt = db.prepare('SELECT COUNT(*) AS cnt FROM community_thanks WHERE post_id = ?');
   const thankedStmt = db.prepare('SELECT 1 FROM community_thanks WHERE post_id = ? AND user_id = ?');
@@ -107,12 +129,15 @@ function getCommunityPostsForUser(db, userId) {
     thanked: Boolean(thankedStmt.get(p.id, userId)),
     reposts: Number(repostCountStmt.get(p.id).cnt),
     reposted: Boolean(repostedStmt.get(p.id, userId)),
-    comments: commentsStmt.all(p.id).map((c) => ({
-      id: c.id,
-      author: c.author_name,
-      text: c.text,
-      time: formatRelativeTime(c.created_at)
-    }))
+    comments: commentsStmt
+      .all(p.id)
+      .filter((c) => !isBlockedAuthor(blockMatchers, c.user_id, c.author_name))
+      .map((c) => ({
+        id: c.id,
+        author: c.author_name,
+        text: c.text,
+        time: formatRelativeTime(c.created_at)
+      }))
   }));
 }
 

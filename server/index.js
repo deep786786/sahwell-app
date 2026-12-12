@@ -27,8 +27,37 @@ if (fs.existsSync(envPath)) {
 }
 
 const PORT = Number(process.env.PORT || 3000);
-const { app } = createApp();
+const { app, db } = createApp();
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`Sahwell full-stack server running at http://localhost:${PORT}`);
 });
+
+let shuttingDown = false;
+function gracefulShutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`Received ${signal}, closing HTTP server and SQLite WAL...`);
+  server.close(() => {
+    try {
+      db.exec('PRAGMA wal_checkpoint(TRUNCATE);');
+      db.close();
+    } catch (err) {
+      console.error('Error closing database:', err);
+    }
+    process.exit(0);
+  });
+  if (typeof server.closeIdleConnections === 'function') {
+    server.closeIdleConnections();
+  }
+  setTimeout(() => {
+    try {
+      db.exec('PRAGMA wal_checkpoint(TRUNCATE);');
+      db.close();
+    } catch {}
+    process.exit(1);
+  }, 5000).unref();
+}
+
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));

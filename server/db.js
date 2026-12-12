@@ -167,10 +167,22 @@ function initDatabase(dbPath) {
     CREATE TABLE IF NOT EXISTS blocked_users (
       user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       blocked_name TEXT NOT NULL,
+      blocked_user_id TEXT NOT NULL DEFAULT '',
       reason TEXT NOT NULL DEFAULT 'Reported by user',
       created_at INTEGER NOT NULL,
       PRIMARY KEY (user_id, blocked_name)
     );
+  `);
+
+  // Safe migration for existing databases lacking blocked_user_id
+  const blockedCols = db.prepare('PRAGMA table_info(blocked_users)').all();
+  if (!blockedCols.some((col) => col.name === 'blocked_user_id')) {
+    db.exec("ALTER TABLE blocked_users ADD COLUMN blocked_user_id TEXT NOT NULL DEFAULT ''");
+  }
+  db.exec(`
+    UPDATE blocked_users
+    SET blocked_user_id = COALESCE((SELECT id FROM users WHERE name = blocked_users.blocked_name LIMIT 1), '')
+    WHERE blocked_user_id = ''
   `);
 
   seedInitialData(db);

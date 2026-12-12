@@ -8,6 +8,8 @@ const {
   SESSION_TTL_MS,
   extractToken,
   createSession,
+  deleteSession,
+  resolveSessionUser,
   verifyGoogleCredential,
   findOrCreateUser,
   requireAuth
@@ -51,6 +53,9 @@ function countWords(str) {
 }
 
 function clampScore(val, fallback = 0) {
+  if (val === null || val === undefined || typeof val === 'boolean' || (typeof val === 'string' && val.trim() === '')) {
+    return fallback;
+  }
   const num = Number(val);
   if (!Number.isFinite(num)) return fallback;
   return Math.max(0, Math.min(100, Math.round(num)));
@@ -119,15 +124,39 @@ function createApp(options = {}) {
 
   // Health check
   app.get('/api/health', (req, res) => {
-    res.json({ ok: true, timestamp: Date.now() });
+    try {
+      const row = db.prepare('SELECT 1 AS ok').get();
+      if (!row || row.ok !== 1) {
+        return res.status(503).json({ ok: false, error: 'Database check failed', timestamp: Date.now() });
+      }
+      return res.json({ ok: true, db: 'ok', timestamp: Date.now() });
+    } catch {
+      return res.status(503).json({ ok: false, error: 'Database unavailable', timestamp: Date.now() });
+    }
   });
 
   // Auth configuration (tells frontend whether real Google OAuth is active)
   app.get('/api/auth/config', (req, res) => {
     const clientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
+    const devLoginAllowed =
+      !clientId && (process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEV_LOGIN === 'true');
     res.json({
       googleClientId: clientId || null,
-      mode: clientId ? 'google_oauth' : 'dev_google_signin'
+      mode: clientId ? 'google_oauth' : 'dev_google_signin',
+      devLoginAllowed
+    });
+  });
+
+  // Boot session probe (returns 200 authenticated:false instead of 401 when unauthenticated)
+  app.get('/api/auth/session', (req, res) => {
+    const token = extractToken(req);
+    const user = resolveSessionUser(db, token);
+    if (!user) {
+      return res.json({ authenticated: false });
+    }
+    return res.json({
+      authenticated: true,
+      ...buildBootstrapPayload(db, user)
     });
   });
 
@@ -136,6 +165,9 @@ function createApp(options = {}) {
     try {
       const { idToken, email, name } = req.body || {};
       const configuredClientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
+      if (process.env.NODE_ENV === 'production' && !configuredClientId && process.env.ALLOW_DEV_LOGIN !== 'true') {
+        return res.status(503).json({ error: 'Google OAuth is required in production.' });
+      }
       let profile;
 
       if (idToken) {
@@ -185,7 +217,7 @@ function createApp(options = {}) {
   app.post('/api/auth/logout', (req, res) => {
     const token = extractToken(req);
     if (token) {
-      db.prepare('DELETE FROM sessions WHERE token = ?').run(token);
+      deleteSession(db, token);
     }
     const isHttps = Boolean(req.secure || req.headers['x-forwarded-proto'] === 'https');
     res.clearCookie(COOKIE_NAME, { path: '/', secure: isHttps, sameSite: 'lax' });
@@ -258,6 +290,7 @@ function createApp(options = {}) {
       db.prepare('UPDATE feed_replies SET author_name = ? WHERE user_id = ?').run(updated.name, req.user.id);
       db.prepare('UPDATE community_posts SET author_name = ? WHERE user_id = ?').run(updated.name, req.user.id);
       db.prepare('UPDATE community_comments SET author_name = ? WHERE user_id = ?').run(updated.name, req.user.id);
+      db.prepare('UPDATE blocked_users SET blocked_name = ? WHERE blocked_user_id = ?').run(updated.name, req.user.id);
     }
 
     res.json({
@@ -294,7 +327,11 @@ function createApp(options = {}) {
 
   // Nearby Feed: List
   app.get('/api/feed', auth, (req, res) => {
-    const radius = Number(req.query.radiusKm || req.user.radius_km || 10);
+    const rawRadius = req.query.radiusKm;
+    const parsedRadius = rawRadius !== undefined && rawRadius !== '' ? Number(rawRadius) : NaN;
+    const fallbackRadius = Number(req.user.radius_km || 10);
+    const effectiveRadius = Number.isFinite(parsedRadius) && parsedRadius > 0 ? parsedRadius : fallbackRadius;
+    const radius = Math.max(1, Math.min(10, effectiveRadius));
     res.json({
       feedPosts: getFeedPostsForUser(db, req.user.id, radius)
     });
@@ -402,13 +439,14 @@ function createApp(options = {}) {
 
     const { text, isVoice, audioUrl, durationSec } = req.body || {};
     const cleanText = String(text || '').trim();
-    if (!cleanText && !audioUrl) {
+    const trimmedAudio = typeof audioUrl === 'string' ? audioUrl.trim() : '';
+    const cleanAudio = /^\/uploads\/[a-zA-Z0-9._-]+$/.test(trimmedAudio) ? trimmedAudio : '';
+    if (!cleanText && !cleanAudio) {
       return res.status(400).json({ error: 'Reply text or audio is required.' });
     }
 
     const now = Date.now();
     const replyId = 'r_' + crypto.randomUUID().slice(0, 10);
-    const cleanAudio = typeof audioUrl === 'string' && audioUrl.startsWith('/uploads/') ? audioUrl : '';
     const dur = Math.max(0, Math.min(300, Math.round(Number(durationSec) || 0)));
 
     db.prepare(`
@@ -588,15 +626,18 @@ function createApp(options = {}) {
 
   // Report & block post author
   app.post('/api/community/:id/report', auth, (req, res) => {
-    const post = db.prepare('SELECT author_name FROM community_posts WHERE id = ?').get(req.params.id);
+    const post = db.prepare('SELECT user_id, author_name FROM community_posts WHERE id = ?').get(req.params.id);
     if (!post) return res.status(404).json({ error: 'Community post not found.' });
-    if (post.author_name === req.user.name) {
+    if (post.user_id === req.user.id || post.author_name === req.user.name) {
       return res.status(400).json({ error: 'Cannot block yourself.' });
     }
 
-    db.prepare('INSERT OR IGNORE INTO blocked_users (user_id, blocked_name, reason, created_at) VALUES (?, ?, ?, ?)').run(
+    db.prepare(
+      'INSERT OR IGNORE INTO blocked_users (user_id, blocked_name, blocked_user_id, reason, created_at) VALUES (?, ?, ?, ?, ?)'
+    ).run(
       req.user.id,
       post.author_name,
+      post.user_id || '',
       'Reported community post',
       Date.now()
     );
@@ -691,9 +732,16 @@ function createApp(options = {}) {
     if (!name || name === req.user.name) {
       return res.status(400).json({ error: 'Invalid user name to block.' });
     }
-    db.prepare('INSERT OR IGNORE INTO blocked_users (user_id, blocked_name, reason, created_at) VALUES (?, ?, ?, ?)').run(
+    const targetUser = db.prepare('SELECT id FROM users WHERE name = ?').get(name);
+    if (targetUser && targetUser.id === req.user.id) {
+      return res.status(400).json({ error: 'Invalid user name to block.' });
+    }
+    db.prepare(
+      'INSERT OR IGNORE INTO blocked_users (user_id, blocked_name, blocked_user_id, reason, created_at) VALUES (?, ?, ?, ?, ?)'
+    ).run(
       req.user.id,
       name,
+      targetUser ? targetUser.id : '',
       'Blocked by user',
       Date.now()
     );
@@ -724,6 +772,24 @@ function createApp(options = {}) {
       return res.sendFile(indexPath);
     }
     next();
+  });
+
+  // Express JSON & payload error handler
+  app.use((err, req, res, next) => {
+    if (!err) return next();
+    if (err.type === 'entity.too.large' || err.status === 413 || err.statusCode === 413) {
+      return res.status(413).json({ error: 'Request payload is too large.' });
+    }
+    if (
+      err.type === 'entity.parse.failed' ||
+      (err instanceof SyntaxError && (err.status === 400 || err.statusCode === 400))
+    ) {
+      return res.status(400).json({ error: 'Malformed JSON request body.' });
+    }
+    const status = Number(err.status || err.statusCode) || 500;
+    return res.status(status >= 400 && status < 600 ? status : 500).json({
+      error: status >= 500 ? 'Internal server error' : err.message || 'Request failed'
+    });
   });
 
   return { app, db };

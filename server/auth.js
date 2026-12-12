@@ -30,12 +30,24 @@ function extractToken(req) {
   return cookies[COOKIE_NAME] || '';
 }
 
+function getSessionSecret() {
+  return process.env.SESSION_SECRET || 'sahwell-dev-secret';
+}
+
+function hashSessionToken(rawToken) {
+  return crypto
+    .createHmac('sha256', getSessionSecret())
+    .update(String(rawToken || ''))
+    .digest('hex');
+}
+
 function createSession(db, userId) {
   const token = crypto.randomBytes(32).toString('hex');
+  const tokenHash = hashSessionToken(token);
   const now = Date.now();
   const expiresAt = now + SESSION_TTL_MS;
   db.prepare('INSERT INTO sessions (token, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)').run(
-    token,
+    tokenHash,
     userId,
     expiresAt,
     now
@@ -43,12 +55,38 @@ function createSession(db, userId) {
   return { token, expiresAt };
 }
 
+function deleteSession(db, rawToken) {
+  if (!rawToken) return;
+  db.prepare('DELETE FROM sessions WHERE token = ?').run(hashSessionToken(rawToken));
+}
+
+function resolveSessionUser(db, rawToken) {
+  if (!rawToken) return null;
+  const tokenHash = hashSessionToken(rawToken);
+  const now = Date.now();
+  const row = db.prepare(`
+    SELECT s.token, s.expires_at, u.*
+    FROM sessions s
+    JOIN users u ON u.id = s.user_id
+    WHERE s.token = ?
+  `).get(tokenHash);
+
+  if (!row || row.expires_at <= now) {
+    if (row) db.prepare('DELETE FROM sessions WHERE token = ?').run(tokenHash);
+    return null;
+  }
+
+  return row;
+}
+
 async function verifyGoogleCredential(idToken) {
   const expectedClientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
   if (!expectedClientId) {
     throw new Error('GOOGLE_CLIENT_ID is not configured on the server');
   }
-  const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
+  const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`, {
+    signal: AbortSignal.timeout(8000)
+  });
   if (!res.ok) {
     throw new Error('Invalid Google ID token');
   }
@@ -57,13 +95,20 @@ async function verifyGoogleCredential(idToken) {
     throw new Error('Google token audience mismatch');
   }
   const validIssuers = new Set(['accounts.google.com', 'https://accounts.google.com']);
-  if (payload.iss && !validIssuers.has(payload.iss)) {
+  if (!validIssuers.has(payload.iss)) {
     throw new Error('Google token issuer mismatch');
   }
   if (payload.email_verified !== true && payload.email_verified !== 'true') {
     throw new Error('Google account email is not verified');
   }
-  if (payload.exp && Number(payload.exp) * 1000 <= Date.now()) {
+  const expSec = Number(payload.exp);
+  if (
+    payload.exp === undefined ||
+    payload.exp === null ||
+    payload.exp === '' ||
+    !Number.isFinite(expSec) ||
+    expSec * 1000 <= Date.now()
+  ) {
     throw new Error('Google ID token expired');
   }
   if (!payload.email) {
@@ -101,16 +146,8 @@ function requireAuth(db) {
     if (!token) {
       return res.status(401).json({ error: 'Authentication required' });
     }
-    const now = Date.now();
-    const row = db.prepare(`
-      SELECT s.token, s.expires_at, u.*
-      FROM sessions s
-      JOIN users u ON u.id = s.user_id
-      WHERE s.token = ?
-    `).get(token);
-
-    if (!row || row.expires_at <= now) {
-      if (row) db.prepare('DELETE FROM sessions WHERE token = ?').run(token);
+    const row = resolveSessionUser(db, token);
+    if (!row) {
       return res.status(401).json({ error: 'Session expired. Please login again.' });
     }
 
@@ -124,7 +161,10 @@ module.exports = {
   COOKIE_NAME,
   SESSION_TTL_MS,
   extractToken,
+  hashSessionToken,
   createSession,
+  deleteSession,
+  resolveSessionUser,
   verifyGoogleCredential,
   findOrCreateUser,
   requireAuth

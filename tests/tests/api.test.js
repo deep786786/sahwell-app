@@ -1,0 +1,948 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { DatabaseSync } = require('node:sqlite');
+const { initDatabase } = require('../server/db');
+const { createApp } = require('../server/app');
+
+async function startTestServer() {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sahwell-test-'));
+  const dbPath = path.join(tmpDir, 'test.db');
+  const uploadsDir = path.join(tmpDir, 'uploads');
+  const db = initDatabase(dbPath);
+  const { app } = createApp({ db, uploadsDir });
+
+  const server = await new Promise((resolve) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+  });
+  const addr = server.address();
+  const baseUrl = `http://127.0.0.1:${addr.port}`;
+
+  return {
+    baseUrl,
+    db,
+    uploadsDir,
+    async close() {
+      await new Promise((resolve) => server.close(resolve));
+      db.close();
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  };
+}
+
+async function reqJson(baseUrl, urlPath, options = {}) {
+  const headers = { ...(options.headers || {}) };
+  if (options.token) headers.Authorization = `Bearer ${options.token}`;
+  if (options.body) headers['Content-Type'] = 'application/json';
+  const res = await fetch(`${baseUrl}${urlPath}`, {
+    method: options.method || 'GET',
+    headers,
+    body: options.body ? JSON.stringify(options.body) : undefined
+  });
+  const data = await res.json().catch(() => ({}));
+  return { status: res.status, data };
+}
+
+function installMockGoogleTokenInfo(clientId) {
+  const origFetch = global.fetch;
+  let lastAbortSignal = false;
+  global.fetch = async (url, init) => {
+    if (String(url).startsWith('https://oauth2.googleapis.com/tokeninfo')) {
+      lastAbortSignal = Boolean(init && init.signal && typeof init.signal.aborted === 'boolean');
+      const tokenVal = decodeURIComponent(String(url).split('id_token=')[1] || '');
+      const futureExp = String(Math.floor(Date.now() / 1000) + 3600);
+
+      if (tokenVal === 'unverified_tok') {
+        return new Response(
+          JSON.stringify({
+            aud: clientId,
+            iss: 'https://accounts.google.com',
+            email: 'user@gmail.com',
+            email_verified: 'false',
+            exp: futureExp
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (tokenVal === 'missing_iss') {
+        return new Response(
+          JSON.stringify({
+            aud: clientId,
+            email: 'a@gmail.com',
+            email_verified: true,
+            exp: futureExp
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (tokenVal === 'missing_exp') {
+        return new Response(
+          JSON.stringify({
+            aud: clientId,
+            iss: 'https://accounts.google.com',
+            email: 'a@gmail.com',
+            email_verified: true
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (tokenVal === 'nan_exp') {
+        return new Response(
+          JSON.stringify({
+            aud: clientId,
+            iss: 'accounts.google.com',
+            email: 'a@gmail.com',
+            email_verified: true,
+            exp: 'not-a-number'
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (tokenVal.startsWith('valid:')) {
+        const [, email, ...nameParts] = tokenVal.split(':');
+        const name = nameParts.join(':');
+        return new Response(
+          JSON.stringify({
+            aud: clientId,
+            iss: 'https://accounts.google.com',
+            email,
+            name: name || undefined,
+            email_verified: 'true',
+            exp: futureExp
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response('{}', { status: 400 });
+    }
+    return origFetch(url, init);
+  };
+
+  return {
+    getSawAbortSignal: () => lastAbortSignal,
+    restore: () => {
+      global.fetch = origFetch;
+    }
+  };
+}
+
+test('Sahwell full-stack API flow', async (t) => {
+  const srv = await startTestServer();
+  const prevClientId = process.env.GOOGLE_CLIENT_ID;
+  delete process.env.GOOGLE_CLIENT_ID;
+  t.after(async () => {
+    if (prevClientId === undefined) delete process.env.GOOGLE_CLIENT_ID;
+    else process.env.GOOGLE_CLIENT_ID = prevClientId;
+    await srv.close();
+  });
+
+  const TEST_CLIENT_ID = 'test-client.apps.googleusercontent.com';
+  let token = '';
+
+  await t.test('health check, auth config, fail-closed 503 without GOOGLE_CLIENT_ID, and boot session work', async () => {
+    const h = await reqJson(srv.baseUrl, '/api/health');
+    assert.equal(h.status, 200);
+    assert.equal(h.data.ok, true);
+
+    const cfgUnset = await reqJson(srv.baseUrl, '/api/auth/config');
+    assert.equal(cfgUnset.status, 200);
+    assert.deepEqual(cfgUnset.data, { googleClientId: null, configured: false });
+
+    const sess = await reqJson(srv.baseUrl, '/api/auth/session');
+    assert.equal(sess.status, 200);
+    assert.equal(sess.data.authenticated, false);
+
+    // Must reject both passwordless bypass and idToken with 503 when GOOGLE_CLIENT_ID is unset
+    const noConfigBypass = await reqJson(srv.baseUrl, '/api/auth/google', {
+      method: 'POST',
+      body: { email: 'bypass@gmail.com', name: 'Bypass' }
+    });
+    assert.equal(noConfigBypass.status, 503);
+
+    const noConfigToken = await reqJson(srv.baseUrl, '/api/auth/google', {
+      method: 'POST',
+      body: { idToken: 'valid:user@gmail.com:User' }
+    });
+    assert.equal(noConfigToken.status, 503);
+
+    process.env.GOOGLE_CLIENT_ID = TEST_CLIENT_ID;
+    const cfgSet = await reqJson(srv.baseUrl, '/api/auth/config');
+    assert.equal(cfgSet.status, 200);
+    assert.deepEqual(cfgSet.data, { googleClientId: TEST_CLIENT_ID, configured: true });
+  });
+
+  await t.test('unauthenticated bootstrap returns 401', async () => {
+    const r = await reqJson(srv.baseUrl, '/api/bootstrap');
+    assert.equal(r.status, 401);
+  });
+
+  await t.test('Google OAuth login requires valid idToken and returns clean empty initial bootstrap', async () => {
+    const missingTok = await reqJson(srv.baseUrl, '/api/auth/google', {
+      method: 'POST',
+      body: { email: 'attacker@gmail.com', name: 'Attacker' }
+    });
+    assert.equal(missingTok.status, 401);
+
+    const mock = installMockGoogleTokenInfo(TEST_CLIENT_ID);
+    try {
+      for (const badTok of ['unverified_tok', 'missing_iss', 'missing_exp', 'nan_exp', 'invalid_tok']) {
+        const badRes = await reqJson(srv.baseUrl, '/api/auth/google', {
+          method: 'POST',
+          body: { idToken: badTok }
+        });
+        assert.equal(badRes.status, 401, `expected 401 for ${badTok}`);
+      }
+
+      const okRes = await reqJson(srv.baseUrl, '/api/auth/google', {
+        method: 'POST',
+        body: { idToken: 'valid:primary.user@gmail.com:Primary User' }
+      });
+      assert.equal(okRes.status, 200);
+      assert.equal(mock.getSawAbortSignal(), true, 'expected AbortSignal.timeout passed to tokeninfo fetch');
+      assert.ok(okRes.data.token);
+      assert.equal(okRes.data.user.email, 'primary.user@gmail.com');
+      assert.equal(okRes.data.user.name, 'Primary User');
+      assert.equal(okRes.data.user.location, '');
+      assert.equal(okRes.data.user.bio, '');
+      assert.equal(okRes.data.user.lat, null);
+      assert.equal(okRes.data.user.lng, null);
+      assert.equal(okRes.data.user.preferences.otpLoginEnabled, undefined);
+
+      assert.deepEqual(okRes.data.feedPosts, []);
+      assert.deepEqual(okRes.data.communityPosts, []);
+      assert.deepEqual(okRes.data.blockedUsers, []);
+      assert.deepEqual(okRes.data.health.pillars, {
+        nothingness: 0,
+        pureness: 0,
+        gratitude: 0,
+        balanceEnergy: 0,
+        kindness: 0,
+        physicalActivity: 0
+      });
+      assert.deepEqual(okRes.data.health.history, { Weekly: [], Monthly: [], Yearly: [] });
+      assert.equal(okRes.data.activityLog.length, 1);
+      assert.equal(okRes.data.activityLog[0].type, 'auth');
+      assert.equal(okRes.data.activityLog[0].text, 'Signed in with Google');
+
+      token = okRes.data.token;
+    } finally {
+      mock.restore();
+    }
+  });
+
+  await t.test('creating a feed post enforces 30-word limit, persists post + reply, and enforces strict voice audioUrl', async () => {
+    const longReason = Array.from({ length: 31 }, (_, i) => `word${i + 1}`).join(' ');
+    const bad = await reqJson(srv.baseUrl, '/api/feed', {
+      method: 'POST',
+      token,
+      body: { type: 'NEED', category: 'Food', title: 'Too long', reason: longReason }
+    });
+    assert.equal(bad.status, 400);
+
+    const created = await reqJson(srv.baseUrl, '/api/feed', {
+      method: 'POST',
+      token,
+      body: {
+        type: 'NEED',
+        category: 'Water',
+        title: 'Need 2 water bottles',
+        reason: 'Pipe repair in our street until 6 PM.'
+      }
+    });
+    assert.equal(created.status, 201);
+    const myPost = created.data.feedPosts.find((p) => p.title === 'Need 2 water bottles');
+    assert.ok(myPost);
+    assert.equal(myPost.isOwner, true);
+    assert.equal(myPost.distance, null);
+    assert.equal(myPost.x, null);
+    assert.equal(myPost.y, null);
+
+    // Voice reply without valid audioUrl must be rejected (no simulated voice-note fallback)
+    const missingVoiceAudio = await reqJson(srv.baseUrl, `/api/feed/${myPost.id}/replies`, {
+      method: 'POST',
+      token,
+      body: { text: 'Simulated voice note', isVoice: true, audioUrl: '' }
+    });
+    assert.equal(missingVoiceAudio.status, 400);
+
+    const badVoiceAudio = await reqJson(srv.baseUrl, `/api/feed/${myPost.id}/replies`, {
+      method: 'POST',
+      token,
+      body: { text: '', isVoice: true, audioUrl: '/uploads/../etc/passwd' }
+    });
+    assert.equal(badVoiceAudio.status, 400);
+
+    const replied = await reqJson(srv.baseUrl, `/api/feed/${myPost.id}/replies`, {
+      method: 'POST',
+      token,
+      body: { text: 'Bringing 2 sealed bottles in 10 minutes!', isVoice: false }
+    });
+    assert.equal(replied.status, 201);
+    const updatedPost = replied.data.feedPosts.find((p) => p.id === myPost.id);
+    assert.equal(updatedPost.replies.length, 1);
+
+    const goodVoice = await reqJson(srv.baseUrl, `/api/feed/${myPost.id}/replies`, {
+      method: 'POST',
+      token,
+      body: { text: '', isVoice: true, audioUrl: '/uploads/clip-123.webm', durationSec: 9 }
+    });
+    assert.equal(goodVoice.status, 201);
+    const voiceReply = goodVoice.data.feedPosts.find((p) => p.id === myPost.id).replies[1];
+    assert.equal(voiceReply.isVoice, true);
+    assert.equal(voiceReply.audioUrl, '/uploads/clip-123.webm');
+
+    const deleted = await reqJson(srv.baseUrl, `/api/feed/${myPost.id}`, {
+      method: 'DELETE',
+      token
+    });
+    assert.equal(deleted.status, 200);
+    assert.equal(deleted.data.feedPosts.some((p) => p.id === myPost.id), false);
+  });
+
+  await t.test('real geolocation computes Haversine distance & polar pins and filters by radiusKm', async () => {
+    // Post 1: real GPS ~2.2 km North of viewer (30.3398, 76.3869 -> 30.3596, 76.3869)
+    const viewerLat = 30.3398;
+    const viewerLng = 76.3869;
+
+    const pNear = await reqJson(srv.baseUrl, '/api/feed', {
+      method: 'POST',
+      token,
+      body: {
+        type: 'GIVE HELP',
+        category: 'Tools',
+        title: 'Near GPS Post',
+        reason: 'About 2.2 km north.',
+        lat: 30.3596,
+        lng: 76.3869
+      }
+    });
+    assert.equal(pNear.status, 201);
+
+    // Post 2: ~8 km East (outside 5 km radius, inside 10 km)
+    const pFar = await reqJson(srv.baseUrl, '/api/feed', {
+      method: 'POST',
+      token,
+      body: {
+        type: 'NEED',
+        category: 'Ride',
+        title: 'Far GPS Post',
+        reason: 'About 8 km east.',
+        lat: 30.3398,
+        lng: 76.47
+      }
+    });
+    assert.equal(pFar.status, 201);
+
+    // Post 3: invalid partial/out-of-range coords must store null
+    const pInvalidGps = await reqJson(srv.baseUrl, '/api/feed', {
+      method: 'POST',
+      token,
+      body: {
+        type: 'NEED',
+        category: 'Food',
+        title: 'No GPS Post',
+        reason: 'Invalid lat should store null.',
+        lat: 120,
+        lng: 76.3869
+      }
+    });
+    assert.equal(pInvalidGps.status, 201);
+
+    // Without viewer coords, all posts have distance: null, x: null, y: null
+    const noViewerFeed = await reqJson(srv.baseUrl, '/api/feed', { token });
+    assert.equal(noViewerFeed.status, 200);
+    for (const p of noViewerFeed.data.feedPosts) {
+      assert.equal(p.distance, null);
+      assert.equal(p.x, null);
+      assert.equal(p.y, null);
+    }
+
+    // With query coords and radiusKm=5, Far GPS Post (~8km) is filtered out while Near (~2.2km) and No GPS (null) remain
+    const qFeed = await reqJson(
+      srv.baseUrl,
+      `/api/feed?lat=${viewerLat}&lng=${viewerLng}&radiusKm=5`,
+      { token }
+    );
+    assert.equal(qFeed.status, 200);
+    const nearItem = qFeed.data.feedPosts.find((p) => p.title === 'Near GPS Post');
+    const farItem = qFeed.data.feedPosts.find((p) => p.title === 'Far GPS Post');
+    const noGpsItem = qFeed.data.feedPosts.find((p) => p.title === 'No GPS Post');
+    assert.ok(nearItem);
+    assert.equal(nearItem.distance, 2.2);
+    assert.equal(nearItem.x, 50);
+    assert.ok(nearItem.y < 50 && nearItem.y >= 8, `expected north pin y < 50, got ${nearItem.y}`);
+    assert.equal(farItem, undefined);
+    assert.ok(noGpsItem);
+    assert.equal(noGpsItem.distance, null);
+
+    // PATCH /api/profile validates lat/lng and allows empty location ''
+    const badProf = await reqJson(srv.baseUrl, '/api/profile', {
+      method: 'PATCH',
+      token,
+      body: { lat: 95, lng: 10 }
+    });
+    assert.equal(badProf.status, 400);
+
+    const okProf = await reqJson(srv.baseUrl, '/api/profile', {
+      method: 'PATCH',
+      token,
+      body: { location: '', lat: viewerLat, lng: viewerLng, radiusKm: 10 }
+    });
+    assert.equal(okProf.status, 200);
+    assert.equal(okProf.data.user.location, '');
+    assert.equal(okProf.data.user.lat, viewerLat);
+    assert.equal(okProf.data.user.lng, viewerLng);
+    const farViaProfile = okProf.data.feedPosts.find((p) => p.title === 'Far GPS Post');
+    assert.ok(farViaProfile);
+    assert.ok(farViaProfile.distance >= 7.5 && farViaProfile.distance <= 8.5);
+    assert.ok(farViaProfile.x > 50, `expected east pin x > 50, got ${farViaProfile.x}`);
+
+    // Clean up created posts and clear profile coords
+    for (const p of okProf.data.feedPosts) {
+      await reqJson(srv.baseUrl, `/api/feed/${p.id}`, { method: 'DELETE', token });
+    }
+    const clearedProf = await reqJson(srv.baseUrl, '/api/profile', {
+      method: 'PATCH',
+      token,
+      body: { lat: null, lng: null }
+    });
+    assert.equal(clearedProf.status, 200);
+    assert.equal(clearedProf.data.user.lat, null);
+    assert.equal(clearedProf.data.user.lng, null);
+  });
+
+  await t.test('media upload saves PNG file, serves it from /uploads, and rejects SVG', async () => {
+    const tinyPngBase64 =
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6p0AAAAASUVORK5CYII=';
+    const up = await reqJson(srv.baseUrl, '/api/uploads', {
+      method: 'POST',
+      token,
+      body: { dataUrl: `data:image/png;base64,${tinyPngBase64}` }
+    });
+    assert.equal(up.status, 201);
+    assert.match(up.data.url, /^\/uploads\/.+\.png$/);
+
+    const fetched = await fetch(`${srv.baseUrl}${up.data.url}`);
+    assert.equal(fetched.status, 200);
+
+    const badSvg = await reqJson(srv.baseUrl, '/api/uploads', {
+      method: 'POST',
+      token,
+      body: { dataUrl: 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=' }
+    });
+    assert.equal(badSvg.status, 400);
+  });
+
+  await t.test('community post, thanks toggle, repost toggle, comments, and multi-user delete 403', async () => {
+    const mock = installMockGoogleTokenInfo(TEST_CLIENT_ID);
+    let otherToken = '';
+    try {
+      const otherLogin = await reqJson(srv.baseUrl, '/api/auth/google', {
+        method: 'POST',
+        body: { idToken: 'valid:other.user@gmail.com:Other User' }
+      });
+      assert.equal(otherLogin.status, 200);
+      otherToken = otherLogin.data.token;
+    } finally {
+      mock.restore();
+    }
+
+    const otherPostRes = await reqJson(srv.baseUrl, '/api/community', {
+      method: 'POST',
+      token: otherToken,
+      body: {
+        title: 'Other User Plant Tip',
+        text: 'Use well-draining potting mix.',
+        category: 'Tips & Tricks (Grow Plants)'
+      }
+    });
+    assert.equal(otherPostRes.status, 201);
+    const otherPostId = otherPostRes.data.communityPosts.find((c) => c.title === 'Other User Plant Tip').id;
+
+    const created = await reqJson(srv.baseUrl, '/api/community', {
+      method: 'POST',
+      token,
+      body: {
+        title: 'Grow Tulsi on Windowsill',
+        text: 'Give 4 hours of morning sunlight and avoid overwatering.',
+        category: 'Tips & Tricks (Grow Plants)'
+      }
+    });
+    assert.equal(created.status, 201);
+    const post = created.data.communityPosts.find((c) => c.title === 'Grow Tulsi on Windowsill');
+    assert.ok(post);
+    assert.equal(post.thanks, 0);
+    assert.equal(post.thanked, false);
+
+    const toggledThanks = await reqJson(srv.baseUrl, `/api/community/${post.id}/thanks`, {
+      method: 'POST',
+      token
+    });
+    const afterThanks = toggledThanks.data.communityPosts.find((c) => c.id === post.id);
+    assert.equal(afterThanks.thanks, 1);
+    assert.equal(afterThanks.thanked, true);
+
+    const toggledRepost = await reqJson(srv.baseUrl, `/api/community/${post.id}/repost`, {
+      method: 'POST',
+      token
+    });
+    const afterRepost = toggledRepost.data.communityPosts.find((c) => c.id === post.id);
+    assert.equal(afterRepost.reposts, 1);
+    assert.equal(afterRepost.reposted, true);
+
+    const commented = await reqJson(srv.baseUrl, `/api/community/${post.id}/comments`, {
+      method: 'POST',
+      token,
+      body: { text: 'Great tip, thank you!' }
+    });
+    assert.equal(commented.status, 201);
+    const afterComment = commented.data.communityPosts.find((c) => c.id === post.id);
+    assert.equal(afterComment.comments.length, 1);
+
+    // Non-owner cannot delete another user's community post
+    const forbiddenDel = await reqJson(srv.baseUrl, `/api/community/${otherPostId}`, {
+      method: 'DELETE',
+      token
+    });
+    assert.equal(forbiddenDel.status, 403);
+
+    // Owner can delete their own community posts
+    const ownDel = await reqJson(srv.baseUrl, `/api/community/${post.id}`, {
+      method: 'DELETE',
+      token
+    });
+    assert.equal(ownDel.status, 200);
+    assert.equal(ownDel.data.communityPosts.some((c) => c.id === post.id), false);
+
+    await reqJson(srv.baseUrl, `/api/community/${otherPostId}`, { method: 'DELETE', token: otherToken });
+  });
+
+  await t.test('security: unsafe image URLs and profile rename sync', async () => {
+    const badFeed = await reqJson(srv.baseUrl, '/api/feed', {
+      method: 'POST',
+      token,
+      body: {
+        type: 'NEED',
+        category: 'Food',
+        title: 'XSS Check',
+        reason: 'Testing image URL scheme validation',
+        image: 'javascript:alert(1)'
+      }
+    });
+    assert.equal(badFeed.status, 400);
+
+    const badComm = await reqJson(srv.baseUrl, '/api/community', {
+      method: 'POST',
+      token,
+      body: {
+        title: 'XSS Check',
+        text: 'Testing image URL scheme validation',
+        image: 'data:text/html,<script>alert(1)</script>'
+      }
+    });
+    assert.equal(badComm.status, 400);
+
+    const createdFeed = await reqJson(srv.baseUrl, '/api/feed', {
+      method: 'POST',
+      token,
+      body: {
+        type: 'GIVE HELP',
+        category: 'Tools',
+        title: 'Ladder Available',
+        reason: 'Available all afternoon.'
+      }
+    });
+    assert.equal(createdFeed.status, 201);
+    const renamed = await reqJson(srv.baseUrl, '/api/profile', {
+      method: 'PATCH',
+      token,
+      body: { name: 'Primary Renamed' }
+    });
+    assert.equal(renamed.status, 200);
+    const updatedPost = renamed.data.feedPosts.find((p) => p.title === 'Ladder Available');
+    assert.equal(updatedPost.author, 'Primary Renamed');
+
+    await reqJson(srv.baseUrl, `/api/feed/${updatedPost.id}`, { method: 'DELETE', token });
+  });
+
+  await t.test('PWA manifest, icons, offline fallback, and service worker are served', async () => {
+    const manRes = await fetch(`${srv.baseUrl}/manifest.webmanifest`);
+    assert.equal(manRes.status, 200);
+    const man = await manRes.json();
+    assert.equal(man.short_name, 'Sahwell');
+    assert.equal(man.display, 'standalone');
+    assert.ok(man.icons.some((i) => i.sizes === '192x192'));
+    assert.ok(man.icons.some((i) => i.sizes === '512x512'));
+
+    const swRes = await fetch(`${srv.baseUrl}/sw.js`);
+    assert.equal(swRes.status, 200);
+    assert.match(swRes.headers.get('cache-control') || '', /no-cache/);
+
+    const icon192 = await fetch(`${srv.baseUrl}/icons/icon-192.png`);
+    assert.equal(icon192.status, 200);
+    const icon512 = await fetch(`${srv.baseUrl}/icons/icon-512.png`);
+    assert.equal(icon512.status, 200);
+    const offline = await fetch(`${srv.baseUrl}/offline.html`);
+    assert.equal(offline.status, 200);
+  });
+
+  await t.test('wellness check-in creates real history points for Weekly, Monthly, Yearly', async () => {
+    const res = await reqJson(srv.baseUrl, '/api/wellness/checkin', {
+      method: 'PUT',
+      token,
+      body: {
+        nothingness: 90,
+        pureness: 90,
+        gratitude: 90,
+        balanceEnergy: 90,
+        kindness: 90,
+        physicalActivity: 90
+      }
+    });
+    assert.equal(res.status, 200);
+    assert.equal(res.data.overallScore, 90);
+    assert.equal(res.data.health.pillars.physicalActivity, 90);
+    assert.equal(res.data.health.history.Weekly.length, 1);
+    assert.equal(res.data.health.history.Weekly[0].val, 90);
+    assert.equal(res.data.health.history.Monthly.length, 1);
+    assert.match(res.data.health.history.Monthly[0].label, /^W[1-4]$/);
+    assert.equal(res.data.health.history.Yearly.length, 1);
+    assert.match(res.data.health.history.Yearly[0].label, /^Q[1-4]$/);
+
+    // Second check-in today updates today's point in place rather than duplicating
+    const res2 = await reqJson(srv.baseUrl, '/api/wellness/checkin', {
+      method: 'PUT',
+      token,
+      body: {
+        nothingness: 80,
+        pureness: 80,
+        gratitude: 80,
+        balanceEnergy: 80,
+        kindness: 80,
+        physicalActivity: 80
+      }
+    });
+    assert.equal(res2.status, 200);
+    assert.equal(res2.data.overallScore, 80);
+    assert.equal(res2.data.health.history.Weekly.length, 1);
+    assert.equal(res2.data.health.history.Weekly[0].val, 80);
+
+    const per = await reqJson(srv.baseUrl, '/api/wellness/period', {
+      method: 'PATCH',
+      token,
+      body: { period: 'Monthly' }
+    });
+    assert.equal(per.status, 200);
+    assert.equal(per.data.health.chartPeriod, 'Monthly');
+  });
+
+  await t.test('profile preferences, session auth via cookie & Bearer, HMAC hashing, and logout work', async () => {
+    const prof = await reqJson(srv.baseUrl, '/api/profile', {
+      method: 'PATCH',
+      token,
+      body: { theme: 'dark', language: 'hi', radiusKm: 5 }
+    });
+    assert.equal(prof.status, 200);
+    assert.equal(prof.data.user.preferences.theme, 'dark');
+    assert.equal(prof.data.user.preferences.language, 'hi');
+    assert.equal(prof.data.user.preferences.radiusKm, 5);
+
+    const out = await reqJson(srv.baseUrl, '/api/auth/logout', { method: 'POST', token });
+    assert.equal(out.status, 200);
+
+    const denied = await reqJson(srv.baseUrl, '/api/bootstrap', { token });
+    assert.equal(denied.status, 401);
+
+    const sessAfterLogout = await reqJson(srv.baseUrl, '/api/auth/session', { token });
+    assert.equal(sessAfterLogout.status, 200);
+    assert.equal(sessAfterLogout.data.authenticated, false);
+
+    // Ephemeral secret works when SESSION_SECRET is unset, and explicit SESSION_SECRET matches HMAC-SHA256
+    const prevSecret = process.env.SESSION_SECRET;
+    process.env.SESSION_SECRET = 'test-hmac-secret-123';
+    const mock = installMockGoogleTokenInfo(TEST_CLIENT_ID);
+    try {
+      const login = await reqJson(srv.baseUrl, '/api/auth/google', {
+        method: 'POST',
+        body: { idToken: 'valid:session.hash@gmail.com:Session Hash User' }
+      });
+      assert.equal(login.status, 200);
+      const rawToken = login.data.token;
+      const expectedHash = crypto
+        .createHmac('sha256', 'test-hmac-secret-123')
+        .update(rawToken)
+        .digest('hex');
+
+      const row = srv.db.prepare('SELECT token FROM sessions WHERE token = ?').get(expectedHash);
+      assert.ok(row, 'expected hashed session token in DB');
+      const rawRow = srv.db.prepare('SELECT token FROM sessions WHERE token = ?').get(rawToken);
+      assert.equal(rawRow, undefined, 'raw token must not be stored in DB');
+
+      const bearerSess = await reqJson(srv.baseUrl, '/api/auth/session', { token: rawToken });
+      assert.equal(bearerSess.status, 200);
+      assert.equal(bearerSess.data.authenticated, true);
+      assert.equal(bearerSess.data.user.email, 'session.hash@gmail.com');
+
+      const cookieSess = await reqJson(srv.baseUrl, '/api/auth/session', {
+        headers: { Cookie: `sahwell_token=${encodeURIComponent(rawToken)}` }
+      });
+      assert.equal(cookieSess.status, 200);
+      assert.equal(cookieSess.data.authenticated, true);
+      assert.equal(cookieSess.data.user.email, 'session.hash@gmail.com');
+    } finally {
+      mock.restore();
+      if (prevSecret === undefined) delete process.env.SESSION_SECRET;
+      else process.env.SESSION_SECRET = prevSecret;
+    }
+  });
+
+  await t.test('blocking by user_id filters replies/comments, survives rename, and migrates legacy DB', async () => {
+    const migDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sahwell-mig-'));
+    try {
+      const migDbPath = path.join(migDir, 'legacy.db');
+      const rawDb = new DatabaseSync(migDbPath);
+      rawDb.exec(`
+        CREATE TABLE users (
+          id TEXT PRIMARY KEY,
+          email TEXT UNIQUE NOT NULL,
+          name TEXT NOT NULL,
+          location TEXT NOT NULL DEFAULT '',
+          bio TEXT NOT NULL DEFAULT '',
+          avatar_color TEXT NOT NULL DEFAULT 'bg-emerald-600',
+          theme TEXT NOT NULL DEFAULT 'light',
+          language TEXT NOT NULL DEFAULT 'en',
+          radius_km INTEGER NOT NULL DEFAULT 10,
+          location_privacy INTEGER NOT NULL DEFAULT 1,
+          notifications_enabled INTEGER NOT NULL DEFAULT 1,
+          full_width_desktop INTEGER NOT NULL DEFAULT 0,
+          created_at INTEGER NOT NULL
+        );
+        CREATE TABLE feed_posts (
+          id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL,
+          type TEXT NOT NULL,
+          category TEXT NOT NULL,
+          title TEXT NOT NULL,
+          reason TEXT NOT NULL,
+          author_name TEXT NOT NULL,
+          distance_km REAL,
+          map_x REAL,
+          map_y REAL,
+          image_url TEXT NOT NULL DEFAULT '',
+          created_at INTEGER NOT NULL,
+          expires_at INTEGER NOT NULL
+        );
+        CREATE TABLE blocked_users (
+          user_id TEXT NOT NULL,
+          blocked_name TEXT NOT NULL,
+          reason TEXT NOT NULL DEFAULT 'Reported by user',
+          created_at INTEGER NOT NULL,
+          PRIMARY KEY (user_id, blocked_name)
+        );
+      `);
+      rawDb.close();
+      const migrated = initDatabase(migDbPath);
+      const userCols = migrated.prepare('PRAGMA table_info(users)').all();
+      assert.ok(userCols.some((c) => c.name === 'lat'));
+      assert.ok(userCols.some((c) => c.name === 'lng'));
+      const feedCols = migrated.prepare('PRAGMA table_info(feed_posts)').all();
+      assert.ok(feedCols.some((c) => c.name === 'lat'));
+      assert.ok(feedCols.some((c) => c.name === 'lng'));
+      const blockedCols = migrated.prepare('PRAGMA table_info(blocked_users)').all();
+      assert.ok(blockedCols.some((c) => c.name === 'blocked_user_id'));
+      migrated.close();
+    } finally {
+      fs.rmSync(migDir, { recursive: true, force: true });
+    }
+
+    const mock = installMockGoogleTokenInfo(TEST_CLIENT_ID);
+    let aliceToken = '';
+    let bobToken = '';
+    try {
+      const alice = await reqJson(srv.baseUrl, '/api/auth/google', {
+        method: 'POST',
+        body: { idToken: 'valid:alice.block@gmail.com:Alice Blocker' }
+      });
+      const bob = await reqJson(srv.baseUrl, '/api/auth/google', {
+        method: 'POST',
+        body: { idToken: 'valid:bob.block@gmail.com:Bob Target' }
+      });
+      aliceToken = alice.data.token;
+      bobToken = bob.data.token;
+    } finally {
+      mock.restore();
+    }
+
+    const aliceFeed = await reqJson(srv.baseUrl, '/api/feed', {
+      method: 'POST',
+      token: aliceToken,
+      body: { type: 'NEED', category: 'Food', title: 'Alice Feed Post', reason: 'Need groceries' }
+    });
+    const aliceFeedId = aliceFeed.data.feedPosts.find((p) => p.title === 'Alice Feed Post').id;
+
+    const aliceComm = await reqJson(srv.baseUrl, '/api/community', {
+      method: 'POST',
+      token: aliceToken,
+      body: { title: 'Alice Comm Post', text: 'Balcony herbs guide' }
+    });
+    const aliceCommId = aliceComm.data.communityPosts.find((c) => c.title === 'Alice Comm Post').id;
+
+    await reqJson(srv.baseUrl, '/api/feed', {
+      method: 'POST',
+      token: bobToken,
+      body: { type: 'GIVE HELP', category: 'Tools', title: 'Bob Feed Post', reason: 'Have a wrench' }
+    });
+    const bobComm = await reqJson(srv.baseUrl, '/api/community', {
+      method: 'POST',
+      token: bobToken,
+      body: { title: 'Bob Comm Post', text: 'Compost tip' }
+    });
+    const bobCommId = bobComm.data.communityPosts.find((c) => c.title === 'Bob Comm Post').id;
+
+    await reqJson(srv.baseUrl, `/api/feed/${aliceFeedId}/replies`, {
+      method: 'POST',
+      token: bobToken,
+      body: { text: 'Bob reply on Alice feed' }
+    });
+    await reqJson(srv.baseUrl, `/api/community/${aliceCommId}/comments`, {
+      method: 'POST',
+      token: bobToken,
+      body: { text: 'Bob comment on Alice community' }
+    });
+
+    const blocked = await reqJson(srv.baseUrl, '/api/blocks', {
+      method: 'POST',
+      token: aliceToken,
+      body: { name: 'Bob Target' }
+    });
+    assert.equal(blocked.status, 200);
+    assert.equal(blocked.data.feedPosts.some((p) => p.title === 'Bob Feed Post'), false);
+    assert.equal(blocked.data.communityPosts.some((c) => c.title === 'Bob Comm Post'), false);
+
+    const aliceFeedAfter = blocked.data.feedPosts.find((p) => p.id === aliceFeedId);
+    assert.equal(aliceFeedAfter.replies.some((r) => r.text === 'Bob reply on Alice feed'), false);
+    const aliceCommAfter = blocked.data.communityPosts.find((c) => c.id === aliceCommId);
+    assert.equal(aliceCommAfter.comments.some((c) => c.text === 'Bob comment on Alice community'), false);
+
+    const bobRenamed = await reqJson(srv.baseUrl, '/api/profile', {
+      method: 'PATCH',
+      token: bobToken,
+      body: { name: 'Bob Renamed' }
+    });
+    assert.equal(bobRenamed.status, 200);
+
+    const aliceBoot = await reqJson(srv.baseUrl, '/api/bootstrap', { token: aliceToken });
+    assert.equal(aliceBoot.status, 200);
+    assert.ok(aliceBoot.data.blockedUsers.includes('Bob Renamed'));
+    assert.equal(aliceBoot.data.feedPosts.some((p) => p.title === 'Bob Feed Post'), false);
+    assert.equal(aliceBoot.data.communityPosts.some((c) => c.title === 'Bob Comm Post'), false);
+    assert.equal(
+      aliceBoot.data.feedPosts.find((p) => p.id === aliceFeedId).replies.some((r) => r.text === 'Bob reply on Alice feed'),
+      false
+    );
+    assert.equal(
+      aliceBoot.data.communityPosts
+        .find((c) => c.id === aliceCommId)
+        .comments.some((c) => c.text === 'Bob comment on Alice community'),
+      false
+    );
+
+    await reqJson(srv.baseUrl, `/api/blocks/${encodeURIComponent('Bob Renamed')}`, {
+      method: 'DELETE',
+      token: aliceToken
+    });
+    const reported = await reqJson(srv.baseUrl, `/api/community/${bobCommId}/report`, {
+      method: 'POST',
+      token: aliceToken
+    });
+    assert.equal(reported.status, 200);
+    assert.ok(reported.data.blockedUsers.includes('Bob Renamed'));
+    assert.equal(reported.data.communityPosts.some((c) => c.id === bobCommId), false);
+  });
+
+  await t.test('validation, error middleware (400/413 JSON), and health 503 check', async () => {
+    const mock = installMockGoogleTokenInfo(TEST_CLIENT_ID);
+    let tkn = '';
+    try {
+      const login = await reqJson(srv.baseUrl, '/api/auth/google', {
+        method: 'POST',
+        body: { idToken: 'valid:val.tester@gmail.com:Validation Tester' }
+      });
+      assert.equal(login.status, 200);
+      tkn = login.data.token;
+    } finally {
+      mock.restore();
+    }
+
+    // clampScore preserves fallback on null, '', undefined
+    await reqJson(srv.baseUrl, '/api/wellness/checkin', {
+      method: 'PUT',
+      token: tkn,
+      body: { balanceEnergy: 85, kindness: 72, gratitude: 64 }
+    });
+    const checkNull = await reqJson(srv.baseUrl, '/api/wellness/checkin', {
+      method: 'PUT',
+      token: tkn,
+      body: { balanceEnergy: null, kindness: '', gratitude: undefined }
+    });
+    assert.equal(checkNull.status, 200);
+    assert.equal(checkNull.data.health.pillars.balanceEnergy, 85);
+    assert.equal(checkNull.data.health.pillars.kindness, 72);
+    assert.equal(checkNull.data.health.pillars.gratitude, 64);
+
+    // Safe radiusKm query parsing
+    await reqJson(srv.baseUrl, '/api/feed', {
+      method: 'POST',
+      token: tkn,
+      body: { type: 'NEED', category: 'Health', title: 'Radius query post', reason: 'Testing radiusKm query' }
+    });
+    for (const q of ['abc', '0', '-3', '25']) {
+      const r = await reqJson(srv.baseUrl, `/api/feed?radiusKm=${encodeURIComponent(q)}`, { token: tkn });
+      assert.equal(r.status, 200);
+      assert.ok(r.data.feedPosts.length >= 1, `expected posts for radiusKm=${q}`);
+    }
+
+    // Malformed JSON -> 400 JSON
+    const malformedRes = await fetch(`${srv.baseUrl}/api/auth/google`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{"idToken":'
+    });
+    assert.equal(malformedRes.status, 400);
+    assert.match(malformedRes.headers.get('content-type') || '', /application\/json/);
+    const malformedData = await malformedRes.json();
+    assert.ok(malformedData.error);
+
+    // Oversized JSON (>6mb) -> 413 JSON
+    const hugeBody = JSON.stringify({ data: 'x'.repeat(6.2 * 1024 * 1024) });
+    const hugeRes = await fetch(`${srv.baseUrl}/api/auth/google`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: hugeBody
+    });
+    assert.equal(hugeRes.status, 413);
+    assert.match(hugeRes.headers.get('content-type') || '', /application\/json/);
+    const hugeData = await hugeRes.json();
+    assert.ok(hugeData.error);
+
+    // /api/health returns 503 when DB is closed
+    const brokenDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sahwell-health-'));
+    const brokenDb = initDatabase(path.join(brokenDir, 'broken.db'));
+    const { app: brokenApp } = createApp({ db: brokenDb, uploadsDir: path.join(brokenDir, 'uploads') });
+    const brokenSrv = await new Promise((resolve) => {
+      const s = brokenApp.listen(0, '127.0.0.1', () => resolve(s));
+    });
+    try {
+      brokenDb.close();
+      const h503 = await reqJson(`http://127.0.0.1:${brokenSrv.address().port}`, '/api/health');
+      assert.equal(h503.status, 503);
+      assert.equal(h503.data.ok, false);
+    } finally {
+      await new Promise((resolve) => brokenSrv.close(resolve));
+      fs.rmSync(brokenDir, { recursive: true, force: true });
+    }
+  });
+});

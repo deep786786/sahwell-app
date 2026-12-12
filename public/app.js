@@ -28,7 +28,26 @@ const I18N = {
     reportBlock: 'Report / Block',
     logOut: 'Log Out',
     saveProfile: 'Save Profile',
-    logOutProfile: 'Log Out of Profile'
+    logOutProfile: 'Log Out of Profile',
+    km: 'km',
+    all: 'All',
+    valid24h: '24h Valid',
+    expired: 'Expired',
+    dataMetrics: 'DATA METRICS',
+    scoreLevelTrends: 'Score Level Trends',
+    periodWeekly: 'Weekly',
+    periodMonthly: 'Monthly',
+    periodYearly: 'Yearly',
+    downloadHealthReport: 'DOWNLOAD HEALTH REPORT',
+    dailyCheckIn: 'Daily Check-in',
+    catFood: 'Food',
+    catWater: 'Water',
+    catHealth: 'Health',
+    catTools: 'Tools',
+    catRide: 'Ride',
+    catEducation: 'Education',
+    catLift: 'Lift',
+    catOthers: 'Others'
   },
   hi: {
     appName: 'सहवेल (Sahwell)',
@@ -56,7 +75,26 @@ const I18N = {
     reportBlock: 'रिपोर्ट / ब्लॉक',
     logOut: 'लॉग आउट',
     saveProfile: 'प्रोफ़ाइल सहेजें',
-    logOutProfile: 'प्रोफ़ाइल से लॉग आउट करें'
+    logOutProfile: 'प्रोफ़ाइल से लॉग आउट करें',
+    km: 'किमी',
+    all: 'सभी',
+    valid24h: '24 घंटे मान्य',
+    expired: 'समाप्त',
+    dataMetrics: 'डेटा मेट्रिक्स',
+    scoreLevelTrends: 'स्कोर स्तर रुझान',
+    periodWeekly: 'साप्ताहिक',
+    periodMonthly: 'मासिक',
+    periodYearly: 'वार्षिक',
+    downloadHealthReport: 'स्वास्थ्य रिपोर्ट डाउनलोड करें',
+    dailyCheckIn: 'दैनिक चेक-इन',
+    catFood: 'भोजन',
+    catWater: 'पानी',
+    catHealth: 'स्वास्थ्य',
+    catTools: 'औज़ार',
+    catRide: 'सवारी',
+    catEducation: 'शिक्षा',
+    catLift: 'लिफ्ट',
+    catOthers: 'अन्य'
   },
   pa: {
     appName: 'ਸਹਵੈੱਲ (Sahwell)',
@@ -84,7 +122,26 @@ const I18N = {
     reportBlock: 'ਰਿਪੋਰਟ / ਬਲੌਕ',
     logOut: 'ਲੌਗ ਆਊਟ',
     saveProfile: 'ਪ੍ਰੋਫਾਈਲ ਸੇਵ ਕਰੋ',
-    logOutProfile: 'ਪ੍ਰੋਫਾਈਲ ਤੋਂ ਲੌਗ ਆਊਟ ਕਰੋ'
+    logOutProfile: 'ਪ੍ਰੋਫਾਈਲ ਤੋਂ ਲੌਗ ਆਊਟ ਕਰੋ',
+    km: 'ਕਿਮੀ',
+    all: 'ਸਾਰੇ',
+    valid24h: '24 ਘੰਟੇ ਵੈਧ',
+    expired: 'ਮਿਆਦ ਪੁੱਗੀ',
+    dataMetrics: 'ਡਾਟਾ ਮੈਟ੍ਰਿਕਸ',
+    scoreLevelTrends: 'ਸਕੋਰ ਪੱਧਰ ਰੁਝਾਨ',
+    periodWeekly: 'ਹਫ਼ਤਾਵਾਰੀ',
+    periodMonthly: 'ਮਹੀਨਾਵਾਰ',
+    periodYearly: 'ਸਾਲਾਨਾ',
+    downloadHealthReport: 'ਸਿਹਤ ਰਿਪੋਰਟ ਡਾਊਨਲੋਡ ਕਰੋ',
+    dailyCheckIn: 'ਰੋਜ਼ਾਨਾ ਚੈੱਕ-ਇਨ',
+    catFood: 'ਭੋਜਨ',
+    catWater: 'ਪਾਣੀ',
+    catHealth: 'ਸਿਹਤ',
+    catTools: 'ਔਜ਼ਾਰ',
+    catRide: 'ਸਵਾਰੀ',
+    catEducation: 'ਸਿੱਖਿਆ',
+    catLift: 'ਲਿਫਟ',
+    catOthers: 'ਹੋਰ'
   }
 };
 
@@ -100,8 +157,6 @@ const WELLNESS_PILLARS = [
 /* =========================================================================
    2. APPLICATION STATE & API CLIENT
    ========================================================================= */
-const TOKEN_STORAGE_KEY = 'sahwell_auth_token';
-
 const state = {
   screen: 'splash', // splash | onboarding | login | main
   onboardingStep: 0,
@@ -149,25 +204,8 @@ const state = {
 let splashAutoTimer = null;
 let liveSyncTimer = null;
 
-function getToken() {
-  try {
-    return localStorage.getItem(TOKEN_STORAGE_KEY) || '';
-  } catch {
-    return '';
-  }
-}
-
-function setToken(token) {
-  try {
-    if (token) localStorage.setItem(TOKEN_STORAGE_KEY, token);
-    else localStorage.removeItem(TOKEN_STORAGE_KEY);
-  } catch {}
-}
-
 async function apiRequest(path, options = {}) {
   const headers = { ...(options.headers || {}) };
-  const token = getToken();
-  if (token) headers['Authorization'] = `Bearer ${token}`;
   if (options.body && !(options.body instanceof FormData)) {
     headers['Content-Type'] = 'application/json';
   }
@@ -181,8 +219,12 @@ async function apiRequest(path, options = {}) {
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (res.status === 401 && path !== '/api/bootstrap') {
-      setToken('');
+    if (
+      res.status === 401 &&
+      path !== '/api/bootstrap' &&
+      path !== '/api/auth/google' &&
+      path !== '/api/auth/session'
+    ) {
       state.isLoggedIn = false;
       state.screen = 'login';
       render();
@@ -196,7 +238,6 @@ async function apiRequest(path, options = {}) {
 
 function hydrateFromServer(payload) {
   if (!payload) return;
-  if (payload.token) setToken(payload.token);
   if (payload.user) {
     state.profile = {
       id: payload.user.id,
@@ -261,6 +302,11 @@ async function refreshDataFromServer(silent = false) {
    ========================================================================= */
 function t(key) {
   return (I18N[state.language] && I18N[state.language][key]) || I18N.en[key] || key;
+}
+
+function tCategory(cat) {
+  const key = `cat${cat}`;
+  return (I18N[state.language] && I18N[state.language][key]) || I18N.en[key] || cat;
 }
 
 function escapeHTML(str) {
@@ -762,7 +808,13 @@ function initGoogleIdentityButton() {
     renderBtn();
     return;
   }
+  const existing = document.getElementById('gsiClientScript');
+  if (existing) {
+    existing.addEventListener('load', renderBtn, { once: true });
+    return;
+  }
   const s = document.createElement('script');
+  s.id = 'gsiClientScript';
   s.src = 'https://accounts.google.com/gsi/client';
   s.async = true;
   s.defer = true;
@@ -820,7 +872,7 @@ function renderMainApp(root) {
           🔄
         </button>
         <button onclick="state.activeTab='home'; state.homeSubTab='map'; render();" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold">
-          📍 ${state.radiusKm}km
+          📍 ${state.radiusKm} ${t('km')}
         </button>
       </div>
     </header>
@@ -911,7 +963,7 @@ function renderFeedView(container) {
         .map(
           (c) => `
         <button onclick="state.feedFilter='${c}'; render();" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap border transition ${state.feedFilter === c ? 'bg-slate-900 dark:bg-emerald-600 text-white border-transparent' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'}">
-          ${c === 'All' ? t('allNearby') : `${getCategoryBadge(c).icon} ${c}`}
+          ${c === 'All' ? t('allNearby') : `${getCategoryBadge(c).icon} ${tCategory(c)}`}
         </button>
       `
         )
@@ -925,7 +977,7 @@ function renderFeedView(container) {
         <div class="bg-white dark:bg-slate-800 rounded-3xl p-8 text-center border border-slate-100 dark:border-slate-700">
           <div class="text-3xl mb-2">🌤️</div>
           <p class="text-sm font-extrabold">No active posts in this filter</p>
-          <p class="text-xs text-slate-400 mt-1">Tap + below to post a Need or Give Help within ${state.radiusKm} km.</p>
+          <p class="text-xs text-slate-400 mt-1">Tap + below to post a Need or Give Help within ${state.radiusKm} ${t('km')}.</p>
         </div>
       `
           : visible
@@ -937,10 +989,10 @@ function renderFeedView(container) {
           <article class="bg-white dark:bg-slate-800 rounded-3xl p-4 shadow-sm border border-slate-100 dark:border-slate-700 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold ${isNeed ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'}">
-                ${isNeed ? '🆘 NEED' : '💚 GIVE HELP'} • ${badge.icon} ${escapeHTML(post.category)}
+                ${isNeed ? '🆘 NEED' : '💚 GIVE HELP'} • ${badge.icon} ${escapeHTML(tCategory(post.category))}
               </span>
               <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-700 ${rem === 'Expired' ? 'text-rose-500' : 'text-slate-500 dark:text-slate-300'}">
-                ⏱ ${rem === 'Expired' ? 'Expired' : `24h Valid • ${rem}`}
+                ⏱ ${rem === 'Expired' ? t('expired') : `${t('valid24h')} • ${rem}`}
               </span>
             </div>
 
@@ -952,7 +1004,7 @@ function renderFeedView(container) {
             <div class="pt-2 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between gap-2">
               <div class="min-w-0">
                 <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100 truncate">${escapeHTML(post.author)}</div>
-                <div class="text-[11px] font-semibold text-slate-400">📍 ${post.distance} km away • ${post.replies.length} ${post.replies.length === 1 ? 'reply' : 'replies'}</div>
+                <div class="text-[11px] font-semibold text-slate-400">📍 ${post.distance} ${t('km')} away • ${post.replies.length} ${post.replies.length === 1 ? 'reply' : 'replies'}</div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 ${
@@ -999,7 +1051,7 @@ function renderMapView(container) {
   container.innerHTML = `
     <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 shadow-sm border border-slate-100 dark:border-slate-700 space-y-3">
       <div class="flex items-center justify-between">
-        <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100">Nearby Radar (${state.radiusKm} km)</span>
+        <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100">Nearby Radar (${state.radiusKm} ${t('km')})</span>
         <span class="px-2.5 py-1 rounded-full bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300 text-[10px] font-extrabold">
           ${state.locationPrivacy ? `🟢 ${filtered.length} Active Pins` : '👻 Ghost Mode'}
         </span>
@@ -1010,7 +1062,7 @@ function renderMapView(container) {
           .map(
             (c) => `
           <button onclick="state.mapFilter='${c}'; render();" class="px-3 py-1 rounded-full text-[11px] font-extrabold whitespace-nowrap border ${state.mapFilter === c ? 'bg-slate-900 dark:bg-emerald-600 text-white border-transparent' : 'bg-slate-50 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-600'}">
-            ${c === 'All' ? 'All' : `${getCategoryBadge(c).icon} ${c}`}
+            ${c === 'All' ? t('all') : `${getCategoryBadge(c).icon} ${tCategory(c)}`}
           </button>
         `
           )
@@ -1035,7 +1087,7 @@ function renderMapView(container) {
               <div style="background:${badge.pinBg};" class="w-8 h-8 rounded-full text-white flex items-center justify-center text-sm border-2 border-white shadow-md">
                 ${badge.icon}
               </div>
-              <span class="text-[9px] font-extrabold bg-white/95 dark:bg-slate-800/95 px-1.5 rounded-md mt-0.5 shadow-xs">${p.distance}km</span>
+              <span class="text-[9px] font-extrabold bg-white/95 dark:bg-slate-800/95 px-1.5 rounded-md mt-0.5 shadow-xs">${p.distance} ${t('km')}</span>
             </button>
           `;
           })
@@ -1047,7 +1099,7 @@ function renderMapView(container) {
           ? `
         <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between gap-2">
           <div class="min-w-0">
-            <div class="text-[10px] font-extrabold text-emerald-600">${escapeHTML(selected.type)} • ${selected.distance} km</div>
+            <div class="text-[10px] font-extrabold text-emerald-600">${escapeHTML(selected.type)} • ${selected.distance} ${t('km')}</div>
             <div class="text-xs font-extrabold truncate text-slate-900 dark:text-white">${escapeHTML(selected.title)}</div>
             <div class="text-[11px] text-slate-400">By ${escapeHTML(selected.author)}</div>
           </div>
@@ -1056,7 +1108,7 @@ function renderMapView(container) {
           </button>
         </div>
       `
-          : `<p class="text-center text-xs text-slate-400">No pins in this category within ${state.radiusKm} km.</p>`
+          : `<p class="text-center text-xs text-slate-400">No pins in this category within ${state.radiusKm} ${t('km')}.</p>`
       }
     </div>
   `;
@@ -1105,7 +1157,7 @@ function openHelpModal(postId) {
 
       <div>
         <h3 class="text-base font-extrabold text-slate-900 dark:text-white">${escapeHTML(post.title)}</h3>
-        <p class="text-xs text-slate-500 mt-0.5">Posted by ${escapeHTML(post.author)} • ${post.distance} km away</p>
+        <p class="text-xs text-slate-500 mt-0.5">Posted by ${escapeHTML(post.author)} • ${post.distance} ${t('km')} away</p>
       </div>
 
       <div class="max-h-48 overflow-y-auto space-y-2">
@@ -1272,6 +1324,10 @@ function blobToDataUrl(blob) {
 }
 
 function openCreatePostModal() {
+  const overlay = document.getElementById('modalOverlay');
+  const isAlreadyOpen = overlay && !overlay.classList.contains('hidden');
+  const prevBody = isAlreadyOpen ? document.getElementById('createPostModalBody') : null;
+  const prevScrollTop = prevBody ? prevBody.scrollTop : 0;
   const cats = ['Food', 'Water', 'Health', 'Tools', 'Ride', 'Education', 'Lift', 'Others'];
   const words = draftPost.reason.trim() ? draftPost.reason.trim().split(/\s+/).length : 0;
 
@@ -1282,7 +1338,7 @@ function openCreatePostModal() {
         <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">✕</button>
       </div>
 
-      <div class="p-5 space-y-3.5 overflow-y-auto flex-1">
+      <div id="createPostModalBody" class="p-5 space-y-3.5 overflow-y-auto flex-1">
         <div class="grid grid-cols-2 gap-2.5">
           ${['NEED', 'GIVE HELP']
             .map((tp) => {
@@ -1305,7 +1361,7 @@ function openCreatePostModal() {
                 return `
                 <button onclick="draftPost.category='${c}'; openCreatePostModal();" class="p-2 rounded-xl border text-[11px] font-extrabold text-center transition ${active ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300' : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'}">
                   <div class="text-base">${getCategoryBadge(c).icon}</div>
-                  <div class="truncate">${c}</div>
+                  <div class="truncate">${tCategory(c)}</div>
                 </button>
               `;
               })
@@ -1345,6 +1401,10 @@ function openCreatePostModal() {
       </div>
     </div>
   `);
+  const nextBody = document.getElementById('createPostModalBody');
+  if (nextBody && prevScrollTop > 0) {
+    nextBody.scrollTop = prevScrollTop;
+  }
 }
 
 function handleDraftReason(el) {
@@ -1714,7 +1774,7 @@ function renderLevelsTab(container) {
         period === per ? 'bg-white dark:bg-slate-600 text-emerald-600 dark:text-emerald-300 shadow-sm' : 'text-slate-500';
       return `
       <button onclick="changeChartPeriod('${per}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${btnCls}">
-        ${per}
+        ${t(`period${per}`)}
       </button>
     `;
     })
@@ -1741,7 +1801,7 @@ function renderLevelsTab(container) {
             <p class="text-[11px] font-semibold text-slate-400">Overall Balance: <span class="text-emerald-600 dark:text-emerald-400 font-extrabold">${score}%</span></p>
           </div>
           <button onclick="openCheckInModal()" class="px-3.5 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm active:scale-95 transition">
-            ✨ Daily Check-in
+            ✨ ${t('dailyCheckIn')}
           </button>
         </div>
 
@@ -1751,7 +1811,7 @@ function renderLevelsTab(container) {
           <div class="flex items-center justify-between pb-1 border-b border-slate-100 dark:border-slate-700/80">
             <div class="flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-slate-800 dark:text-slate-100 uppercase">
               <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 20h16M7 16v-5m5 5V7m5 9v-8"/></svg>
-              <span>DATA METRICS</span>
+              <span>${t('dataMetrics')}</span>
             </div>
             <button onclick="openCheckInModal()" class="text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400 hover:underline">
               Synced via Check-in ✎
@@ -1766,7 +1826,7 @@ function renderLevelsTab(container) {
 
       <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 shadow-sm border border-slate-100 dark:border-slate-700 space-y-4">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-extrabold uppercase text-slate-500">Score Level Trends</span>
+          <span class="text-xs font-extrabold uppercase text-slate-500">${t('scoreLevelTrends')}</span>
           <div class="flex bg-slate-100 dark:bg-slate-700 p-1 rounded-xl gap-1">
             ${periodButtonsHtml}
           </div>
@@ -1778,7 +1838,7 @@ function renderLevelsTab(container) {
       </div>
 
       <button onclick="downloadHealthReport()" class="w-full py-3.5 rounded-2xl bg-slate-900 dark:bg-emerald-600 text-white text-sm font-extrabold tracking-wide shadow-lg flex items-center justify-center gap-2 active:scale-[0.98] transition">
-        <span>⬇️</span><span>DOWNLOAD HEALTH REPORT</span>
+        <span>⬇️</span><span>${t('downloadHealthReport')}</span>
       </button>
     </div>
   `;
@@ -1991,10 +2051,10 @@ function openDrawer() {
       <div class="p-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 space-y-1.5">
         <div class="flex justify-between text-xs font-extrabold">
           <span>📍 ${t('discoveryRadius')}</span>
-          <span id="drawerRadiusLbl" class="text-emerald-600">${state.radiusKm} km</span>
+          <span id="drawerRadiusLbl" class="text-emerald-600">${state.radiusKm} ${t('km')}</span>
         </div>
         <input type="range" min="1" max="10" value="${state.radiusKm}"
-               oninput="state.radiusKm=Number(this.value); document.getElementById('drawerRadiusLbl').textContent=this.value+' km';"
+               oninput="state.radiusKm=Number(this.value); document.getElementById('drawerRadiusLbl').textContent=this.value+' '+t('km');"
                onchange="updateRadiusKm(this.value)"
                class="w-full accent-emerald-600" />
       </div>
@@ -2168,7 +2228,6 @@ async function logoutUser() {
   } catch {}
   clearInterval(liveSyncTimer);
   liveSyncTimer = null;
-  setToken('');
   closeDrawer();
   closeModal();
   state.isLoggedIn = false;
@@ -2201,13 +2260,15 @@ window.addEventListener('appinstalled', () => {
 
 async function triggerPWAInstall() {
   if (deferredInstallPrompt) {
-    deferredInstallPrompt.prompt();
-    const { outcome } = await deferredInstallPrompt.userChoice;
-    if (outcome === 'accepted') {
+    try {
+      await deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
       deferredInstallPrompt = null;
       closeDrawer();
+      return;
+    } catch {
+      deferredInstallPrompt = null;
     }
-    return;
   }
   closeDrawer();
   openModal(`
@@ -2252,12 +2313,18 @@ async function bootSahwellApp() {
   }
 
   try {
-    const payload = await apiRequest('/api/bootstrap');
-    hydrateFromServer(payload);
-    state.isLoggedIn = true;
-    state.isBooting = false;
-    state.screen = 'main';
-    startLiveSync();
+    const payload = await apiRequest('/api/auth/session');
+    if (payload && payload.authenticated) {
+      hydrateFromServer(payload);
+      state.isLoggedIn = true;
+      state.isBooting = false;
+      state.screen = 'main';
+      startLiveSync();
+    } else {
+      state.isLoggedIn = false;
+      state.isBooting = false;
+      state.screen = 'splash';
+    }
   } catch {
     state.isLoggedIn = false;
     state.isBooting = false;

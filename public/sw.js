@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sahwell-pwa-v1';
+const CACHE_NAME = 'sahwell-pwa-v2';
 const APP_SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -52,11 +52,13 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          }
           return res;
         })
-        .catch(() => caches.match('/') || caches.match('/offline.html'))
+        .catch(async () => (await caches.match('/offline.html')) || (await caches.match('/')) || Response.error())
     );
     return;
   }

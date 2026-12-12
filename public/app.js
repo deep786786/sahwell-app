@@ -47,7 +47,37 @@ const I18N = {
     catRide: 'Ride',
     catEducation: 'Education',
     catLift: 'Lift',
-    catOthers: 'Others'
+    catOthers: 'Others',
+    googleSignIn: 'GOOGLE SIGN-IN',
+    loginWelcome: 'Welcome to your 10 km circle',
+    loginDesc: 'Sign in securely with your Google account to connect with nearby neighbors and persist your daily wellness levels on the server.',
+    googleNotConfiguredTitle: 'Google Sign-In Not Configured',
+    googleNotConfiguredHint: 'Set GOOGLE_CLIENT_ID on the server to enable Google OAuth sign-in.',
+    micUnavailable: 'Microphone unavailable or permission denied.',
+    micUploadFailed: 'Could not upload voice note. Please try again.',
+    kmAway: 'km away',
+    locationNotShared: 'Location not shared',
+    activePins: 'Active Pins',
+    ghostMode: 'Ghost Mode',
+    replySingular: 'reply',
+    replyPlural: 'replies',
+    emptyFeedTitle: 'Your neighborhood circle is quiet right now',
+    emptyFeedHint: 'Tap + below to post a Need or Give Help within {radius} km, or adjust your radius in the menu.',
+    emptyMapTitle: 'No location-tagged posts nearby yet',
+    emptyMapHint: 'Posts with shared GPS coordinates within your radius will appear gently on this radar.',
+    emptyCommunityTitle: 'No community tips shared yet',
+    emptyCommunityHint: 'Be the first neighbor to share a practical plant tip, eco habit, or local experience above.',
+    overallBalance: 'Overall Balance',
+    checkInToBegin: 'Complete your first daily check-in to begin',
+    noCheckinsYet: 'No check-ins recorded yet',
+    noCheckinsHint: 'Tap Daily Check-in above to log your 6 wellness pillars and track your trends.',
+    emptyReplies: 'No replies yet. Take a calm moment to offer help if you can.',
+    emptyComments: 'No comments yet. Start a kind conversation below.',
+    emptyActivity: 'No activity recorded yet. Your posts, replies, and check-ins will appear here.',
+    emptyBlocked: 'No blocked users. Your community circle is clear.',
+    recentActivity: 'Recent Activity',
+    blockedUsers: 'Blocked Users',
+    commentsTitle: 'Comments'
   },
   hi: {
     appName: 'सहवेल (Sahwell)',
@@ -94,7 +124,37 @@ const I18N = {
     catRide: 'सवारी',
     catEducation: 'शिक्षा',
     catLift: 'लिफ्ट',
-    catOthers: 'अन्य'
+    catOthers: 'अन्य',
+    googleSignIn: 'गूगल साइन-इन',
+    loginWelcome: 'अपने 10 किमी दायरे में आपका स्वागत है',
+    loginDesc: 'पास के पड़ोसियों से जुड़ने और अपने दैनिक स्वास्थ्य स्तर सहेजने के लिए अपने Google खाते से सुरक्षित रूप से साइन इन करें।',
+    googleNotConfiguredTitle: 'Google साइन-इन कॉन्फ़िगर नहीं है',
+    googleNotConfiguredHint: 'Google OAuth साइन-इन चालू करने के लिए सर्वर पर GOOGLE_CLIENT_ID सेट करें।',
+    micUnavailable: 'माइक्रोफ़ोन उपलब्ध नहीं है या अनुमति अस्वीकृत है।',
+    micUploadFailed: 'वॉइस नोट अपलोड नहीं हो सका। कृपया पुनः प्रयास करें।',
+    kmAway: 'किमी दूर',
+    locationNotShared: 'स्थान साझा नहीं किया गया',
+    activePins: 'सक्रिय पिन',
+    ghostMode: 'घोस्ट मोड',
+    replySingular: 'जवाब',
+    replyPlural: 'जवाब',
+    emptyFeedTitle: 'आपका पड़ोस दायरा अभी शांत है',
+    emptyFeedHint: '{radius} किमी के भीतर मदद मांगने या देने के लिए नीचे + दबाएं, या मेनू में खोज दायरा बदलें।',
+    emptyMapTitle: 'पास में अभी कोई स्थान-टैग पोस्ट नहीं है',
+    emptyMapHint: 'आपके दायरे में साझा किए गए GPS स्थान वाली पोस्ट इस रडार पर दिखाई देंगी।',
+    emptyCommunityTitle: 'अभी तक कोई सामुदायिक सुझाव साझा नहीं किया गया',
+    emptyCommunityHint: 'ऊपर पौधों की टिप, पर्यावरण आदत या अनुभव साझा करने वाले पहले पड़ोसी बनें।',
+    overallBalance: 'समग्र संतुलन',
+    checkInToBegin: 'शुरू करने के लिए अपना पहला दैनिक चेक-इन पूरा करें',
+    noCheckinsYet: 'अभी तक कोई चेक-इन दर्ज नहीं है',
+    noCheckinsHint: 'अपने 6 स्वास्थ्य स्तंभ दर्ज करने और रुझान देखने के लिए ऊपर दैनिक चेक-इन दबाएं।',
+    emptyReplies: 'अभी तक कोई जवाब नहीं है। यदि आप मदद कर सकते हैं तो पहला संदेश भेजें।',
+    emptyComments: 'अभी तक कोई टिप्पणी नहीं है। नीचे संवाद शुरू करें।',
+    emptyActivity: 'अभी तक कोई गतिविधि दर्ज नहीं है। आपकी पोस्ट, जवाब और चेक-इन यहां दिखेंगे।',
+    emptyBlocked: 'कोई ब्लॉक किया गया उपयोगकर्ता नहीं है।',
+    recentActivity: 'हाल की गतिविधि',
+    blockedUsers: 'ब्लॉक किए गए उपयोगकर्ता',
+    commentsTitle: 'टिप्पणियाँ'
   },
   pa: {
     appName: 'ਸਹਵੈੱਲ (Sahwell)',
@@ -141,7 +201,37 @@ const I18N = {
     catRide: 'ਸਵਾਰੀ',
     catEducation: 'ਸਿੱਖਿਆ',
     catLift: 'ਲਿਫਟ',
-    catOthers: 'ਹੋਰ'
+    catOthers: 'ਹੋਰ',
+    googleSignIn: 'ਗੂਗਲ ਸਾਈਨ-ਇਨ',
+    loginWelcome: 'ਆਪਣੇ 10 ਕਿਮੀ ਘੇਰੇ ਵਿੱਚ ਜੀ ਆਇਆਂ ਨੂੰ',
+    loginDesc: 'ਨੇੜਲੇ ਗੁਆਂਢੀਆਂ ਨਾਲ ਜੁੜਨ ਅਤੇ ਆਪਣੇ ਰੋਜ਼ਾਨਾ ਸਿਹਤ ਪੱਧਰ ਸੁਰੱਖਿਅਤ ਕਰਨ ਲਈ ਆਪਣੇ Google ਖਾਤੇ ਨਾਲ ਸੁਰੱਖਿਅਤ ਸਾਈਨ ਇਨ ਕਰੋ।',
+    googleNotConfiguredTitle: 'Google ਸਾਈਨ-ਇਨ ਸੈੱਟਅੱਪ ਨਹੀਂ ਹੈ',
+    googleNotConfiguredHint: 'Google OAuth ਸਾਈਨ-ਇਨ ਚਾਲੂ ਕਰਨ ਲਈ ਸਰਵਰ ਉੱਤੇ GOOGLE_CLIENT_ID ਸੈੱਟ ਕਰੋ।',
+    micUnavailable: 'ਮਾਈਕ੍ਰੋਫ਼ੋਨ ਉਪਲਬਧ ਨਹੀਂ ਹੈ ਜਾਂ ਇਜਾਜ਼ਤ ਨਹੀਂ ਮਿਲੀ।',
+    micUploadFailed: 'ਵੌਇਸ ਨੋਟ ਅਪਲੋਡ ਨਹੀਂ ਹੋ ਸਕਿਆ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',
+    kmAway: 'ਕਿਮੀ ਦੂਰ',
+    locationNotShared: 'ਟਿਕਾਣਾ ਸਾਂਝਾ ਨਹੀਂ ਕੀਤਾ ਗਿਆ',
+    activePins: 'ਸਰਗਰਮ ਪਿੰਨ',
+    ghostMode: 'ਗੋਸਟ ਮੋਡ',
+    replySingular: 'ਜਵਾਬ',
+    replyPlural: 'ਜਵਾਬ',
+    emptyFeedTitle: 'ਤੁਹਾਡਾ ਗੁਆਂਢੀ ਘੇਰਾ ਇਸ ਵੇਲੇ ਸ਼ਾਂਤ ਹੈ',
+    emptyFeedHint: '{radius} ਕਿਮੀ ਦੇ ਅੰਦਰ ਮਦਦ ਮੰਗਣ ਜਾਂ ਦੇਣ ਲਈ ਹੇਠਾਂ + ਦਬਾਓ, ਜਾਂ ਮੇਨੂ ਵਿੱਚ ਖੋਜ ਘੇਰਾ ਬਦਲੋ।',
+    emptyMapTitle: 'ਨੇੜੇ ਅਜੇ ਕੋਈ ਟਿਕਾਣਾ-ਟੈਗ ਪੋਸਟ ਨਹੀਂ ਹੈ',
+    emptyMapHint: 'ਤੁਹਾਡੇ ਘੇਰੇ ਵਿੱਚ ਸਾਂਝੇ ਕੀਤੇ GPS ਟਿਕਾਣੇ ਵਾਲੀਆਂ ਪੋਸਟਾਂ ਇਸ ਰਡਾਰ ਉੱਤੇ ਦਿਖਾਈ ਦੇਣਗੀਆਂ।',
+    emptyCommunityTitle: 'ਅਜੇ ਤੱਕ ਕੋਈ ਭਾਈਚਾਰਕ ਸੁਝਾਅ ਸਾਂਝਾ ਨਹੀਂ ਕੀਤਾ ਗਿਆ',
+    emptyCommunityHint: 'ਉੱਪਰ ਪੌਦਿਆਂ ਦੀ ਟਿਪ, ਕੁਦਰਤ-ਪੱਖੀ ਆਦਤ ਜਾਂ ਤਜਰਬਾ ਸਾਂਝਾ ਕਰਨ ਵਾਲੇ ਪਹਿਲੇ ਗੁਆਂਢੀ ਬਣੋ।',
+    overallBalance: 'ਸਮੁੱਚਾ ਸੰਤੁਲਨ',
+    checkInToBegin: 'ਸ਼ੁਰੂ ਕਰਨ ਲਈ ਆਪਣਾ ਪਹਿਲਾ ਰੋਜ਼ਾਨਾ ਚੈੱਕ-ਇਨ ਪੂਰਾ ਕਰੋ',
+    noCheckinsYet: 'ਅਜੇ ਤੱਕ ਕੋਈ ਚੈੱਕ-ਇਨ ਦਰਜ ਨਹੀਂ ਹੈ',
+    noCheckinsHint: 'ਆਪਣੇ 6 ਸਿਹਤ ਪੱਧਰ ਦਰਜ ਕਰਨ ਅਤੇ ਰੁਝਾਨ ਦੇਖਣ ਲਈ ਉੱਪਰ ਰੋਜ਼ਾਨਾ ਚੈੱਕ-ਇਨ ਦਬਾਓ।',
+    emptyReplies: 'ਅਜੇ ਤੱਕ ਕੋਈ ਜਵਾਬ ਨਹੀਂ ਹੈ। ਜੇ ਤੁਸੀਂ ਮਦਦ ਕਰ ਸਕਦੇ ਹੋ ਤਾਂ ਪਹਿਲਾ ਸੁਨੇਹਾ ਭੇਜੋ।',
+    emptyComments: 'ਅਜੇ ਤੱਕ ਕੋਈ ਟਿੱਪਣੀ ਨਹੀਂ ਹੈ। ਹੇਠਾਂ ਗੱਲਬਾਤ ਸ਼ੁਰੂ ਕਰੋ।',
+    emptyActivity: 'ਅਜੇ ਤੱਕ ਕੋਈ ਗਤੀਵਿਧੀ ਦਰਜ ਨਹੀਂ ਹੈ। ਤੁਹਾਡੀਆਂ ਪੋਸਟਾਂ, ਜਵਾਬ ਅਤੇ ਚੈੱਕ-ਇਨ ਇੱਥੇ ਦਿਖਾਈ ਦੇਣਗੇ।',
+    emptyBlocked: 'ਕੋਈ ਬਲੌਕ ਕੀਤਾ ਵਰਤੋਂਕਾਰ ਨਹੀਂ ਹੈ।',
+    recentActivity: 'ਤਾਜ਼ਾ ਗਤੀਵਿਧੀ',
+    blockedUsers: 'ਬਲੌਕ ਕੀਤੇ ਵਰਤੋਂਕਾਰ',
+    commentsTitle: 'ਟਿੱਪਣੀਆਂ'
   }
 };
 
@@ -162,14 +252,14 @@ const state = {
   onboardingStep: 0,
   isLoggedIn: false,
   isBooting: true,
-  authConfig: { googleClientId: null, mode: 'dev_google_signin' },
+  authConfig: { googleClientId: null, configured: false },
   theme: 'light',
   language: 'en',
   fullWidthDesktop: false,
   radiusKm: 10,
-  otpLoginEnabled: true,
   locationPrivacy: true,
   notificationsEnabled: true,
+  userCoords: { lat: null, lng: null },
   activeTab: 'home', // home | community | levels
   homeSubTab: 'feed', // feed | map | community
   feedFilter: 'All',
@@ -178,22 +268,22 @@ const state = {
   selectedMapPinId: null,
   profile: {
     id: '',
-    name: 'Aarav Sharma',
-    email: 'aarav.sahwell@gmail.com',
-    location: 'Patiala, Punjab',
-    bio: 'Helping neighbors within 10 km & practicing daily mindfulness.'
+    name: '',
+    email: '',
+    location: '',
+    bio: ''
   },
   feedPosts: [],
   communityPosts: [],
   health: {
     chartPeriod: 'Weekly',
     pillars: {
-      nothingness: 100,
-      pureness: 100,
-      gratitude: 80,
-      balanceEnergy: 100,
-      kindness: 75,
-      physicalActivity: 50
+      nothingness: 0,
+      pureness: 0,
+      gratitude: 0,
+      balanceEnergy: 0,
+      kindness: 0,
+      physicalActivity: 0
     },
     history: { Weekly: [], Monthly: [], Yearly: [] }
   },
@@ -252,7 +342,6 @@ function hydrateFromServer(payload) {
     state.radiusKm = Number(prefs.radiusKm || 10);
     state.locationPrivacy = prefs.locationPrivacy !== undefined ? Boolean(prefs.locationPrivacy) : true;
     state.notificationsEnabled = prefs.notificationsEnabled !== undefined ? Boolean(prefs.notificationsEnabled) : true;
-    state.otpLoginEnabled = prefs.otpLoginEnabled !== undefined ? Boolean(prefs.otpLoginEnabled) : true;
     state.fullWidthDesktop = Boolean(prefs.fullWidthDesktop);
   }
   if (Array.isArray(payload.feedPosts)) state.feedPosts = payload.feedPosts;
@@ -288,13 +377,56 @@ async function refreshDataFromServer(silent = false) {
     if (isTyping || modalOpen) return;
   }
   try {
-    const payload = await apiRequest('/api/bootstrap');
+    const payload = await apiRequest(appendCoordsQuery('/api/bootstrap'));
     hydrateFromServer(payload);
     render();
     if (!silent) showToast('Synced with server 🔄', 'info');
   } catch (err) {
     if (!silent) showToast(err.message, 'error');
   }
+}
+
+function appendCoordsQuery(path) {
+  if (state.userCoords && Number.isFinite(state.userCoords.lat) && Number.isFinite(state.userCoords.lng)) {
+    const sep = path.includes('?') ? '&' : '?';
+    return `${path}${sep}lat=${encodeURIComponent(state.userCoords.lat)}&lng=${encodeURIComponent(state.userCoords.lng)}`;
+  }
+  return path;
+}
+
+let geoRequested = false;
+function requestBrowserLocation(onResolved) {
+  if (!navigator.geolocation) return;
+  if (geoRequested && state.userCoords.lat !== null) return;
+  geoRequested = true;
+  try {
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos && pos.coords ? pos.coords.latitude : null;
+        const lng = pos && pos.coords ? pos.coords.longitude : null;
+        if (Number.isFinite(lat) && Number.isFinite(lng)) {
+          state.userCoords = { lat, lng };
+          if (typeof onResolved === 'function') onResolved(lat, lng);
+        }
+      },
+      () => {},
+      { enableHighAccuracy: false, timeout: 6000, maximumAge: 300000 }
+    );
+  } catch {}
+}
+
+async function syncResolvedCoords(lat, lng) {
+  if (!state.isLoggedIn) return;
+  try {
+    const res = await apiRequest('/api/profile', { method: 'PATCH', body: { lat, lng } });
+    if (res && Array.isArray(res.feedPosts)) {
+      state.feedPosts = res.feedPosts;
+      const activeEl = document.activeElement;
+      const isTyping = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT');
+      const modalOpen = !document.getElementById('modalOverlay')?.classList.contains('hidden');
+      if (!isTyping && !modalOpen) render();
+    }
+  } catch {}
 }
 
 /* =========================================================================
@@ -730,30 +862,22 @@ function renderLogin(root) {
 
       <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 shadow-md border border-slate-100 dark:border-slate-700 text-center space-y-4 my-4">
         <span class="inline-block px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold tracking-wider">
-          ${hasRealGoogle ? 'GOOGLE SIGN-IN' : 'GOOGLE SIGN-IN (LOCAL SERVER)'}
+          ${t('googleSignIn')}
         </span>
-        <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">Welcome to your 10 km circle</h2>
+        <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">${t('loginWelcome')}</h2>
         <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-          Sign in securely with your Google account to connect with nearby neighbors and persist your daily wellness levels on the server.
+          ${t('loginDesc')}
         </p>
 
         ${
           hasRealGoogle
             ? `<div id="gsiButtonContainer" class="flex justify-center py-2"></div>`
             : `
-          <div class="space-y-2.5 text-left">
-            <input id="loginNameInp" type="text" value="Aarav Sharma" placeholder="Your Display Name" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-900 text-xs font-bold outline-none border border-slate-200 dark:border-slate-700" />
-            <input id="loginEmailInp" type="email" value="aarav.sahwell@gmail.com" placeholder="Google Email (e.g. name@gmail.com)" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-900 text-xs font-bold outline-none border border-slate-200 dark:border-slate-700" />
+          <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-700 space-y-1.5 text-center">
+            <div class="text-xl">🔐</div>
+            <p class="text-xs font-extrabold text-slate-800 dark:text-slate-100">${t('googleNotConfiguredTitle')}</p>
+            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-relaxed">${t('googleNotConfiguredHint')}</p>
           </div>
-          <button id="googleLoginBtn" onclick="loginWithGoogle()" class="w-full py-3.5 px-4 rounded-2xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-950 text-slate-800 dark:text-white border-2 border-slate-200 dark:border-slate-700 text-sm font-extrabold shadow-sm flex items-center justify-center gap-3 active:scale-[0.98] transition">
-            <svg class="w-5 h-5" viewBox="0 0 24 24">
-              <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.7l3.1-3.1C17.3 1.8 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/>
-              <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"/>
-              <path fill="#FBBC05" d="M5.3 14.8c-.2-.8-.4-1.6-.4-2.5s.2-1.7.4-2.5L1.6 7C.6 9 0 11.2 0 13.5s.6 4.5 1.6 6.5l3.7-2.8z"/>
-              <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 21.4 7.4 24 12 24z"/>
-            </svg>
-            <span>Login with Google</span>
-          </button>
         `
         }
       </div>
@@ -789,6 +913,11 @@ function initGoogleIdentityButton() {
           state.activeTab = 'home';
           hydrateFromServer(payload);
           startLiveSync();
+          if (state.userCoords.lat !== null && state.userCoords.lng !== null) {
+            syncResolvedCoords(state.userCoords.lat, state.userCoords.lng);
+          } else {
+            requestBrowserLocation(syncResolvedCoords);
+          }
           render();
           showToast('Welcome to Sahwell! 🌱');
         } catch (err) {
@@ -826,30 +955,6 @@ function initGoogleIdentityButton() {
     }
   };
   document.head.appendChild(s);
-}
-
-async function loginWithGoogle() {
-  const email = (document.getElementById('loginEmailInp')?.value || '').trim();
-  const name = (document.getElementById('loginNameInp')?.value || '').trim();
-  const btn = document.getElementById('googleLoginBtn');
-  if (btn) btn.disabled = true;
-  try {
-    const payload = await apiRequest('/api/auth/google', {
-      method: 'POST',
-      body: { email, name }
-    });
-    state.isLoggedIn = true;
-    state.screen = 'main';
-    state.activeTab = 'home';
-    hydrateFromServer(payload);
-    startLiveSync();
-    render();
-    showToast('Welcome to Sahwell! 🌱');
-  } catch (err) {
-    showToast(err.message, 'error');
-  } finally {
-    if (btn) btn.disabled = false;
-  }
 }
 
 /* =========================================================================
@@ -952,7 +1057,7 @@ function renderFeedView(container) {
   const cats = ['All', 'Food', 'Water', 'Health', 'Tools', 'Ride', 'Education', 'Lift', 'Others'];
   const visible = state.feedPosts.filter((p) => {
     if (state.blockedUsers.includes(p.author)) return false;
-    if (p.distance > state.radiusKm) return false;
+    if (p.distance !== null && p.distance !== undefined && p.distance > state.radiusKm) return false;
     if (state.feedFilter !== 'All' && p.category !== state.feedFilter) return false;
     return true;
   });
@@ -974,10 +1079,10 @@ function renderFeedView(container) {
       ${
         visible.length === 0
           ? `
-        <div class="bg-white dark:bg-slate-800 rounded-3xl p-8 text-center border border-slate-100 dark:border-slate-700">
-          <div class="text-3xl mb-2">🌤️</div>
-          <p class="text-sm font-extrabold">No active posts in this filter</p>
-          <p class="text-xs text-slate-400 mt-1">Tap + below to post a Need or Give Help within ${state.radiusKm} ${t('km')}.</p>
+        <div class="bg-white dark:bg-slate-800 rounded-3xl p-8 text-center border border-slate-100 dark:border-slate-700 space-y-2">
+          <div class="text-3xl">🌿</div>
+          <p class="text-sm font-extrabold text-slate-800 dark:text-slate-100">${t('emptyFeedTitle')}</p>
+          <p class="text-xs text-slate-400 leading-relaxed max-w-xs mx-auto">${t('emptyFeedHint').replace('{radius}', state.radiusKm)}</p>
         </div>
       `
           : visible
@@ -985,6 +1090,9 @@ function renderFeedView(container) {
                 const badge = getCategoryBadge(post.category);
                 const isNeed = post.type === 'NEED';
                 const rem = getRemaining24h(post.createdAt);
+                const hasDistance = post.distance !== null && post.distance !== undefined;
+                const distLabel = hasDistance ? `${post.distance} ${t('kmAway')}` : t('locationNotShared');
+                const replyWord = post.replies.length === 1 ? t('replySingular') : t('replyPlural');
                 return `
           <article class="bg-white dark:bg-slate-800 rounded-3xl p-4 shadow-sm border border-slate-100 dark:border-slate-700 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
@@ -1004,7 +1112,7 @@ function renderFeedView(container) {
             <div class="pt-2 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between gap-2">
               <div class="min-w-0">
                 <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100 truncate">${escapeHTML(post.author)}</div>
-                <div class="text-[11px] font-semibold text-slate-400">📍 ${post.distance} ${t('km')} away • ${post.replies.length} ${post.replies.length === 1 ? 'reply' : 'replies'}</div>
+                <div class="text-[11px] font-semibold text-slate-400">📍 ${distLabel} • ${post.replies.length} ${replyWord}</div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 ${
@@ -1042,6 +1150,7 @@ function renderMapView(container) {
   const cats = ['All', 'Food', 'Water', 'Health', 'Ride', 'Tools', 'Education', 'Lift', 'Others'];
   const filtered = state.feedPosts.filter((p) => {
     if (state.blockedUsers.includes(p.author)) return false;
+    if (p.x === null || p.x === undefined || p.y === null || p.y === undefined || p.distance === null || p.distance === undefined) return false;
     if (p.distance > state.radiusKm) return false;
     if (state.mapFilter !== 'All' && p.category !== state.mapFilter) return false;
     return true;
@@ -1053,7 +1162,7 @@ function renderMapView(container) {
       <div class="flex items-center justify-between">
         <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100">Nearby Radar (${state.radiusKm} ${t('km')})</span>
         <span class="px-2.5 py-1 rounded-full bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300 text-[10px] font-extrabold">
-          ${state.locationPrivacy ? `🟢 ${filtered.length} Active Pins` : '👻 Ghost Mode'}
+          ${state.locationPrivacy ? `🟢 ${filtered.length} ${t('activePins')}` : `👻 ${t('ghostMode')}`}
         </span>
       </div>
 
@@ -1108,7 +1217,12 @@ function renderMapView(container) {
           </button>
         </div>
       `
-          : `<p class="text-center text-xs text-slate-400">No pins in this category within ${state.radiusKm} ${t('km')}.</p>`
+          : `
+        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700 text-center space-y-1">
+          <p class="text-xs font-extrabold text-slate-700 dark:text-slate-200">${t('emptyMapTitle')}</p>
+          <p class="text-[11px] text-slate-400 leading-relaxed">${t('emptyMapHint')}</p>
+        </div>
+      `
       }
     </div>
   `;
@@ -1121,6 +1235,7 @@ let voiceRecTimer = null;
 let voiceRecSecs = 0;
 let activeMediaRecorder = null;
 let recordedChunks = [];
+let isRequestingMic = false;
 
 function openModal(html) {
   const overlay = document.getElementById('modalOverlay');
@@ -1134,10 +1249,18 @@ function closeModal() {
   clearInterval(voiceRecTimer);
   voiceRecTimer = null;
   voiceRecSecs = 0;
-  if (activeMediaRecorder && activeMediaRecorder.state !== 'inactive') {
-    try {
-      activeMediaRecorder.stop();
-    } catch {}
+  isRequestingMic = false;
+  if (activeMediaRecorder) {
+    if (activeMediaRecorder.state !== 'inactive') {
+      try {
+        activeMediaRecorder.stop();
+      } catch {}
+    }
+    if (activeMediaRecorder._stream) {
+      try {
+        activeMediaRecorder._stream.getTracks().forEach((tr) => tr.stop());
+      } catch {}
+    }
   }
   activeMediaRecorder = null;
   recordedChunks = [];
@@ -1148,6 +1271,10 @@ function closeModal() {
 function openHelpModal(postId) {
   const post = state.feedPosts.find((p) => p.id === postId);
   if (!post) return;
+  const distMeta =
+    post.distance !== null && post.distance !== undefined
+      ? `${post.distance} ${t('kmAway')}`
+      : t('locationNotShared');
   openModal(`
     <div class="p-5 space-y-4 overflow-y-auto">
       <div class="flex items-center justify-between">
@@ -1157,7 +1284,7 @@ function openHelpModal(postId) {
 
       <div>
         <h3 class="text-base font-extrabold text-slate-900 dark:text-white">${escapeHTML(post.title)}</h3>
-        <p class="text-xs text-slate-500 mt-0.5">Posted by ${escapeHTML(post.author)} • ${post.distance} ${t('km')} away</p>
+        <p class="text-xs text-slate-500 mt-0.5">Posted by ${escapeHTML(post.author)} • ${distMeta}</p>
       </div>
 
       <div class="max-h-48 overflow-y-auto space-y-2">
@@ -1165,7 +1292,7 @@ function openHelpModal(postId) {
           post.replies.length === 0
             ? `
           <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800 text-center text-xs text-slate-400">
-            No replies yet. Be the first neighbor to respond!
+            ${t('emptyReplies')}
           </div>
         `
             : post.replies
@@ -1206,30 +1333,43 @@ async function toggleVoiceNote(postId) {
   const lbl = document.getElementById('voiceStatusLabel');
   const btn = document.getElementById('voiceRecBtn');
 
+  if (isRequestingMic) return;
+
   if (!voiceRecTimer) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+      showToast(t('micUnavailable'), 'error');
+      return;
+    }
+
+    isRequestingMic = true;
+    if (btn) btn.disabled = true;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      recordedChunks = [];
+      activeMediaRecorder = recorder;
+      recorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+      };
+      recorder._stream = stream;
+      recorder.start();
+    } catch {
+      activeMediaRecorder = null;
+      recordedChunks = [];
+      showToast(t('micUnavailable'), 'error');
+      if (btn) btn.disabled = false;
+      isRequestingMic = false;
+      return;
+    }
+
+    isRequestingMic = false;
+    if (btn) btn.disabled = false;
     voiceRecSecs = 1;
-    recordedChunks = [];
     if (lbl) lbl.textContent = '🔴 Recording... 0:01';
     if (btn) {
       btn.textContent = 'Stop & Send';
       btn.classList.remove('bg-slate-900', 'dark:bg-emerald-600');
       btn.classList.add('bg-rose-600');
-    }
-
-    // Attempt real browser microphone recording, gracefully fall back if blocked/unavailable
-    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder) {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        const recorder = new MediaRecorder(stream);
-        activeMediaRecorder = recorder;
-        recorder.ondataavailable = (e) => {
-          if (e.data && e.data.size > 0) recordedChunks.push(e.data);
-        };
-        recorder._stream = stream;
-        recorder.start();
-      } catch {
-        activeMediaRecorder = null;
-      }
     }
 
     voiceRecTimer = setInterval(() => {
@@ -1239,39 +1379,53 @@ async function toggleVoiceNote(postId) {
     return;
   }
 
-  // Stop & upload/send
   const dur = voiceRecSecs;
   clearInterval(voiceRecTimer);
   voiceRecTimer = null;
   voiceRecSecs = 0;
 
+  if (lbl) lbl.textContent = '🎙️ Quick Voice Note';
+  if (btn) {
+    btn.textContent = 'Mic';
+    btn.classList.remove('bg-rose-600');
+    btn.classList.add('bg-slate-900', 'dark:bg-emerald-600');
+    btn.disabled = true;
+  }
+
   let audioUrl = '';
-  if (activeMediaRecorder && activeMediaRecorder.state !== 'inactive') {
-    const rec = activeMediaRecorder;
-    activeMediaRecorder = null;
-    await new Promise((resolve) => {
-      rec.onstop = resolve;
-      rec.stop();
-    });
-    if (rec._stream) rec._stream.getTracks().forEach((tr) => tr.stop());
-    if (recordedChunks.length > 0) {
-      try {
+  try {
+    if (activeMediaRecorder && activeMediaRecorder.state !== 'inactive') {
+      const rec = activeMediaRecorder;
+      activeMediaRecorder = null;
+      await new Promise((resolve) => {
+        rec.onstop = resolve;
+        rec.stop();
+      });
+      if (rec._stream) rec._stream.getTracks().forEach((tr) => tr.stop());
+      if (recordedChunks.length > 0) {
         const blob = new Blob(recordedChunks, { type: rec.mimeType || 'audio/webm' });
         const dataUrl = await blobToDataUrl(blob);
         const up = await apiRequest('/api/uploads', { method: 'POST', body: { dataUrl } });
         audioUrl = up.url || '';
-      } catch {
-        audioUrl = '';
       }
     }
+  } catch {
+    audioUrl = '';
+  } finally {
+    recordedChunks = [];
+    if (btn) btn.disabled = false;
   }
-  recordedChunks = [];
+
+  if (!audioUrl) {
+    showToast(t('micUploadFailed'), 'error');
+    return;
+  }
 
   try {
     const res = await apiRequest(`/api/feed/${encodeURIComponent(postId)}/replies`, {
       method: 'POST',
       body: {
-        text: `Voice note (0:${String(dur).padStart(2, '0')}) — On my way to help!`,
+        text: `Voice note (0:${String(dur).padStart(2, '0')})`,
         isVoice: true,
         audioUrl,
         durationSec: dur
@@ -1385,9 +1539,6 @@ function openCreatePostModal() {
               📷 + Add Photo
               <input type="file" accept="image/*" class="hidden" onchange="handleDraftPhotoUpload(event)" />
             </label>
-            <button onclick="draftPost.image='https://placehold.co/600x320/ECFDF5/047857?text=Community+Help+Attachment'; openCreatePostModal();" class="px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold border border-slate-200 dark:border-slate-700">
-              Sample Photo
-            </button>
             ${draftPost.image ? `<button onclick="draftPost.image=''; openCreatePostModal();" class="px-3 py-2.5 rounded-2xl bg-rose-100 text-rose-700 text-xs font-extrabold">✕</button>` : ''}
           </div>
           ${draftPost.image ? `<img src="${escapeHTML(draftPost.image)}" alt="Preview" class="w-full h-24 object-cover rounded-2xl" />` : ''}
@@ -1441,15 +1592,20 @@ async function submitNewFeedPost() {
   const btn = document.getElementById('submitFeedBtn');
   if (btn) btn.disabled = true;
   try {
-    const res = await apiRequest('/api/feed', {
+    const body = {
+      type: draftPost.type,
+      category: draftPost.category,
+      title: draftPost.title.trim(),
+      reason: draftPost.reason.trim(),
+      image: draftPost.image
+    };
+    if (state.userCoords && Number.isFinite(state.userCoords.lat) && Number.isFinite(state.userCoords.lng)) {
+      body.lat = state.userCoords.lat;
+      body.lng = state.userCoords.lng;
+    }
+    const res = await apiRequest(appendCoordsQuery('/api/feed'), {
       method: 'POST',
-      body: {
-        type: draftPost.type,
-        category: draftPost.category,
-        title: draftPost.title.trim(),
-        reason: draftPost.reason.trim(),
-        image: draftPost.image
-      }
+      body
     });
     state.feedPosts = res.feedPosts;
     state.activityLog = res.activityLog;
@@ -1491,9 +1647,6 @@ function renderCommunityTab(container, isEmbedded = false) {
             📷 + Add Photo
             <input type="file" accept="image/*" class="hidden" onchange="handleCommPhotoUpload(event)" />
           </label>
-          <button onclick="draftCommunity.image='https://placehold.co/600x320/ECFDF5/047857?text=Community+Garden+Tip'; render();" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-[11px] font-extrabold">
-            Sample Image
-          </button>
           ${draftCommunity.image ? `<button onclick="draftCommunity.image=''; render();" class="px-2.5 py-1.5 rounded-xl bg-rose-100 text-rose-700 text-[11px] font-extrabold">✕</button>` : ''}
         </div>
         ${draftCommunity.image ? `<img src="${escapeHTML(draftCommunity.image)}" alt="Preview" class="w-full h-28 object-cover rounded-2xl" />` : ''}
@@ -1522,14 +1675,23 @@ function renderCommunityTab(container, isEmbedded = false) {
       </div>
 
       <div class="space-y-3">
-        ${filtered
-          .map(
-            (post) => `
+        ${
+          filtered.length === 0
+            ? `
+          <div class="bg-white dark:bg-slate-800 rounded-3xl p-8 text-center border border-slate-100 dark:border-slate-700 space-y-2">
+            <div class="text-3xl">🌱</div>
+            <p class="text-sm font-extrabold text-slate-800 dark:text-slate-100">${t('emptyCommunityTitle')}</p>
+            <p class="text-xs text-slate-400 leading-relaxed max-w-xs mx-auto">${t('emptyCommunityHint')}</p>
+          </div>
+        `
+            : filtered
+                .map(
+                  (post) => `
           <article class="bg-white dark:bg-slate-800 rounded-3xl p-4 shadow-sm border border-slate-100 dark:border-slate-700 space-y-2.5">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-full ${post.avatarColor || 'bg-emerald-600'} text-white text-xs font-extrabold flex items-center justify-center">
-                  ${escapeHTML(post.author.charAt(0))}
+                  ${escapeHTML((post.author || '?').charAt(0))}
                 </div>
                 <div>
                   <div class="text-xs font-extrabold text-slate-900 dark:text-white">${escapeHTML(post.author)}</div>
@@ -1561,8 +1723,9 @@ function renderCommunityTab(container, isEmbedded = false) {
             </div>
           </article>
         `
-          )
-          .join('')}
+                )
+                .join('')
+        }
       </div>
     </div>
   `;
@@ -1677,13 +1840,13 @@ function openCommCommentsModal(id) {
   openModal(`
     <div class="p-5 space-y-3">
       <div class="flex items-center justify-between">
-        <h3 class="text-sm font-extrabold">Comments (${post.comments.length})</h3>
+        <h3 class="text-sm font-extrabold">${t('commentsTitle')} (${post.comments.length})</h3>
         <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">✕</button>
       </div>
       <div class="max-h-48 overflow-y-auto space-y-2">
         ${
           post.comments.length === 0
-            ? `<p class="text-xs text-slate-400">No comments yet.</p>`
+            ? `<p class="text-xs text-slate-400 text-center py-3">${t('emptyComments')}</p>`
             : post.comments
                 .map(
                   (c) => `
@@ -1792,13 +1955,33 @@ function renderLevelsTab(container) {
     )
     .join('');
 
+  const scoreSubtitleHtml =
+    score === 0
+      ? `<p class="text-[11px] font-semibold text-slate-400">${t('checkInToBegin')}</p>`
+      : `<p class="text-[11px] font-semibold text-slate-400">${t('overallBalance')}: <span class="text-emerald-600 dark:text-emerald-400 font-extrabold">${score}%</span></p>`;
+
+  const chartSectionHtml =
+    chartData.length === 0
+      ? `
+        <div class="rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700 p-5 text-center space-y-1.5">
+          <div class="text-2xl">📊</div>
+          <p class="text-xs font-extrabold text-slate-700 dark:text-slate-200">${t('noCheckinsYet')}</p>
+          <p class="text-[11px] text-slate-400 leading-relaxed">${t('noCheckinsHint')}</p>
+        </div>
+      `
+      : `
+        <div class="h-36 flex items-end justify-around gap-2 pt-4 px-1">
+          ${chartBarsHtml}
+        </div>
+      `;
+
   container.innerHTML = `
     <div class="p-4 space-y-4 animate-fade-in">
       <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 shadow-sm border border-slate-100 dark:border-slate-700">
         <div class="flex items-center justify-between mb-2">
           <div>
             <h2 class="text-sm font-extrabold tracking-wide text-slate-900 dark:text-white">${t('healthLevels')}</h2>
-            <p class="text-[11px] font-semibold text-slate-400">Overall Balance: <span class="text-emerald-600 dark:text-emerald-400 font-extrabold">${score}%</span></p>
+            ${scoreSubtitleHtml}
           </div>
           <button onclick="openCheckInModal()" class="px-3.5 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm active:scale-95 transition">
             ✨ ${t('dailyCheckIn')}
@@ -1832,9 +2015,7 @@ function renderLevelsTab(container) {
           </div>
         </div>
 
-        <div class="h-36 flex items-end justify-around gap-2 pt-4 px-1">
-          ${chartBarsHtml}
-        </div>
+        ${chartSectionHtml}
       </div>
 
       <button onclick="downloadHealthReport()" class="w-full py-3.5 rounded-2xl bg-slate-900 dark:bg-emerald-600 text-white text-sm font-extrabold tracking-wide shadow-lg flex items-center justify-center gap-2 active:scale-[0.98] transition">
@@ -2155,13 +2336,13 @@ function openActivityModal() {
   openModal(`
     <div class="p-5 space-y-3">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold">📜 Recent Activity</h3>
+        <h3 class="text-base font-extrabold">📜 ${t('recentActivity')}</h3>
         <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">✕</button>
       </div>
       <div class="max-h-60 overflow-y-auto space-y-2">
         ${
           state.activityLog.length === 0
-            ? `<p class="text-xs text-slate-400">No recent activity.</p>`
+            ? `<p class="text-xs text-slate-400 text-center py-3">${t('emptyActivity')}</p>`
             : state.activityLog
                 .slice(0, 15)
                 .map(
@@ -2183,13 +2364,13 @@ function openBlockedModal() {
   openModal(`
     <div class="p-5 space-y-3">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold">🚫 Blocked Users</h3>
+        <h3 class="text-base font-extrabold">🚫 ${t('blockedUsers')}</h3>
         <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">✕</button>
       </div>
       <div class="space-y-2">
         ${
           state.blockedUsers.length === 0
-            ? `<p class="text-xs text-slate-400">No blocked users.</p>`
+            ? `<p class="text-xs text-slate-400 text-center py-3">${t('emptyBlocked')}</p>`
             : state.blockedUsers
                 .map(
                   (u, idx) => `
@@ -2232,6 +2413,23 @@ async function logoutUser() {
   closeModal();
   state.isLoggedIn = false;
   state.screen = 'login';
+  state.profile = { id: '', name: '', email: '', location: '', bio: '' };
+  state.feedPosts = [];
+  state.communityPosts = [];
+  state.health = {
+    chartPeriod: 'Weekly',
+    pillars: {
+      nothingness: 0,
+      pureness: 0,
+      gratitude: 0,
+      balanceEnergy: 0,
+      kindness: 0,
+      physicalActivity: 0
+    },
+    history: { Weekly: [], Monthly: [], Yearly: [] }
+  };
+  state.activityLog = [];
+  state.blockedUsers = [];
   render();
   showToast('Logged out successfully', 'info');
 }
@@ -2305,21 +2503,25 @@ async function bootSahwellApp() {
   registerServiceWorker();
   applyTheme();
   render();
+  requestBrowserLocation(syncResolvedCoords);
 
   try {
     state.authConfig = await apiRequest('/api/auth/config');
   } catch {
-    state.authConfig = { googleClientId: null, mode: 'dev_google_signin' };
+    state.authConfig = { googleClientId: null, configured: false };
   }
 
   try {
-    const payload = await apiRequest('/api/auth/session');
+    const payload = await apiRequest(appendCoordsQuery('/api/auth/session'));
     if (payload && payload.authenticated) {
       hydrateFromServer(payload);
       state.isLoggedIn = true;
       state.isBooting = false;
       state.screen = 'main';
       startLiveSync();
+      if (state.userCoords.lat !== null && state.userCoords.lng !== null) {
+        syncResolvedCoords(state.userCoords.lat, state.userCoords.lng);
+      }
     } else {
       state.isLoggedIn = false;
       state.isBooting = false;

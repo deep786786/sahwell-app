@@ -14,7 +14,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: NODE_VERSION
-        value: 24.0.0
+        value: 24
       - key: DB_PATH
         value: /var/data/sahwell.db
       - key: UPLOADS_DIR

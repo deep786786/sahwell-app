@@ -43,12 +43,12 @@ Open `http://localhost:3000` in your browser.
 
 ### Option 1: Render (`render.yaml`)
 1. Push this folder to a GitHub repository.
-2. In Render, choose **New -> Blueprint** and select the repo (`render.yaml` auto-configures `/var/data` persistent disk for SQLite + `/uploads`).
+2. In Render, choose **New -> Blueprint** and select the repo (`render.yaml` auto-configures `/var/data` persistent disk for SQLite + `/var/data/uploads`).
 3. Add your `GOOGLE_CLIENT_ID` in Render Environment Variables if using Google OAuth.
 
 ### Option 2: Railway (`railway.json` + `Dockerfile`)
 1. Connect the repo in Railway (uses `Dockerfile` automatically).
-2. Attach a persistent Volume mounted at `/app/data` (or configure `DB_PATH` + `UPLOADS_DIR` on a shared mount).
+2. Attach a single persistent Volume mounted at `/app/data` (`Dockerfile` sets `DB_PATH=/app/data/sahwell.db` and `UPLOADS_DIR=/app/data/uploads`, running as non-root `node`).
 3. Set `GOOGLE_CLIENT_ID` (optional) and deploy.
 
 ### Option 3: Docker (Any VPS / Fly.io / Cloud Run)
@@ -56,7 +56,6 @@ Open `http://localhost:3000` in your browser.
 docker build -t sahwell-app .
 docker run -d -p 3000:3000 \
   -v sahwell_data:/app/data \
-  -v sahwell_uploads:/app/uploads \
   -e GOOGLE_CLIENT_ID="your-client-id" \
   sahwell-app
 ```

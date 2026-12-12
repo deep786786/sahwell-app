@@ -1,8 +1,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { DatabaseSync } = require('node:sqlite');
 const { initDatabase } = require('../server/db');
 const { createApp } = require('../server/app');
 
@@ -50,7 +52,7 @@ test('Sahwell full-stack API flow', async (t) => {
 
   let token = '';
 
-  await t.test('health check and auth config work', async () => {
+  await t.test('health check, auth config, and boot session endpoint work', async () => {
     const h = await reqJson(srv.baseUrl, '/api/health');
     assert.equal(h.status, 200);
     assert.equal(h.data.ok, true);
@@ -58,6 +60,11 @@ test('Sahwell full-stack API flow', async (t) => {
     const cfg = await reqJson(srv.baseUrl, '/api/auth/config');
     assert.equal(cfg.status, 200);
     assert.equal(cfg.data.mode, 'dev_google_signin');
+    assert.equal(cfg.data.devLoginAllowed, true);
+
+    const sess = await reqJson(srv.baseUrl, '/api/auth/session');
+    assert.equal(sess.status, 200);
+    assert.equal(sess.data.authenticated, false);
   });
 
   await t.test('unauthenticated bootstrap returns 401', async () => {
@@ -382,5 +389,395 @@ test('Sahwell full-stack API flow', async (t) => {
 
     const denied = await reqJson(srv.baseUrl, '/api/bootstrap', { token });
     assert.equal(denied.status, 401);
+
+    const sessAfterLogout = await reqJson(srv.baseUrl, '/api/auth/session', { token });
+    assert.equal(sessAfterLogout.status, 200);
+    assert.equal(sessAfterLogout.data.authenticated, false);
+  });
+
+  await t.test('session tokens are HMAC-SHA256 hashed in DB and /api/auth/session authenticates via cookie & Bearer', async () => {
+    const prevSecret = process.env.SESSION_SECRET;
+    process.env.SESSION_SECRET = 'test-hmac-secret-123';
+    try {
+      const login = await reqJson(srv.baseUrl, '/api/auth/google', {
+        method: 'POST',
+        body: { email: 'session.hash@gmail.com', name: 'Session Hash User' }
+      });
+      assert.equal(login.status, 200);
+      const rawToken = login.data.token;
+      const expectedHash = crypto
+        .createHmac('sha256', 'test-hmac-secret-123')
+        .update(rawToken)
+        .digest('hex');
+
+      const row = srv.db.prepare('SELECT token FROM sessions WHERE token = ?').get(expectedHash);
+      assert.ok(row, 'expected hashed session token in DB');
+      const rawRow = srv.db.prepare('SELECT token FROM sessions WHERE token = ?').get(rawToken);
+      assert.equal(rawRow, undefined, 'raw token must not be stored in DB');
+
+      const bearerSess = await reqJson(srv.baseUrl, '/api/auth/session', { token: rawToken });
+      assert.equal(bearerSess.status, 200);
+      assert.equal(bearerSess.data.authenticated, true);
+      assert.equal(bearerSess.data.user.email, 'session.hash@gmail.com');
+
+      const cookieSess = await reqJson(srv.baseUrl, '/api/auth/session', {
+        headers: { Cookie: `sahwell_token=${encodeURIComponent(rawToken)}` }
+      });
+      assert.equal(cookieSess.status, 200);
+      assert.equal(cookieSess.data.authenticated, true);
+      assert.equal(cookieSess.data.user.email, 'session.hash@gmail.com');
+    } finally {
+      if (prevSecret === undefined) delete process.env.SESSION_SECRET;
+      else process.env.SESSION_SECRET = prevSecret;
+    }
+  });
+
+  await t.test('production OAuth fail-closed & strict Google iss/exp/timeout checks', async () => {
+    const prevEnv = process.env.NODE_ENV;
+    const prevAllow = process.env.ALLOW_DEV_LOGIN;
+    const prevClientId = process.env.GOOGLE_CLIENT_ID;
+    const origFetch = global.fetch;
+
+    try {
+      delete process.env.GOOGLE_CLIENT_ID;
+      delete process.env.ALLOW_DEV_LOGIN;
+      process.env.NODE_ENV = 'production';
+
+      const prodCfg = await reqJson(srv.baseUrl, '/api/auth/config');
+      assert.equal(prodCfg.status, 200);
+      assert.equal(prodCfg.data.devLoginAllowed, false);
+
+      const failClosed = await reqJson(srv.baseUrl, '/api/auth/google', {
+        method: 'POST',
+        body: { email: 'prod.bypass@gmail.com', name: 'Bypass' }
+      });
+      assert.equal(failClosed.status, 503);
+      assert.match(failClosed.data.error, /Google OAuth is required in production/i);
+
+      process.env.ALLOW_DEV_LOGIN = 'true';
+      const allowCfg = await reqJson(srv.baseUrl, '/api/auth/config');
+      assert.equal(allowCfg.data.devLoginAllowed, true);
+
+      const allowedLogin = await reqJson(srv.baseUrl, '/api/auth/google', {
+        method: 'POST',
+        body: { email: 'prod.allowed@gmail.com', name: 'Allowed' }
+      });
+      assert.equal(allowedLogin.status, 200);
+
+      // Strict iss/exp/signal checks
+      process.env.GOOGLE_CLIENT_ID = 'strict-client.apps.googleusercontent.com';
+      let sawAbortSignal = false;
+      global.fetch = async (url, init) => {
+        if (String(url).startsWith('https://oauth2.googleapis.com/tokeninfo')) {
+          sawAbortSignal = Boolean(init && init.signal && typeof init.signal.aborted === 'boolean');
+          const tok = decodeURIComponent(String(url).split('id_token=')[1] || '');
+          const futureExp = String(Math.floor(Date.now() / 1000) + 3600);
+          if (tok === 'missing_iss') {
+            return new Response(
+              JSON.stringify({
+                aud: 'strict-client.apps.googleusercontent.com',
+                email: 'a@gmail.com',
+                email_verified: true,
+                exp: futureExp
+              }),
+              { status: 200 }
+            );
+          }
+          if (tok === 'missing_exp') {
+            return new Response(
+              JSON.stringify({
+                aud: 'strict-client.apps.googleusercontent.com',
+                iss: 'https://accounts.google.com',
+                email: 'a@gmail.com',
+                email_verified: true
+              }),
+              { status: 200 }
+            );
+          }
+          if (tok === 'nan_exp') {
+            return new Response(
+              JSON.stringify({
+                aud: 'strict-client.apps.googleusercontent.com',
+                iss: 'accounts.google.com',
+                email: 'a@gmail.com',
+                email_verified: true,
+                exp: 'not-a-number'
+              }),
+              { status: 200 }
+            );
+          }
+          return new Response(
+            JSON.stringify({
+              aud: 'strict-client.apps.googleusercontent.com',
+              iss: 'accounts.google.com',
+              email: 'strict.ok@gmail.com',
+              email_verified: true,
+              exp: futureExp
+            }),
+            { status: 200 }
+          );
+        }
+        return origFetch(url, init);
+      };
+
+      for (const badTok of ['missing_iss', 'missing_exp', 'nan_exp']) {
+        const res = await reqJson(srv.baseUrl, '/api/auth/google', {
+          method: 'POST',
+          body: { idToken: badTok }
+        });
+        assert.equal(res.status, 401, `expected 401 for ${badTok}`);
+      }
+      const okTok = await reqJson(srv.baseUrl, '/api/auth/google', {
+        method: 'POST',
+        body: { idToken: 'good_tok' }
+      });
+      assert.equal(okTok.status, 200);
+      assert.equal(sawAbortSignal, true, 'expected AbortSignal.timeout passed to tokeninfo fetch');
+    } finally {
+      global.fetch = origFetch;
+      if (prevEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevEnv;
+      if (prevAllow === undefined) delete process.env.ALLOW_DEV_LOGIN;
+      else process.env.ALLOW_DEV_LOGIN = prevAllow;
+      if (prevClientId === undefined) delete process.env.GOOGLE_CLIENT_ID;
+      else process.env.GOOGLE_CLIENT_ID = prevClientId;
+    }
+  });
+
+  await t.test('blocking by user_id filters replies/comments, survives rename, and migrates legacy DB', async () => {
+    // Verify safe migration on legacy blocked_users table missing blocked_user_id
+    const migDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sahwell-mig-'));
+    try {
+      const migDbPath = path.join(migDir, 'legacy.db');
+      const rawDb = new DatabaseSync(migDbPath);
+      rawDb.exec(`
+        CREATE TABLE users (
+          id TEXT PRIMARY KEY,
+          email TEXT UNIQUE NOT NULL,
+          name TEXT NOT NULL,
+          location TEXT NOT NULL DEFAULT 'Patiala, Punjab',
+          bio TEXT NOT NULL DEFAULT '',
+          avatar_color TEXT NOT NULL DEFAULT 'bg-emerald-600',
+          theme TEXT NOT NULL DEFAULT 'light',
+          language TEXT NOT NULL DEFAULT 'en',
+          radius_km INTEGER NOT NULL DEFAULT 10,
+          location_privacy INTEGER NOT NULL DEFAULT 1,
+          notifications_enabled INTEGER NOT NULL DEFAULT 1,
+          otp_login_enabled INTEGER NOT NULL DEFAULT 1,
+          full_width_desktop INTEGER NOT NULL DEFAULT 0,
+          created_at INTEGER NOT NULL
+        );
+        CREATE TABLE blocked_users (
+          user_id TEXT NOT NULL,
+          blocked_name TEXT NOT NULL,
+          reason TEXT NOT NULL DEFAULT 'Reported by user',
+          created_at INTEGER NOT NULL,
+          PRIMARY KEY (user_id, blocked_name)
+        );
+      `);
+      rawDb.close();
+      const migrated = initDatabase(migDbPath);
+      const cols = migrated.prepare('PRAGMA table_info(blocked_users)').all();
+      assert.ok(cols.some((c) => c.name === 'blocked_user_id'));
+      migrated.close();
+    } finally {
+      fs.rmSync(migDir, { recursive: true, force: true });
+    }
+
+    const alice = await reqJson(srv.baseUrl, '/api/auth/google', {
+      method: 'POST',
+      body: { email: 'alice.block@gmail.com', name: 'Alice Blocker' }
+    });
+    const bob = await reqJson(srv.baseUrl, '/api/auth/google', {
+      method: 'POST',
+      body: { email: 'bob.block@gmail.com', name: 'Bob Target' }
+    });
+    const aliceToken = alice.data.token;
+    const bobToken = bob.data.token;
+
+    const aliceFeed = await reqJson(srv.baseUrl, '/api/feed', {
+      method: 'POST',
+      token: aliceToken,
+      body: { type: 'NEED', category: 'Food', title: 'Alice Feed Post', reason: 'Need groceries' }
+    });
+    const aliceFeedId = aliceFeed.data.feedPosts.find((p) => p.title === 'Alice Feed Post').id;
+
+    const aliceComm = await reqJson(srv.baseUrl, '/api/community', {
+      method: 'POST',
+      token: aliceToken,
+      body: { title: 'Alice Comm Post', text: 'Balcony herbs guide' }
+    });
+    const aliceCommId = aliceComm.data.communityPosts.find((c) => c.title === 'Alice Comm Post').id;
+
+    // Bob creates own posts AND replies/comments on Alice's posts
+    await reqJson(srv.baseUrl, '/api/feed', {
+      method: 'POST',
+      token: bobToken,
+      body: { type: 'GIVE HELP', category: 'Tools', title: 'Bob Feed Post', reason: 'Have a wrench' }
+    });
+    const bobComm = await reqJson(srv.baseUrl, '/api/community', {
+      method: 'POST',
+      token: bobToken,
+      body: { title: 'Bob Comm Post', text: 'Compost tip' }
+    });
+    const bobCommId = bobComm.data.communityPosts.find((c) => c.title === 'Bob Comm Post').id;
+
+    await reqJson(srv.baseUrl, `/api/feed/${aliceFeedId}/replies`, {
+      method: 'POST',
+      token: bobToken,
+      body: { text: 'Bob reply on Alice feed' }
+    });
+    await reqJson(srv.baseUrl, `/api/community/${aliceCommId}/comments`, {
+      method: 'POST',
+      token: bobToken,
+      body: { text: 'Bob comment on Alice community' }
+    });
+
+    // Alice blocks Bob via /api/blocks
+    const blocked = await reqJson(srv.baseUrl, '/api/blocks', {
+      method: 'POST',
+      token: aliceToken,
+      body: { name: 'Bob Target' }
+    });
+    assert.equal(blocked.status, 200);
+    assert.equal(blocked.data.feedPosts.some((p) => p.title === 'Bob Feed Post'), false);
+    assert.equal(blocked.data.communityPosts.some((c) => c.title === 'Bob Comm Post'), false);
+
+    const aliceFeedAfter = blocked.data.feedPosts.find((p) => p.id === aliceFeedId);
+    assert.equal(aliceFeedAfter.replies.some((r) => r.text === 'Bob reply on Alice feed'), false);
+    const aliceCommAfter = blocked.data.communityPosts.find((c) => c.id === aliceCommId);
+    assert.equal(aliceCommAfter.comments.some((c) => c.text === 'Bob comment on Alice community'), false);
+
+    // Bob renames himself; block must persist via blocked_user_id and sync blocked_name
+    const bobRenamed = await reqJson(srv.baseUrl, '/api/profile', {
+      method: 'PATCH',
+      token: bobToken,
+      body: { name: 'Bob Renamed' }
+    });
+    assert.equal(bobRenamed.status, 200);
+
+    const aliceBoot = await reqJson(srv.baseUrl, '/api/bootstrap', { token: aliceToken });
+    assert.equal(aliceBoot.status, 200);
+    assert.ok(aliceBoot.data.blockedUsers.includes('Bob Renamed'));
+    assert.equal(aliceBoot.data.feedPosts.some((p) => p.title === 'Bob Feed Post'), false);
+    assert.equal(aliceBoot.data.communityPosts.some((c) => c.title === 'Bob Comm Post'), false);
+    assert.equal(
+      aliceBoot.data.feedPosts.find((p) => p.id === aliceFeedId).replies.some((r) => r.text === 'Bob reply on Alice feed'),
+      false
+    );
+    assert.equal(
+      aliceBoot.data.communityPosts
+        .find((c) => c.id === aliceCommId)
+        .comments.some((c) => c.text === 'Bob comment on Alice community'),
+      false
+    );
+
+    // Unblock using updated name and re-block via /api/community/:id/report
+    await reqJson(srv.baseUrl, `/api/blocks/${encodeURIComponent('Bob Renamed')}`, {
+      method: 'DELETE',
+      token: aliceToken
+    });
+    const reported = await reqJson(srv.baseUrl, `/api/community/${bobCommId}/report`, {
+      method: 'POST',
+      token: aliceToken
+    });
+    assert.equal(reported.status, 200);
+    assert.ok(reported.data.blockedUsers.includes('Bob Renamed'));
+    assert.equal(reported.data.communityPosts.some((c) => c.id === bobCommId), false);
+  });
+
+  await t.test('validation, error middleware (400/413 JSON), and health 503 check', async () => {
+    const login = await reqJson(srv.baseUrl, '/api/auth/google', {
+      method: 'POST',
+      body: { email: 'val.tester@gmail.com', name: 'Validation Tester' }
+    });
+    const tkn = login.data.token;
+
+    // clampScore preserves fallback on null, '', undefined
+    await reqJson(srv.baseUrl, '/api/wellness/checkin', {
+      method: 'PUT',
+      token: tkn,
+      body: { balanceEnergy: 85, kindness: 72, gratitude: 64 }
+    });
+    const checkNull = await reqJson(srv.baseUrl, '/api/wellness/checkin', {
+      method: 'PUT',
+      token: tkn,
+      body: { balanceEnergy: null, kindness: '', gratitude: undefined }
+    });
+    assert.equal(checkNull.status, 200);
+    assert.equal(checkNull.data.health.pillars.balanceEnergy, 85);
+    assert.equal(checkNull.data.health.pillars.kindness, 72);
+    assert.equal(checkNull.data.health.pillars.gratitude, 64);
+
+    // Strict audioUrl regex in feed replies
+    const feedRes = await reqJson(srv.baseUrl, '/api/feed', {
+      method: 'POST',
+      token: tkn,
+      body: { type: 'NEED', category: 'Health', title: 'Audio check post', reason: 'Testing audioUrl validation' }
+    });
+    const postId = feedRes.data.feedPosts.find((p) => p.title === 'Audio check post').id;
+
+    const badAudioOnly = await reqJson(srv.baseUrl, `/api/feed/${postId}/replies`, {
+      method: 'POST',
+      token: tkn,
+      body: { text: '', isVoice: true, audioUrl: '/uploads/../etc/passwd' }
+    });
+    assert.equal(badAudioOnly.status, 400);
+
+    const goodAudio = await reqJson(srv.baseUrl, `/api/feed/${postId}/replies`, {
+      method: 'POST',
+      token: tkn,
+      body: { text: '', isVoice: true, audioUrl: '/uploads/clip-123.webm', durationSec: 9 }
+    });
+    assert.equal(goodAudio.status, 201);
+    const createdReply = goodAudio.data.feedPosts.find((p) => p.id === postId).replies[0];
+    assert.equal(createdReply.audioUrl, '/uploads/clip-123.webm');
+
+    // Safe radiusKm query parsing
+    for (const q of ['abc', '0', '-3', '25']) {
+      const r = await reqJson(srv.baseUrl, `/api/feed?radiusKm=${encodeURIComponent(q)}`, { token: tkn });
+      assert.equal(r.status, 200);
+      assert.ok(r.data.feedPosts.length >= 1, `expected posts for radiusKm=${q}`);
+    }
+
+    // Malformed JSON -> 400 JSON
+    const malformedRes = await fetch(`${srv.baseUrl}/api/auth/google`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{"email":'
+    });
+    assert.equal(malformedRes.status, 400);
+    assert.match(malformedRes.headers.get('content-type') || '', /application\/json/);
+    const malformedData = await malformedRes.json();
+    assert.ok(malformedData.error);
+
+    // Oversized JSON (>6mb) -> 413 JSON
+    const hugeBody = JSON.stringify({ data: 'x'.repeat(6.2 * 1024 * 1024) });
+    const hugeRes = await fetch(`${srv.baseUrl}/api/auth/google`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: hugeBody
+    });
+    assert.equal(hugeRes.status, 413);
+    assert.match(hugeRes.headers.get('content-type') || '', /application\/json/);
+    const hugeData = await hugeRes.json();
+    assert.ok(hugeData.error);
+
+    // /api/health returns 503 when DB is closed
+    const brokenDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sahwell-health-'));
+    const brokenDb = initDatabase(path.join(brokenDir, 'broken.db'));
+    const { app: brokenApp } = createApp({ db: brokenDb, uploadsDir: path.join(brokenDir, 'uploads') });
+    const brokenSrv = await new Promise((resolve) => {
+      const s = brokenApp.listen(0, '127.0.0.1', () => resolve(s));
+    });
+    try {
+      brokenDb.close();
+      const h503 = await reqJson(`http://127.0.0.1:${brokenSrv.address().port}`, '/api/health');
+      assert.equal(h503.status, 503);
+      assert.equal(h503.data.ok, false);
+    } finally {
+      await new Promise((resolve) => brokenSrv.close(resolve));
+      fs.rmSync(brokenDir, { recursive: true, force: true });
+    }
   });
 });

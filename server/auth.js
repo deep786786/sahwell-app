@@ -4,6 +4,8 @@ const { ensureUserWellness } = require('./db');
 const SESSION_TTL_MS = 30 * 24 * 3600 * 1000;
 const COOKIE_NAME = 'sahwell_token';
 
+let ephemeralSessionSecret = null;
+
 function parseCookies(cookieHeader) {
   const cookies = {};
   if (!cookieHeader) return cookies;
@@ -31,7 +33,12 @@ function extractToken(req) {
 }
 
 function getSessionSecret() {
-  return process.env.SESSION_SECRET || 'sahwell-dev-secret';
+  const envSecret = (process.env.SESSION_SECRET || '').trim();
+  if (envSecret) return envSecret;
+  if (!ephemeralSessionSecret) {
+    ephemeralSessionSecret = crypto.randomBytes(32).toString('hex');
+  }
+  return ephemeralSessionSecret;
 }
 
 function hashSessionToken(rawToken) {
@@ -72,34 +79,66 @@ function resolveSessionUser(db, rawToken) {
   `).get(tokenHash);
 
   if (!row || row.expires_at <= now) {
-    if (row) db.prepare('DELETE FROM sessions WHERE token = ?').run(tokenHash);
+    if (row) {
+      try {
+        db.prepare('DELETE FROM sessions WHERE token = ?').run(tokenHash);
+      } catch (err) {
+        console.error('[Auth] Failed to delete expired session:', err);
+      }
+    }
     return null;
   }
 
   return row;
 }
 
+function createAuthError(message, statusCode) {
+  const err = new Error(message);
+  err.statusCode = statusCode;
+  return err;
+}
+
 async function verifyGoogleCredential(idToken) {
+  if (typeof idToken !== 'string' || !idToken.trim()) {
+    throw createAuthError('Google ID token is required', 401);
+  }
   const expectedClientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
   if (!expectedClientId) {
-    throw new Error('GOOGLE_CLIENT_ID is not configured on the server');
+    throw createAuthError('GOOGLE_CLIENT_ID is not configured on the server', 503);
   }
-  const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`, {
-    signal: AbortSignal.timeout(8000)
-  });
+  let res;
+  try {
+    res = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken.trim())}`, {
+      signal: AbortSignal.timeout(8000)
+    });
+  } catch (fetchErr) {
+    const isTimeout = fetchErr && (fetchErr.name === 'TimeoutError' || fetchErr.name === 'AbortError');
+    throw createAuthError(
+      isTimeout ? 'Google verification timed out. Please try again.' : 'Unable to reach Google authentication service.',
+      isTimeout ? 504 : 502
+    );
+  }
   if (!res.ok) {
-    throw new Error('Invalid Google ID token');
+    if (res.status >= 500) {
+      throw createAuthError('Google authentication service error. Please try again.', 502);
+    }
+    throw createAuthError('Invalid Google ID token', 401);
   }
-  const payload = await res.json();
+  let payload;
+  try {
+    payload = await res.json();
+  } catch {
+    throw createAuthError('Invalid response from Google authentication service.', 502);
+  }
   if (payload.aud !== expectedClientId) {
-    throw new Error('Google token audience mismatch');
+    throw createAuthError('Google token audience mismatch', 401);
   }
   const validIssuers = new Set(['accounts.google.com', 'https://accounts.google.com']);
   if (!validIssuers.has(payload.iss)) {
-    throw new Error('Google token issuer mismatch');
+    throw createAuthError('Google token issuer mismatch', 401);
   }
   if (payload.email_verified !== true && payload.email_verified !== 'true') {
-    throw new Error('Google account email is not verified');
+    throw createAuthError('Google account email is not verified', 401);
   }
   const expSec = Number(payload.exp);
   if (
@@ -109,33 +148,32 @@ async function verifyGoogleCredential(idToken) {
     !Number.isFinite(expSec) ||
     expSec * 1000 <= Date.now()
   ) {
-    throw new Error('Google ID token expired');
+    throw createAuthError('Google ID token expired', 401);
   }
   if (!payload.email) {
-    throw new Error('Google account email missing');
+    throw createAuthError('Google account email missing', 401);
   }
   return {
     email: String(payload.email).toLowerCase(),
-    name: String(payload.name || payload.email.split('@')[0])
+    name: String(payload.name || payload.email.split('@')[0] || 'User')
   };
 }
 
 function findOrCreateUser(db, { email, name }) {
   const cleanEmail = String(email || '').trim().toLowerCase();
-  const cleanName = String(name || '').trim() || cleanEmail.split('@')[0] || 'Sahwell Neighbor';
-
-  let user = db.prepare('SELECT * FROM users WHERE email = ?').get(cleanEmail);
+  const cleanName = String(name || '').trim() || cleanEmail.split('@')[0] || 'User';
   const now = Date.now();
-  if (!user) {
-    const id = 'u_' + crypto.randomUUID().slice(0, 12);
-    const colors = ['bg-emerald-600', 'bg-sky-600', 'bg-rose-600', 'bg-indigo-600', 'bg-amber-600'];
-    const avatarColor = colors[Math.floor(Math.random() * colors.length)];
-    db.prepare(`
-      INSERT INTO users (id, email, name, avatar_color, created_at)
-      VALUES (?, ?, ?, ?, ?)
-    `).run(id, cleanEmail, cleanName, avatarColor, now);
-    user = db.prepare('SELECT * FROM users WHERE id = ?').get(id);
-  }
+  const id = 'u_' + crypto.randomUUID().slice(0, 12);
+  const colors = ['bg-emerald-600', 'bg-sky-600', 'bg-rose-600', 'bg-indigo-600', 'bg-amber-600'];
+  const avatarColor = colors[Math.floor(Math.random() * colors.length)];
+
+  db.prepare(`
+    INSERT INTO users (id, email, name, avatar_color, created_at)
+    VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT(email) DO NOTHING
+  `).run(id, cleanEmail, cleanName, avatarColor, now);
+
+  const user = db.prepare('SELECT * FROM users WHERE email = ?').get(cleanEmail);
   ensureUserWellness(db, user.id);
   return user;
 }

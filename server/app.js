@@ -89,12 +89,36 @@ function getQueryViewerCoords(req, userRow) {
   return resolveViewerCoords(queryCoords, userRow);
 }
 
+function asyncHandler(fn) {
+  return (req, res, next) => {
+    Promise.resolve(fn(req, res, next)).catch(next);
+  };
+}
+
+function runInTransaction(db, fn) {
+  db.exec('BEGIN IMMEDIATE;');
+  try {
+    const result = fn();
+    db.exec('COMMIT;');
+    return result;
+  } catch (err) {
+    try {
+      db.exec('ROLLBACK;');
+    } catch {}
+    throw err;
+  }
+}
+
 function createApp(options = {}) {
   const db = options.db || initDatabase(options.dbPath);
   const uploadsDir = options.uploadsDir || process.env.UPLOADS_DIR || path.join(__dirname, '..', 'uploads');
   const publicDir = options.publicDir || path.join(__dirname, '..', 'public');
 
-  fs.mkdirSync(uploadsDir, { recursive: true });
+  try {
+    fs.mkdirSync(uploadsDir, { recursive: true });
+  } catch (err) {
+    console.error('[Uploads] Failed to ensure uploads directory:', err.code || err.message, err);
+  }
 
   const app = express();
   app.set('trust proxy', 1);
@@ -147,8 +171,9 @@ function createApp(options = {}) {
   });
 
   // Google Sign-In (requires GOOGLE_CLIENT_ID and verified Google ID token)
-  app.post('/api/auth/google', async (req, res) => {
-    try {
+  app.post(
+    '/api/auth/google',
+    asyncHandler(async (req, res, next) => {
       const configuredClientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
       if (!configuredClientId) {
         return res.status(503).json({ error: 'Google OAuth is not configured on the server.' });
@@ -159,35 +184,48 @@ function createApp(options = {}) {
         return res.status(401).json({ error: 'Google ID token is required.' });
       }
 
-      const profile = await verifyGoogleCredential(idToken.trim());
-      const user = findOrCreateUser(db, profile);
-      const { token } = createSession(db, user.id);
+      let profile;
+      try {
+        profile = await verifyGoogleCredential(idToken.trim());
+      } catch (err) {
+        const status = Number(err && err.statusCode) || 401;
+        if (status >= 500) {
+          console.error('[API Error]', req.method, req.originalUrl, err);
+        }
+        return res.status(status).json({ error: err.message || 'Google authentication failed' });
+      }
 
-      db.prepare('INSERT INTO activity_logs (user_id, type, text, created_at) VALUES (?, ?, ?, ?)').run(
-        user.id,
-        'auth',
-        'Signed in with Google',
-        Date.now()
-      );
+      try {
+        const { user, token } = runInTransaction(db, () => {
+          const u = findOrCreateUser(db, profile);
+          const session = createSession(db, u.id);
+          db.prepare('INSERT INTO activity_logs (user_id, type, text, created_at) VALUES (?, ?, ?, ?)').run(
+            u.id,
+            'auth',
+            'Signed in with Google',
+            Date.now()
+          );
+          return { user: u, token: session.token };
+        });
 
-      const isHttps = Boolean(req.secure || req.headers['x-forwarded-proto'] === 'https');
-      res.cookie(COOKIE_NAME, token, {
-        httpOnly: true,
-        sameSite: 'lax',
-        secure: isHttps,
-        maxAge: SESSION_TTL_MS,
-        path: '/'
-      });
+        const isHttps = Boolean(req.secure || req.headers['x-forwarded-proto'] === 'https');
+        res.cookie(COOKIE_NAME, token, {
+          httpOnly: true,
+          sameSite: 'lax',
+          secure: isHttps,
+          maxAge: SESSION_TTL_MS,
+          path: '/'
+        });
 
-      res.json({
-        token,
-        ...buildBootstrapPayload(db, user)
-      });
-    } catch (err) {
-      const status = err && err.statusCode === 503 ? 503 : 401;
-      res.status(status).json({ error: err.message || 'Google authentication failed' });
-    }
-  });
+        return res.json({
+          token,
+          ...buildBootstrapPayload(db, user)
+        });
+      } catch (dbErr) {
+        return next(dbErr);
+      }
+    })
+  );
 
   // Logout
   app.post('/api/auth/logout', (req, res) => {
@@ -268,19 +306,22 @@ function createApp(options = {}) {
       params.push(body.fullWidthDesktop ? 1 : 0);
     }
 
-    if (updates.length > 0) {
-      params.push(req.user.id);
-      db.prepare(`UPDATE users SET ${updates.join(', ')} WHERE id = ?`).run(...params);
-    }
+    const updated = runInTransaction(db, () => {
+      if (updates.length > 0) {
+        params.push(req.user.id);
+        db.prepare(`UPDATE users SET ${updates.join(', ')} WHERE id = ?`).run(...params);
+      }
 
-    const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
-    if (typeof body.name === 'string' && updated.name !== req.user.name) {
-      db.prepare('UPDATE feed_posts SET author_name = ? WHERE user_id = ?').run(updated.name, req.user.id);
-      db.prepare('UPDATE feed_replies SET author_name = ? WHERE user_id = ?').run(updated.name, req.user.id);
-      db.prepare('UPDATE community_posts SET author_name = ? WHERE user_id = ?').run(updated.name, req.user.id);
-      db.prepare('UPDATE community_comments SET author_name = ? WHERE user_id = ?').run(updated.name, req.user.id);
-      db.prepare('UPDATE blocked_users SET blocked_name = ? WHERE blocked_user_id = ?').run(updated.name, req.user.id);
-    }
+      const nextUser = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
+      if (typeof body.name === 'string' && nextUser.name !== req.user.name) {
+        db.prepare('UPDATE feed_posts SET author_name = ? WHERE user_id = ?').run(nextUser.name, req.user.id);
+        db.prepare('UPDATE feed_replies SET author_name = ? WHERE user_id = ?').run(nextUser.name, req.user.id);
+        db.prepare('UPDATE community_posts SET author_name = ? WHERE user_id = ?').run(nextUser.name, req.user.id);
+        db.prepare('UPDATE community_comments SET author_name = ? WHERE user_id = ?').run(nextUser.name, req.user.id);
+        db.prepare('UPDATE blocked_users SET blocked_name = ? WHERE blocked_user_id = ?').run(nextUser.name, req.user.id);
+      }
+      return nextUser;
+    });
 
     const viewerCoords = getQueryViewerCoords(req, updated);
     res.json({
@@ -291,29 +332,43 @@ function createApp(options = {}) {
   });
 
   // Media upload (images & voice audio) via base64 data URL
-  app.post('/api/uploads', auth, (req, res) => {
-    const { dataUrl } = req.body || {};
-    if (typeof dataUrl !== 'string') {
-      return res.status(400).json({ error: 'Missing media dataUrl.' });
-    }
-    const match = dataUrl.match(/^data:([a-zA-Z0-9/+.-]+)(?:;[^;,]+)*;base64,(.+)$/);
-    if (!match) {
-      return res.status(400).json({ error: 'Invalid base64 data URL format.' });
-    }
-    const mime = match[1].toLowerCase();
-    const ext = ALLOWED_UPLOAD_MIMES[mime];
-    if (!ext) {
-      return res.status(400).json({ error: `Unsupported media type: ${mime}` });
-    }
-    const buffer = Buffer.from(match[2], 'base64');
-    if (buffer.length === 0 || buffer.length > 4 * 1024 * 1024) {
-      return res.status(400).json({ error: 'File must be between 1 byte and 4 MB.' });
-    }
+  app.post(
+    '/api/uploads',
+    auth,
+    asyncHandler(async (req, res) => {
+      const { dataUrl } = req.body || {};
+      if (typeof dataUrl !== 'string') {
+        return res.status(400).json({ error: 'Missing media dataUrl.' });
+      }
+      const match = dataUrl.match(/^data:([a-zA-Z0-9/+.-]+)(?:;[^;,]+)*;base64,(.+)$/);
+      if (!match) {
+        return res.status(400).json({ error: 'Invalid base64 data URL format.' });
+      }
+      const mime = match[1].toLowerCase();
+      const ext = ALLOWED_UPLOAD_MIMES[mime];
+      if (!ext) {
+        return res.status(400).json({ error: `Unsupported media type: ${mime}` });
+      }
+      const buffer = Buffer.from(match[2], 'base64');
+      if (buffer.length === 0 || buffer.length > 4 * 1024 * 1024) {
+        return res.status(400).json({ error: 'File must be between 1 byte and 4 MB.' });
+      }
 
-    const filename = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
-    fs.writeFileSync(path.join(uploadsDir, filename), buffer);
-    res.status(201).json({ url: `/uploads/${filename}` });
-  });
+      const filename = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+      try {
+        await fs.promises.mkdir(uploadsDir, { recursive: true });
+        await fs.promises.writeFile(path.join(uploadsDir, filename), buffer);
+      } catch (err) {
+        const code = err && err.code;
+        console.error('[Upload Error]', code || 'UNKNOWN', err);
+        if (code === 'ENOSPC' || code === 'EDQUOT') {
+          return res.status(507).json({ error: 'Insufficient storage space for media upload.' });
+        }
+        return res.status(500).json({ error: 'Failed to save uploaded media.' });
+      }
+      return res.status(201).json({ url: `/uploads/${filename}` });
+    })
+  );
 
   // Nearby Feed: List
   app.get('/api/feed', auth, (req, res) => {
@@ -560,19 +615,21 @@ function createApp(options = {}) {
     const post = db.prepare('SELECT id FROM community_posts WHERE id = ?').get(req.params.id);
     if (!post) return res.status(404).json({ error: 'Community post not found.' });
 
-    const existing = db
-      .prepare('SELECT 1 FROM community_thanks WHERE post_id = ? AND user_id = ?')
-      .get(post.id, req.user.id);
+    runInTransaction(db, () => {
+      const existing = db
+        .prepare('SELECT 1 FROM community_thanks WHERE post_id = ? AND user_id = ?')
+        .get(post.id, req.user.id);
 
-    if (existing) {
-      db.prepare('DELETE FROM community_thanks WHERE post_id = ? AND user_id = ?').run(post.id, req.user.id);
-    } else {
-      db.prepare('INSERT INTO community_thanks (post_id, user_id, created_at) VALUES (?, ?, ?)').run(
-        post.id,
-        req.user.id,
-        Date.now()
-      );
-    }
+      if (existing) {
+        db.prepare('DELETE FROM community_thanks WHERE post_id = ? AND user_id = ?').run(post.id, req.user.id);
+      } else {
+        db.prepare('INSERT OR IGNORE INTO community_thanks (post_id, user_id, created_at) VALUES (?, ?, ?)').run(
+          post.id,
+          req.user.id,
+          Date.now()
+        );
+      }
+    });
 
     res.json({
       communityPosts: getCommunityPostsForUser(db, req.user.id)
@@ -584,19 +641,21 @@ function createApp(options = {}) {
     const post = db.prepare('SELECT id FROM community_posts WHERE id = ?').get(req.params.id);
     if (!post) return res.status(404).json({ error: 'Community post not found.' });
 
-    const existing = db
-      .prepare('SELECT 1 FROM community_reposts WHERE post_id = ? AND user_id = ?')
-      .get(post.id, req.user.id);
+    runInTransaction(db, () => {
+      const existing = db
+        .prepare('SELECT 1 FROM community_reposts WHERE post_id = ? AND user_id = ?')
+        .get(post.id, req.user.id);
 
-    if (existing) {
-      db.prepare('DELETE FROM community_reposts WHERE post_id = ? AND user_id = ?').run(post.id, req.user.id);
-    } else {
-      db.prepare('INSERT INTO community_reposts (post_id, user_id, created_at) VALUES (?, ?, ?)').run(
-        post.id,
-        req.user.id,
-        Date.now()
-      );
-    }
+      if (existing) {
+        db.prepare('DELETE FROM community_reposts WHERE post_id = ? AND user_id = ?').run(post.id, req.user.id);
+      } else {
+        db.prepare('INSERT OR IGNORE INTO community_reposts (post_id, user_id, created_at) VALUES (?, ?, ?)').run(
+          post.id,
+          req.user.id,
+          Date.now()
+        );
+      }
+    });
 
     res.json({
       communityPosts: getCommunityPostsForUser(db, req.user.id)
@@ -650,78 +709,82 @@ function createApp(options = {}) {
 
   // Wellness: Save Daily Check-in
   app.put('/api/wellness/checkin', auth, (req, res) => {
-    ensureUserWellness(db, req.user.id);
     const body = req.body || {};
-    const cur = db.prepare('SELECT * FROM health_pillars WHERE user_id = ?').get(req.user.id);
-    const next = {
-      nothingness: clampScore(body.nothingness, cur ? cur.nothingness : 0),
-      pureness: clampScore(body.pureness, cur ? cur.pureness : 0),
-      gratitude: clampScore(body.gratitude, cur ? cur.gratitude : 0),
-      balanceEnergy: clampScore(body.balanceEnergy, cur ? cur.balance_energy : 0),
-      kindness: clampScore(body.kindness, cur ? cur.kindness : 0),
-      physicalActivity: clampScore(body.physicalActivity, cur ? cur.physical_activity : 0)
-    };
+    const overall = runInTransaction(db, () => {
+      ensureUserWellness(db, req.user.id);
+      const cur = db.prepare('SELECT * FROM health_pillars WHERE user_id = ?').get(req.user.id);
+      const next = {
+        nothingness: clampScore(body.nothingness, cur ? cur.nothingness : 0),
+        pureness: clampScore(body.pureness, cur ? cur.pureness : 0),
+        gratitude: clampScore(body.gratitude, cur ? cur.gratitude : 0),
+        balanceEnergy: clampScore(body.balanceEnergy, cur ? cur.balance_energy : 0),
+        kindness: clampScore(body.kindness, cur ? cur.kindness : 0),
+        physicalActivity: clampScore(body.physicalActivity, cur ? cur.physical_activity : 0)
+      };
 
-    const overall = Math.round(
-      (next.nothingness +
-        next.pureness +
-        next.gratitude +
-        next.balanceEnergy +
-        next.kindness +
-        next.physicalActivity) /
-        6
-    );
-    const now = Date.now();
+      const avg = Math.round(
+        (next.nothingness +
+          next.pureness +
+          next.gratitude +
+          next.balanceEnergy +
+          next.kindness +
+          next.physicalActivity) /
+          6
+      );
+      const now = Date.now();
 
-    db.prepare(`
-      UPDATE health_pillars
-      SET nothingness = ?, pureness = ?, gratitude = ?, balance_energy = ?, kindness = ?, physical_activity = ?, updated_at = ?
-      WHERE user_id = ?
-    `).run(
-      next.nothingness,
-      next.pureness,
-      next.gratitude,
-      next.balanceEnergy,
-      next.kindness,
-      next.physicalActivity,
-      now,
-      req.user.id
-    );
+      db.prepare(`
+        UPDATE health_pillars
+        SET nothingness = ?, pureness = ?, gratitude = ?, balance_energy = ?, kindness = ?, physical_activity = ?, updated_at = ?
+        WHERE user_id = ?
+      `).run(
+        next.nothingness,
+        next.pureness,
+        next.gratitude,
+        next.balanceEnergy,
+        next.kindness,
+        next.physicalActivity,
+        now,
+        req.user.id
+      );
 
-    const nowDate = new Date(now);
-    const weekLabel = WEEKDAYS[nowDate.getDay()];
-    const monthLabel = `W${Math.min(4, Math.floor((nowDate.getDate() - 1) / 7) + 1)}`;
-    const yearLabel = `Q${Math.floor(nowDate.getMonth() / 3) + 1}`;
+      const nowDate = new Date(now);
+      const weekLabel = WEEKDAYS[nowDate.getDay()];
+      const monthLabel = `W${Math.min(4, Math.floor((nowDate.getDate() - 1) / 7) + 1)}`;
+      const yearLabel = `Q${Math.floor(nowDate.getMonth() / 3) + 1}`;
 
-    const periodTargets = [
-      { period: 'Weekly', label: weekLabel },
-      { period: 'Monthly', label: monthLabel },
-      { period: 'Yearly', label: yearLabel }
-    ];
+      const periodTargets = [
+        { period: 'Weekly', label: weekLabel },
+        { period: 'Monthly', label: monthLabel },
+        { period: 'Yearly', label: yearLabel }
+      ];
 
-    for (const { period, label } of periodTargets) {
-      const existing = db
-        .prepare('SELECT id FROM health_history WHERE user_id = ? AND period = ? AND label = ? ORDER BY sort_order DESC LIMIT 1')
-        .get(req.user.id, period, label);
-      if (existing) {
-        db.prepare('UPDATE health_history SET score = ?, updated_at = ? WHERE id = ?').run(overall, now, existing.id);
-      } else {
-        const maxRow = db
-          .prepare('SELECT COALESCE(MAX(sort_order), -1) AS max_order FROM health_history WHERE user_id = ? AND period = ?')
-          .get(req.user.id, period);
-        const nextOrder = Number(maxRow.max_order) + 1;
-        db.prepare(
-          'INSERT INTO health_history (user_id, period, label, score, sort_order, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
-        ).run(req.user.id, period, label, overall, nextOrder, now);
+      for (const { period, label } of periodTargets) {
+        const existing = db
+          .prepare('SELECT id FROM health_history WHERE user_id = ? AND period = ? AND label = ? ORDER BY sort_order DESC LIMIT 1')
+          .get(req.user.id, period, label);
+        if (existing) {
+          db.prepare('UPDATE health_history SET score = ?, updated_at = ? WHERE id = ?').run(avg, now, existing.id);
+        } else {
+          const maxRow = db
+            .prepare('SELECT COALESCE(MAX(sort_order), -1) AS max_order FROM health_history WHERE user_id = ? AND period = ?')
+            .get(req.user.id, period);
+          const nextOrder = Number(maxRow.max_order) + 1;
+          db.prepare(
+            'INSERT INTO health_history (user_id, period, label, score, sort_order, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
+          ).run(req.user.id, period, label, avg, nextOrder, now);
+        }
       }
-    }
 
-    db.prepare('INSERT INTO activity_logs (user_id, type, text, created_at) VALUES (?, ?, ?, ?)').run(
-      req.user.id,
-      'health',
-      `Synced Daily Wellness Check-in (${overall}%)`,
-      now
-    );
+      db.prepare('INSERT INTO activity_logs (user_id, type, text, created_at) VALUES (?, ?, ?, ?)').run(
+        req.user.id,
+        'health',
+        `Synced Daily Wellness Check-in (${avg}%)`,
+        now
+      );
+
+      return avg;
+    });
 
     res.json({
       overallScore: overall,
@@ -773,7 +836,7 @@ function createApp(options = {}) {
   });
 
   app.delete('/api/blocks/:name', auth, (req, res) => {
-    const name = decodeURIComponent(req.params.name);
+    const name = req.params.name;
     db.prepare('DELETE FROM blocked_users WHERE user_id = ? AND blocked_name = ?').run(req.user.id, name);
     const viewerCoords = getQueryViewerCoords(req, req.user);
     res.json({
@@ -807,8 +870,12 @@ function createApp(options = {}) {
     ) {
       return res.status(400).json({ error: 'Malformed JSON request body.' });
     }
-    const status = Number(err.status || err.statusCode) || 500;
-    return res.status(status >= 400 && status < 600 ? status : 500).json({
+    const rawStatus = Number(err.status || err.statusCode) || 500;
+    const status = rawStatus >= 400 && rawStatus < 600 ? rawStatus : 500;
+    if (status >= 500) {
+      console.error('[API Error]', req.method, req.originalUrl, err);
+    }
+    return res.status(status).json({
       error: status >= 500 ? 'Internal server error' : err.message || 'Request failed'
     });
   });

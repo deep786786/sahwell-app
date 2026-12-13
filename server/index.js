@@ -34,7 +34,7 @@ const server = app.listen(PORT, () => {
 });
 
 let shuttingDown = false;
-function gracefulShutdown(signal) {
+function gracefulShutdown(signal, exitCode = 0) {
   if (shuttingDown) return;
   shuttingDown = true;
   console.log(`Received ${signal}, closing HTTP server and SQLite WAL...`);
@@ -45,19 +45,33 @@ function gracefulShutdown(signal) {
     } catch (err) {
       console.error('Error closing database:', err);
     }
-    process.exit(0);
+    process.exit(exitCode);
   });
   if (typeof server.closeIdleConnections === 'function') {
     server.closeIdleConnections();
   }
   setTimeout(() => {
+    if (typeof server.closeAllConnections === 'function') {
+      server.closeAllConnections();
+    }
     try {
       db.exec('PRAGMA wal_checkpoint(TRUNCATE);');
       db.close();
-    } catch {}
+    } catch (err) {
+      console.error('Error closing database during forced shutdown:', err);
+    }
     process.exit(1);
   }, 5000).unref();
 }
+
+process.on('unhandledRejection', (reason) => {
+  console.error('[UnhandledRejection]', reason);
+});
+
+process.on('uncaughtException', (err) => {
+  console.error('[UncaughtException]', err);
+  gracefulShutdown('uncaughtException', 1);
+});
 
 process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));

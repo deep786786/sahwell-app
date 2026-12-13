@@ -53,6 +53,9 @@ const I18N = {
     loginDesc: 'Sign in securely with your Google account to connect with nearby neighbors and persist your daily wellness levels on the server.',
     googleNotConfiguredTitle: 'Google Sign-In Not Configured',
     googleNotConfiguredHint: 'Set GOOGLE_CLIENT_ID on the server to enable Google OAuth sign-in.',
+    authServerUnavailableTitle: 'Server Temporarily Unavailable',
+    authServerUnavailableHint: 'Could not reach the Sahwell server to load sign-in settings. Please try again.',
+    retryConnection: 'Retry Connection',
     micUnavailable: 'Microphone unavailable or permission denied.',
     micUploadFailed: 'Could not upload voice note. Please try again.',
     kmAway: 'km away',
@@ -130,6 +133,9 @@ const I18N = {
     loginDesc: 'पास के पड़ोसियों से जुड़ने और अपने दैनिक स्वास्थ्य स्तर सहेजने के लिए अपने Google खाते से सुरक्षित रूप से साइन इन करें।',
     googleNotConfiguredTitle: 'Google साइन-इन कॉन्फ़िगर नहीं है',
     googleNotConfiguredHint: 'Google OAuth साइन-इन चालू करने के लिए सर्वर पर GOOGLE_CLIENT_ID सेट करें।',
+    authServerUnavailableTitle: 'सर्वर अस्थायी रूप से अनुपलब्ध है',
+    authServerUnavailableHint: 'साइन-इन सेटिंग्स लोड करने के लिए सहवेल सर्वर से संपर्क नहीं हो सका। कृपया पुनः प्रयास करें।',
+    retryConnection: 'पुनः प्रयास करें',
     micUnavailable: 'माइक्रोफ़ोन उपलब्ध नहीं है या अनुमति अस्वीकृत है।',
     micUploadFailed: 'वॉइस नोट अपलोड नहीं हो सका। कृपया पुनः प्रयास करें।',
     kmAway: 'किमी दूर',
@@ -207,6 +213,9 @@ const I18N = {
     loginDesc: 'ਨੇੜਲੇ ਗੁਆਂਢੀਆਂ ਨਾਲ ਜੁੜਨ ਅਤੇ ਆਪਣੇ ਰੋਜ਼ਾਨਾ ਸਿਹਤ ਪੱਧਰ ਸੁਰੱਖਿਅਤ ਕਰਨ ਲਈ ਆਪਣੇ Google ਖਾਤੇ ਨਾਲ ਸੁਰੱਖਿਅਤ ਸਾਈਨ ਇਨ ਕਰੋ।',
     googleNotConfiguredTitle: 'Google ਸਾਈਨ-ਇਨ ਸੈੱਟਅੱਪ ਨਹੀਂ ਹੈ',
     googleNotConfiguredHint: 'Google OAuth ਸਾਈਨ-ਇਨ ਚਾਲੂ ਕਰਨ ਲਈ ਸਰਵਰ ਉੱਤੇ GOOGLE_CLIENT_ID ਸੈੱਟ ਕਰੋ।',
+    authServerUnavailableTitle: 'ਸਰਵਰ ਅਸਥਾਈ ਤੌਰ ਤੇ ਉਪਲਬਧ ਨਹੀਂ ਹੈ',
+    authServerUnavailableHint: 'ਸਾਈਨ-ਇਨ ਸੈਟਿੰਗਾਂ ਲੋਡ ਕਰਨ ਲਈ ਸਹਵੈੱਲ ਸਰਵਰ ਨਾਲ ਸੰਪਰਕ ਨਹੀਂ ਹੋ ਸਕਿਆ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',
+    retryConnection: 'ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
     micUnavailable: 'ਮਾਈਕ੍ਰੋਫ਼ੋਨ ਉਪਲਬਧ ਨਹੀਂ ਹੈ ਜਾਂ ਇਜਾਜ਼ਤ ਨਹੀਂ ਮਿਲੀ।',
     micUploadFailed: 'ਵੌਇਸ ਨੋਟ ਅਪਲੋਡ ਨਹੀਂ ਹੋ ਸਕਿਆ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',
     kmAway: 'ਕਿਮੀ ਦੂਰ',
@@ -252,7 +261,7 @@ const state = {
   onboardingStep: 0,
   isLoggedIn: false,
   isBooting: true,
-  authConfig: { googleClientId: null, configured: false },
+  authConfig: { googleClientId: null, configured: false, loadError: null },
   theme: 'light',
   language: 'en',
   fullWidthDesktop: false,
@@ -294,36 +303,127 @@ const state = {
 let splashAutoTimer = null;
 let liveSyncTimer = null;
 
+const API_TIMEOUT_MS = 25000;
+
+function parseApiErrorMessage(status, rawText, parsedData) {
+  if (parsedData && typeof parsedData === 'object' && typeof parsedData.error === 'string' && parsedData.error.trim()) {
+    return parsedData.error.trim();
+  }
+  if (status === 413) {
+    return 'Upload is too large (413). Please choose a smaller image.';
+  }
+  if (status === 502 || status === 503 || status === 504) {
+    return `Server is temporarily unavailable (${status}). Please try again in a moment.`;
+  }
+  if (status >= 500) {
+    return `Server error (${status}). Please try again in a moment.`;
+  }
+  const trimmed = typeof rawText === 'string' ? rawText.trim() : '';
+  const isHtml = /<!doctype|<html|<head|<body|<title/i.test(trimmed);
+  if (trimmed && !isHtml && trimmed.length <= 200) {
+    return trimmed;
+  }
+  return `Request failed (${status})`;
+}
+
 async function apiRequest(path, options = {}) {
-  const headers = { ...(options.headers || {}) };
-  if (options.body && !(options.body instanceof FormData)) {
+  const { timeoutMs: customTimeoutMs, signal: externalSignal, ...fetchOptions } = options;
+  const timeoutMs = Number.isFinite(customTimeoutMs) && customTimeoutMs > 0 ? customTimeoutMs : API_TIMEOUT_MS;
+  const headers = { ...(fetchOptions.headers || {}) };
+  if (fetchOptions.body && !(fetchOptions.body instanceof FormData)) {
     headers['Content-Type'] = 'application/json';
   }
 
-  const res = await fetch(path, {
-    ...options,
-    headers,
-    credentials: 'same-origin',
-    body: options.body && typeof options.body !== 'string' ? JSON.stringify(options.body) : options.body
-  });
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
 
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    if (
-      res.status === 401 &&
-      path !== '/api/bootstrap' &&
-      path !== '/api/auth/google' &&
-      path !== '/api/auth/session'
-    ) {
-      state.isLoggedIn = false;
-      state.screen = 'login';
-      render();
+  let onExternalAbort = null;
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      onExternalAbort = () => controller.abort();
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
     }
-    const err = new Error(data.error || `Request failed (${res.status})`);
-    err.status = res.status;
-    throw err;
   }
-  return data;
+
+  try {
+    const res = await fetch(path, {
+      ...fetchOptions,
+      headers,
+      signal: controller.signal,
+      credentials: 'same-origin',
+      body:
+        fetchOptions.body && typeof fetchOptions.body !== 'string' && !(fetchOptions.body instanceof FormData)
+          ? JSON.stringify(fetchOptions.body)
+          : fetchOptions.body
+    });
+
+    const rawText = await res.text().catch(() => '');
+    let data = {};
+    let parsedJson = false;
+    if (rawText) {
+      try {
+        const parsed = JSON.parse(rawText);
+        if (parsed && typeof parsed === 'object') {
+          data = parsed;
+          parsedJson = true;
+        }
+      } catch {
+        parsedJson = false;
+      }
+    } else {
+      parsedJson = true;
+    }
+
+    if (!res.ok) {
+      if (
+        res.status === 401 &&
+        path !== '/api/bootstrap' &&
+        path !== '/api/auth/google' &&
+        path !== '/api/auth/session'
+      ) {
+        closeModal();
+        closeDrawer();
+        state.isLoggedIn = false;
+        state.screen = 'login';
+        render();
+      }
+      const err = new Error(parseApiErrorMessage(res.status, rawText, parsedJson ? data : null));
+      err.status = res.status;
+      throw err;
+    }
+
+    if (!parsedJson) {
+      const err = new Error('Unexpected response from server. Please try again.');
+      err.status = res.status;
+      throw err;
+    }
+
+    return data;
+  } catch (err) {
+    if (timedOut) {
+      const timeoutErr = new Error('Request timed out. Please check your connection and try again.');
+      timeoutErr.status = 408;
+      timeoutErr.isTimeout = true;
+      throw timeoutErr;
+    }
+    if (err && err.name === 'TypeError' && !err.status) {
+      const netErr = new Error('Unable to reach server. Please check your connection.');
+      netErr.isNetworkError = true;
+      throw netErr;
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+    if (externalSignal && onExternalAbort) {
+      externalSignal.removeEventListener('abort', onExternalAbort);
+    }
+  }
 }
 
 function hydrateFromServer(payload) {
@@ -872,7 +972,19 @@ function renderLogin(root) {
         ${
           hasRealGoogle
             ? `<div id="gsiButtonContainer" class="flex justify-center py-2"></div>`
-            : `
+            : state.authConfig && state.authConfig.loadError
+              ? `
+          <div class="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 space-y-2 text-center">
+            <div class="text-xl">⚠️</div>
+            <p class="text-xs font-extrabold text-rose-800 dark:text-rose-200">${t('authServerUnavailableTitle')}</p>
+            <p class="text-[11px] font-medium text-rose-700 dark:text-rose-300 leading-relaxed">${t('authServerUnavailableHint')}</p>
+            <p class="text-[10px] font-semibold text-rose-500 dark:text-rose-400">${escapeHTML(state.authConfig.loadError)}</p>
+            <button onclick="retryAuthConfigLoad()" class="mt-1 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">
+              ${t('retryConnection')}
+            </button>
+          </div>
+        `
+              : `
           <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-700 space-y-1.5 text-center">
             <div class="text-xl">🔐</div>
             <p class="text-xs font-extrabold text-slate-800 dark:text-slate-100">${t('googleNotConfiguredTitle')}</p>
@@ -1477,6 +1589,130 @@ function blobToDataUrl(blob) {
   });
 }
 
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
+const MAX_IMAGE_DIMENSION = 1400;
+
+function getDataUrlByteLength(dataUrl) {
+  if (typeof dataUrl !== 'string') return 0;
+  const commaIdx = dataUrl.indexOf(',');
+  if (commaIdx === -1) return 0;
+  const base64 = dataUrl.slice(commaIdx + 1);
+  const padding = base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0;
+  return Math.max(0, Math.floor((base64.length * 3) / 4) - padding);
+}
+
+function loadImageFromFile(file) {
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(img);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error('Could not decode selected image.'));
+    };
+    img.src = objectUrl;
+  });
+}
+
+async function prepareImageUploadDataUrl(file) {
+  if (!file) throw new Error('No image selected.');
+  if (file.type && !file.type.startsWith('image/')) {
+    throw new Error('Please choose a valid image file.');
+  }
+
+  const mimeLower = (file.type || '').toLowerCase();
+  if (mimeLower === 'image/gif' && file.size <= MAX_UPLOAD_BYTES) {
+    const gifUrl = await blobToDataUrl(file);
+    if (getDataUrlByteLength(gifUrl) <= MAX_UPLOAD_BYTES) {
+      return gifUrl;
+    }
+  }
+
+  const allowedDirect = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
+  let img;
+  try {
+    img = await loadImageFromFile(file);
+  } catch {
+    if ((allowedDirect.includes(mimeLower) || mimeLower === 'image/gif') && file.size <= MAX_UPLOAD_BYTES) {
+      const rawUrl = await blobToDataUrl(file);
+      if (getDataUrlByteLength(rawUrl) <= MAX_UPLOAD_BYTES) {
+        return rawUrl;
+      }
+    }
+    throw new Error('Image could not be processed or exceeds 4 MB. Please choose a smaller JPG, PNG, or WebP photo.');
+  }
+
+  const origW = img.naturalWidth || img.width || 0;
+  const origH = img.naturalHeight || img.height || 0;
+  if (!origW || !origH) {
+    throw new Error('Selected image has invalid dimensions.');
+  }
+
+  const maxSide = Math.max(origW, origH);
+  if (allowedDirect.includes(mimeLower) && maxSide <= MAX_IMAGE_DIMENSION && file.size <= 350 * 1024) {
+    const directUrl = await blobToDataUrl(file);
+    if (getDataUrlByteLength(directUrl) <= MAX_UPLOAD_BYTES) {
+      return directUrl;
+    }
+  }
+
+  const scale = maxSide > MAX_IMAGE_DIMENSION ? MAX_IMAGE_DIMENSION / maxSide : 1;
+  const targetW = Math.max(1, Math.round(origW * scale));
+  const targetH = Math.max(1, Math.round(origH * scale));
+
+  const canvas = document.createElement('canvas');
+  canvas.width = targetW;
+  canvas.height = targetH;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    if (allowedDirect.includes(mimeLower) && file.size <= MAX_UPLOAD_BYTES) {
+      const fallbackUrl = await blobToDataUrl(file);
+      if (getDataUrlByteLength(fallbackUrl) <= MAX_UPLOAD_BYTES) return fallbackUrl;
+    }
+    throw new Error('Image is too large (max 4 MB). Please choose a smaller photo.');
+  }
+
+  const probeCanvas = document.createElement('canvas');
+  probeCanvas.width = 1;
+  probeCanvas.height = 1;
+  const supportsWebp = probeCanvas.toDataURL('image/webp', 0.8).startsWith('data:image/webp');
+  const outMime = supportsWebp && (mimeLower === 'image/png' || mimeLower === 'image/webp') ? 'image/webp' : 'image/jpeg';
+
+  if (outMime === 'image/jpeg') {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, targetW, targetH);
+  }
+  ctx.drawImage(img, 0, 0, targetW, targetH);
+
+  const qualities = [0.82, 0.68, 0.52];
+  for (const q of qualities) {
+    const candidate = canvas.toDataURL(outMime, q);
+    if (getDataUrlByteLength(candidate) <= MAX_UPLOAD_BYTES) {
+      return candidate;
+    }
+  }
+
+  throw new Error('Image is still over 4 MB after compression. Please choose a smaller photo.');
+}
+
+async function uploadPreparedPhoto(ev, onUploaded) {
+  const input = ev && ev.target;
+  const file = input && input.files && input.files[0];
+  try {
+    if (!file) return;
+    const dataUrl = await prepareImageUploadDataUrl(file);
+    const up = await apiRequest('/api/uploads', { method: 'POST', body: { dataUrl } });
+    onUploaded(up.url);
+  } catch (err) {
+    showToast((err && err.message) || 'Could not upload photo.', 'error');
+  } finally {
+    if (input) input.value = '';
+  }
+}
+
 function openCreatePostModal() {
   const overlay = document.getElementById('modalOverlay');
   const isAlreadyOpen = overlay && !overlay.classList.contains('hidden');
@@ -1571,17 +1807,11 @@ function handleDraftReason(el) {
 }
 
 async function handleDraftPhotoUpload(ev) {
-  const file = ev.target.files && ev.target.files[0];
-  if (!file) return;
-  try {
-    const dataUrl = await blobToDataUrl(file);
-    const up = await apiRequest('/api/uploads', { method: 'POST', body: { dataUrl } });
-    draftPost.image = up.url;
+  await uploadPreparedPhoto(ev, (url) => {
+    draftPost.image = url;
     openCreatePostModal();
     showToast('Photo uploaded 📷', 'info');
-  } catch (err) {
-    showToast(err.message, 'error');
-  }
+  });
 }
 
 async function submitNewFeedPost() {
@@ -1732,17 +1962,11 @@ function renderCommunityTab(container, isEmbedded = false) {
 }
 
 async function handleCommPhotoUpload(ev) {
-  const file = ev.target.files && ev.target.files[0];
-  if (!file) return;
-  try {
-    const dataUrl = await blobToDataUrl(file);
-    const up = await apiRequest('/api/uploads', { method: 'POST', body: { dataUrl } });
-    draftCommunity.image = up.url;
+  await uploadPreparedPhoto(ev, (url) => {
+    draftCommunity.image = url;
     render();
     showToast('Photo attached 📷', 'info');
-  } catch (err) {
-    showToast(err.message, 'error');
-  }
+  });
 }
 
 async function publishCommunityTip() {
@@ -2499,17 +2723,40 @@ function startLiveSync() {
   }, 30000);
 }
 
+async function loadAuthConfig() {
+  try {
+    const cfg = await apiRequest('/api/auth/config');
+    state.authConfig = {
+      googleClientId: (cfg && cfg.googleClientId) || null,
+      configured: Boolean(cfg && cfg.configured),
+      loadError: null
+    };
+    return true;
+  } catch (err) {
+    state.authConfig = {
+      googleClientId: null,
+      configured: false,
+      loadError: (err && err.message) || 'Unable to reach server.'
+    };
+    return false;
+  }
+}
+
+async function retryAuthConfigLoad() {
+  const ok = await loadAuthConfig();
+  render();
+  if (!ok && state.authConfig.loadError) {
+    showToast(state.authConfig.loadError, 'error');
+  }
+}
+
 async function bootSahwellApp() {
   registerServiceWorker();
   applyTheme();
   render();
   requestBrowserLocation(syncResolvedCoords);
 
-  try {
-    state.authConfig = await apiRequest('/api/auth/config');
-  } catch {
-    state.authConfig = { googleClientId: null, configured: false };
-  }
+  await loadAuthConfig();
 
   try {
     const payload = await apiRequest(appendCoordsQuery('/api/auth/session'));

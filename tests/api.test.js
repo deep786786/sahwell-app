@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
-const { initDatabase } = require('../server/db');
+const { initDatabase, ensureUserWellness } = require('../server/db');
 const { createApp } = require('../server/app');
 
 async function startTestServer() {
@@ -46,25 +46,132 @@ async function reqJson(baseUrl, urlPath, options = {}) {
   return { status: res.status, data };
 }
 
+function installMockGoogleTokenInfo(clientId) {
+  const origFetch = global.fetch;
+  let lastAbortSignal = false;
+  global.fetch = async (url, init) => {
+    if (String(url).startsWith('https://oauth2.googleapis.com/tokeninfo')) {
+      lastAbortSignal = Boolean(init && init.signal && typeof init.signal.aborted === 'boolean');
+      const tokenVal = decodeURIComponent(String(url).split('id_token=')[1] || '');
+      const futureExp = String(Math.floor(Date.now() / 1000) + 3600);
+
+      if (tokenVal === 'unverified_tok') {
+        return new Response(
+          JSON.stringify({
+            aud: clientId,
+            iss: 'https://accounts.google.com',
+            email: 'user@gmail.com',
+            email_verified: 'false',
+            exp: futureExp
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (tokenVal === 'missing_iss') {
+        return new Response(
+          JSON.stringify({
+            aud: clientId,
+            email: 'a@gmail.com',
+            email_verified: true,
+            exp: futureExp
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (tokenVal === 'missing_exp') {
+        return new Response(
+          JSON.stringify({
+            aud: clientId,
+            iss: 'https://accounts.google.com',
+            email: 'a@gmail.com',
+            email_verified: true
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (tokenVal === 'nan_exp') {
+        return new Response(
+          JSON.stringify({
+            aud: clientId,
+            iss: 'accounts.google.com',
+            email: 'a@gmail.com',
+            email_verified: true,
+            exp: 'not-a-number'
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (tokenVal.startsWith('valid:')) {
+        const [, email, ...nameParts] = tokenVal.split(':');
+        const name = nameParts.join(':');
+        return new Response(
+          JSON.stringify({
+            aud: clientId,
+            iss: 'https://accounts.google.com',
+            email,
+            name: name || undefined,
+            email_verified: 'true',
+            exp: futureExp
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response('{}', { status: 400 });
+    }
+    return origFetch(url, init);
+  };
+
+  return {
+    getSawAbortSignal: () => lastAbortSignal,
+    restore: () => {
+      global.fetch = origFetch;
+    }
+  };
+}
+
 test('Sahwell full-stack API flow', async (t) => {
   const srv = await startTestServer();
-  t.after(() => srv.close());
+  const prevClientId = process.env.GOOGLE_CLIENT_ID;
+  delete process.env.GOOGLE_CLIENT_ID;
+  t.after(async () => {
+    if (prevClientId === undefined) delete process.env.GOOGLE_CLIENT_ID;
+    else process.env.GOOGLE_CLIENT_ID = prevClientId;
+    await srv.close();
+  });
 
+  const TEST_CLIENT_ID = 'test-client.apps.googleusercontent.com';
   let token = '';
 
-  await t.test('health check, auth config, and boot session endpoint work', async () => {
+  await t.test('health check, auth config, fail-closed 503 without GOOGLE_CLIENT_ID, and boot session work', async () => {
     const h = await reqJson(srv.baseUrl, '/api/health');
     assert.equal(h.status, 200);
     assert.equal(h.data.ok, true);
 
-    const cfg = await reqJson(srv.baseUrl, '/api/auth/config');
-    assert.equal(cfg.status, 200);
-    assert.equal(cfg.data.mode, 'dev_google_signin');
-    assert.equal(cfg.data.devLoginAllowed, true);
+    const cfgUnset = await reqJson(srv.baseUrl, '/api/auth/config');
+    assert.equal(cfgUnset.status, 200);
+    assert.deepEqual(cfgUnset.data, { googleClientId: null, configured: false });
 
     const sess = await reqJson(srv.baseUrl, '/api/auth/session');
     assert.equal(sess.status, 200);
     assert.equal(sess.data.authenticated, false);
+
+    // Must reject both passwordless bypass and idToken with 503 when GOOGLE_CLIENT_ID is unset
+    const noConfigBypass = await reqJson(srv.baseUrl, '/api/auth/google', {
+      method: 'POST',
+      body: { email: 'bypass@gmail.com', name: 'Bypass' }
+    });
+    assert.equal(noConfigBypass.status, 503);
+
+    const noConfigToken = await reqJson(srv.baseUrl, '/api/auth/google', {
+      method: 'POST',
+      body: { idToken: 'valid:user@gmail.com:User' }
+    });
+    assert.equal(noConfigToken.status, 503);
+
+    process.env.GOOGLE_CLIENT_ID = TEST_CLIENT_ID;
+    const cfgSet = await reqJson(srv.baseUrl, '/api/auth/config');
+    assert.equal(cfgSet.status, 200);
+    assert.deepEqual(cfgSet.data, { googleClientId: TEST_CLIENT_ID, configured: true });
   });
 
   await t.test('unauthenticated bootstrap returns 401', async () => {
@@ -72,21 +179,61 @@ test('Sahwell full-stack API flow', async (t) => {
     assert.equal(r.status, 401);
   });
 
-  await t.test('Google login creates session and returns seeded bootstrap data', async () => {
-    const r = await reqJson(srv.baseUrl, '/api/auth/google', {
+  await t.test('Google OAuth login requires valid idToken and returns clean empty initial bootstrap', async () => {
+    const missingTok = await reqJson(srv.baseUrl, '/api/auth/google', {
       method: 'POST',
-      body: { email: 'aarav.sahwell@gmail.com', name: 'Aarav Sharma' }
+      body: { email: 'attacker@gmail.com', name: 'Attacker' }
     });
-    assert.equal(r.status, 200);
-    assert.ok(r.data.token);
-    assert.equal(r.data.user.email, 'aarav.sahwell@gmail.com');
-    assert.ok(r.data.feedPosts.length >= 4);
-    assert.ok(r.data.communityPosts.length >= 2);
-    assert.equal(r.data.health.pillars.nothingness, 100);
-    token = r.data.token;
+    assert.equal(missingTok.status, 401);
+
+    const mock = installMockGoogleTokenInfo(TEST_CLIENT_ID);
+    try {
+      for (const badTok of ['unverified_tok', 'missing_iss', 'missing_exp', 'nan_exp', 'invalid_tok']) {
+        const badRes = await reqJson(srv.baseUrl, '/api/auth/google', {
+          method: 'POST',
+          body: { idToken: badTok }
+        });
+        assert.equal(badRes.status, 401, `expected 401 for ${badTok}`);
+      }
+
+      const okRes = await reqJson(srv.baseUrl, '/api/auth/google', {
+        method: 'POST',
+        body: { idToken: 'valid:primary.user@gmail.com:Primary User' }
+      });
+      assert.equal(okRes.status, 200);
+      assert.equal(mock.getSawAbortSignal(), true, 'expected AbortSignal.timeout passed to tokeninfo fetch');
+      assert.ok(okRes.data.token);
+      assert.equal(okRes.data.user.email, 'primary.user@gmail.com');
+      assert.equal(okRes.data.user.name, 'Primary User');
+      assert.equal(okRes.data.user.location, '');
+      assert.equal(okRes.data.user.bio, '');
+      assert.equal(okRes.data.user.lat, null);
+      assert.equal(okRes.data.user.lng, null);
+      assert.equal(okRes.data.user.preferences.otpLoginEnabled, undefined);
+
+      assert.deepEqual(okRes.data.feedPosts, []);
+      assert.deepEqual(okRes.data.communityPosts, []);
+      assert.deepEqual(okRes.data.blockedUsers, []);
+      assert.deepEqual(okRes.data.health.pillars, {
+        nothingness: 0,
+        pureness: 0,
+        gratitude: 0,
+        balanceEnergy: 0,
+        kindness: 0,
+        physicalActivity: 0
+      });
+      assert.deepEqual(okRes.data.health.history, { Weekly: [], Monthly: [], Yearly: [] });
+      assert.equal(okRes.data.activityLog.length, 1);
+      assert.equal(okRes.data.activityLog[0].type, 'auth');
+      assert.equal(okRes.data.activityLog[0].text, 'Signed in with Google');
+
+      token = okRes.data.token;
+    } finally {
+      mock.restore();
+    }
   });
 
-  await t.test('creating a feed post enforces 30-word limit and persists post + reply', async () => {
+  await t.test('creating a feed post enforces 30-word limit, persists post + reply, and enforces strict voice audioUrl', async () => {
     const longReason = Array.from({ length: 31 }, (_, i) => `word${i + 1}`).join(' ');
     const bad = await reqJson(srv.baseUrl, '/api/feed', {
       method: 'POST',
@@ -101,14 +248,32 @@ test('Sahwell full-stack API flow', async (t) => {
       body: {
         type: 'NEED',
         category: 'Water',
-        title: 'Need 2 water bottles near Model Town',
+        title: 'Need 2 water bottles',
         reason: 'Pipe repair in our street until 6 PM.'
       }
     });
     assert.equal(created.status, 201);
-    const myPost = created.data.feedPosts.find((p) => p.title === 'Need 2 water bottles near Model Town');
+    const myPost = created.data.feedPosts.find((p) => p.title === 'Need 2 water bottles');
     assert.ok(myPost);
     assert.equal(myPost.isOwner, true);
+    assert.equal(myPost.distance, null);
+    assert.equal(myPost.x, null);
+    assert.equal(myPost.y, null);
+
+    // Voice reply without valid audioUrl must be rejected (no simulated voice-note fallback)
+    const missingVoiceAudio = await reqJson(srv.baseUrl, `/api/feed/${myPost.id}/replies`, {
+      method: 'POST',
+      token,
+      body: { text: 'Simulated voice note', isVoice: true, audioUrl: '' }
+    });
+    assert.equal(missingVoiceAudio.status, 400);
+
+    const badVoiceAudio = await reqJson(srv.baseUrl, `/api/feed/${myPost.id}/replies`, {
+      method: 'POST',
+      token,
+      body: { text: '', isVoice: true, audioUrl: '/uploads/../etc/passwd' }
+    });
+    assert.equal(badVoiceAudio.status, 400);
 
     const replied = await reqJson(srv.baseUrl, `/api/feed/${myPost.id}/replies`, {
       method: 'POST',
@@ -119,6 +284,16 @@ test('Sahwell full-stack API flow', async (t) => {
     const updatedPost = replied.data.feedPosts.find((p) => p.id === myPost.id);
     assert.equal(updatedPost.replies.length, 1);
 
+    const goodVoice = await reqJson(srv.baseUrl, `/api/feed/${myPost.id}/replies`, {
+      method: 'POST',
+      token,
+      body: { text: '', isVoice: true, audioUrl: '/uploads/clip-123.webm', durationSec: 9 }
+    });
+    assert.equal(goodVoice.status, 201);
+    const voiceReply = goodVoice.data.feedPosts.find((p) => p.id === myPost.id).replies[1];
+    assert.equal(voiceReply.isVoice, true);
+    assert.equal(voiceReply.audioUrl, '/uploads/clip-123.webm');
+
     const deleted = await reqJson(srv.baseUrl, `/api/feed/${myPost.id}`, {
       method: 'DELETE',
       token
@@ -127,7 +302,119 @@ test('Sahwell full-stack API flow', async (t) => {
     assert.equal(deleted.data.feedPosts.some((p) => p.id === myPost.id), false);
   });
 
-  await t.test('media upload saves PNG file and serves it from /uploads', async () => {
+  await t.test('real geolocation computes Haversine distance & polar pins and filters by radiusKm', async () => {
+    // Post 1: real GPS ~2.2 km North of viewer (30.3398, 76.3869 -> 30.3596, 76.3869)
+    const viewerLat = 30.3398;
+    const viewerLng = 76.3869;
+
+    const pNear = await reqJson(srv.baseUrl, '/api/feed', {
+      method: 'POST',
+      token,
+      body: {
+        type: 'GIVE HELP',
+        category: 'Tools',
+        title: 'Near GPS Post',
+        reason: 'About 2.2 km north.',
+        lat: 30.3596,
+        lng: 76.3869
+      }
+    });
+    assert.equal(pNear.status, 201);
+
+    // Post 2: ~8 km East (outside 5 km radius, inside 10 km)
+    const pFar = await reqJson(srv.baseUrl, '/api/feed', {
+      method: 'POST',
+      token,
+      body: {
+        type: 'NEED',
+        category: 'Ride',
+        title: 'Far GPS Post',
+        reason: 'About 8 km east.',
+        lat: 30.3398,
+        lng: 76.47
+      }
+    });
+    assert.equal(pFar.status, 201);
+
+    // Post 3: invalid partial/out-of-range coords must store null
+    const pInvalidGps = await reqJson(srv.baseUrl, '/api/feed', {
+      method: 'POST',
+      token,
+      body: {
+        type: 'NEED',
+        category: 'Food',
+        title: 'No GPS Post',
+        reason: 'Invalid lat should store null.',
+        lat: 120,
+        lng: 76.3869
+      }
+    });
+    assert.equal(pInvalidGps.status, 201);
+
+    // Without viewer coords, all posts have distance: null, x: null, y: null
+    const noViewerFeed = await reqJson(srv.baseUrl, '/api/feed', { token });
+    assert.equal(noViewerFeed.status, 200);
+    for (const p of noViewerFeed.data.feedPosts) {
+      assert.equal(p.distance, null);
+      assert.equal(p.x, null);
+      assert.equal(p.y, null);
+    }
+
+    // With query coords and radiusKm=5, Far GPS Post (~8km) is filtered out while Near (~2.2km) and No GPS (null) remain
+    const qFeed = await reqJson(
+      srv.baseUrl,
+      `/api/feed?lat=${viewerLat}&lng=${viewerLng}&radiusKm=5`,
+      { token }
+    );
+    assert.equal(qFeed.status, 200);
+    const nearItem = qFeed.data.feedPosts.find((p) => p.title === 'Near GPS Post');
+    const farItem = qFeed.data.feedPosts.find((p) => p.title === 'Far GPS Post');
+    const noGpsItem = qFeed.data.feedPosts.find((p) => p.title === 'No GPS Post');
+    assert.ok(nearItem);
+    assert.equal(nearItem.distance, 2.2);
+    assert.equal(nearItem.x, 50);
+    assert.ok(nearItem.y < 50 && nearItem.y >= 8, `expected north pin y < 50, got ${nearItem.y}`);
+    assert.equal(farItem, undefined);
+    assert.ok(noGpsItem);
+    assert.equal(noGpsItem.distance, null);
+
+    // PATCH /api/profile validates lat/lng and allows empty location ''
+    const badProf = await reqJson(srv.baseUrl, '/api/profile', {
+      method: 'PATCH',
+      token,
+      body: { lat: 95, lng: 10 }
+    });
+    assert.equal(badProf.status, 400);
+
+    const okProf = await reqJson(srv.baseUrl, '/api/profile', {
+      method: 'PATCH',
+      token,
+      body: { location: '', lat: viewerLat, lng: viewerLng, radiusKm: 10 }
+    });
+    assert.equal(okProf.status, 200);
+    assert.equal(okProf.data.user.location, '');
+    assert.equal(okProf.data.user.lat, viewerLat);
+    assert.equal(okProf.data.user.lng, viewerLng);
+    const farViaProfile = okProf.data.feedPosts.find((p) => p.title === 'Far GPS Post');
+    assert.ok(farViaProfile);
+    assert.ok(farViaProfile.distance >= 7.5 && farViaProfile.distance <= 8.5);
+    assert.ok(farViaProfile.x > 50, `expected east pin x > 50, got ${farViaProfile.x}`);
+
+    // Clean up created posts and clear profile coords
+    for (const p of okProf.data.feedPosts) {
+      await reqJson(srv.baseUrl, `/api/feed/${p.id}`, { method: 'DELETE', token });
+    }
+    const clearedProf = await reqJson(srv.baseUrl, '/api/profile', {
+      method: 'PATCH',
+      token,
+      body: { lat: null, lng: null }
+    });
+    assert.equal(clearedProf.status, 200);
+    assert.equal(clearedProf.data.user.lat, null);
+    assert.equal(clearedProf.data.user.lng, null);
+  });
+
+  await t.test('media upload saves PNG file, serves it from /uploads, and rejects SVG', async () => {
     const tinyPngBase64 =
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6p0AAAAASUVORK5CYII=';
     const up = await reqJson(srv.baseUrl, '/api/uploads', {
@@ -140,9 +427,41 @@ test('Sahwell full-stack API flow', async (t) => {
 
     const fetched = await fetch(`${srv.baseUrl}${up.data.url}`);
     assert.equal(fetched.status, 200);
+
+    const badSvg = await reqJson(srv.baseUrl, '/api/uploads', {
+      method: 'POST',
+      token,
+      body: { dataUrl: 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=' }
+    });
+    assert.equal(badSvg.status, 400);
   });
 
-  await t.test('community post, thanks toggle, repost toggle, and comments persist', async () => {
+  await t.test('community post, thanks toggle, repost toggle, comments, and multi-user delete 403', async () => {
+    const mock = installMockGoogleTokenInfo(TEST_CLIENT_ID);
+    let otherToken = '';
+    try {
+      const otherLogin = await reqJson(srv.baseUrl, '/api/auth/google', {
+        method: 'POST',
+        body: { idToken: 'valid:other.user@gmail.com:Other User' }
+      });
+      assert.equal(otherLogin.status, 200);
+      otherToken = otherLogin.data.token;
+    } finally {
+      mock.restore();
+    }
+
+    const otherPostRes = await reqJson(srv.baseUrl, '/api/community', {
+      method: 'POST',
+      token: otherToken,
+      body: {
+        title: 'Other User Plant Tip',
+        text: 'Use well-draining potting mix.',
+        category: 'Tips & Tricks (Grow Plants)'
+      }
+    });
+    assert.equal(otherPostRes.status, 201);
+    const otherPostId = otherPostRes.data.communityPosts.find((c) => c.title === 'Other User Plant Tip').id;
+
     const created = await reqJson(srv.baseUrl, '/api/community', {
       method: 'POST',
       token,
@@ -184,22 +503,24 @@ test('Sahwell full-stack API flow', async (t) => {
     assert.equal(afterComment.comments.length, 1);
 
     // Non-owner cannot delete another user's community post
-    const forbiddenDel = await reqJson(srv.baseUrl, '/api/community/c1', {
+    const forbiddenDel = await reqJson(srv.baseUrl, `/api/community/${otherPostId}`, {
       method: 'DELETE',
       token
     });
     assert.equal(forbiddenDel.status, 403);
 
-    // Owner can delete their own community post
+    // Owner can delete their own community posts
     const ownDel = await reqJson(srv.baseUrl, `/api/community/${post.id}`, {
       method: 'DELETE',
       token
     });
     assert.equal(ownDel.status, 200);
     assert.equal(ownDel.data.communityPosts.some((c) => c.id === post.id), false);
+
+    await reqJson(srv.baseUrl, `/api/community/${otherPostId}`, { method: 'DELETE', token: otherToken });
   });
 
-  await t.test('security: unsafe image URLs, OAuth enforcement, and profile rename sync', async () => {
+  await t.test('security: unsafe image URLs and profile rename sync', async () => {
     const badFeed = await reqJson(srv.baseUrl, '/api/feed', {
       method: 'POST',
       token,
@@ -224,7 +545,6 @@ test('Sahwell full-stack API flow', async (t) => {
     });
     assert.equal(badComm.status, 400);
 
-    // Create a post, then rename user and verify author updates on old post
     const createdFeed = await reqJson(srv.baseUrl, '/api/feed', {
       method: 'POST',
       token,
@@ -239,74 +559,13 @@ test('Sahwell full-stack API flow', async (t) => {
     const renamed = await reqJson(srv.baseUrl, '/api/profile', {
       method: 'PATCH',
       token,
-      body: { name: 'Aarav Updated' }
+      body: { name: 'Primary Renamed' }
     });
     assert.equal(renamed.status, 200);
     const updatedPost = renamed.data.feedPosts.find((p) => p.title === 'Ladder Available');
-    assert.equal(updatedPost.author, 'Aarav Updated');
+    assert.equal(updatedPost.author, 'Primary Renamed');
 
-    // Enforce idToken when GOOGLE_CLIENT_ID is configured & validate claims
-    const prevClientId = process.env.GOOGLE_CLIENT_ID;
-    const origFetch = global.fetch;
-    process.env.GOOGLE_CLIENT_ID = 'test-client.apps.googleusercontent.com';
-    try {
-      const bypass = await reqJson(srv.baseUrl, '/api/auth/google', {
-        method: 'POST',
-        body: { email: 'attacker@gmail.com', name: 'Attacker' }
-      });
-      assert.equal(bypass.status, 401);
-
-      // Mock Google tokeninfo endpoint for real OAuth verification checks
-      global.fetch = async (url, init) => {
-        if (String(url).startsWith('https://oauth2.googleapis.com/tokeninfo')) {
-          const tokenVal = decodeURIComponent(String(url).split('id_token=')[1] || '');
-          if (tokenVal === 'unverified_tok') {
-            return new Response(
-              JSON.stringify({
-                aud: 'test-client.apps.googleusercontent.com',
-                iss: 'https://accounts.google.com',
-                email: 'user@gmail.com',
-                email_verified: 'false',
-                exp: String(Math.floor(Date.now() / 1000) + 3600)
-              }),
-              { status: 200, headers: { 'Content-Type': 'application/json' } }
-            );
-          }
-          if (tokenVal === 'valid_tok') {
-            return new Response(
-              JSON.stringify({
-                aud: 'test-client.apps.googleusercontent.com',
-                iss: 'https://accounts.google.com',
-                email: 'oauth.verified@gmail.com',
-                name: 'OAuth Verified User',
-                email_verified: 'true',
-                exp: String(Math.floor(Date.now() / 1000) + 3600)
-              }),
-              { status: 200, headers: { 'Content-Type': 'application/json' } }
-            );
-          }
-          return new Response('{}', { status: 400 });
-        }
-        return origFetch(url, init);
-      };
-
-      const unverifiedRes = await reqJson(srv.baseUrl, '/api/auth/google', {
-        method: 'POST',
-        body: { idToken: 'unverified_tok' }
-      });
-      assert.equal(unverifiedRes.status, 401);
-
-      const verifiedRes = await reqJson(srv.baseUrl, '/api/auth/google', {
-        method: 'POST',
-        body: { idToken: 'valid_tok' }
-      });
-      assert.equal(verifiedRes.status, 200);
-      assert.equal(verifiedRes.data.user.email, 'oauth.verified@gmail.com');
-    } finally {
-      global.fetch = origFetch;
-      if (prevClientId === undefined) delete process.env.GOOGLE_CLIENT_ID;
-      else process.env.GOOGLE_CLIENT_ID = prevClientId;
-    }
+    await reqJson(srv.baseUrl, `/api/feed/${updatedPost.id}`, { method: 'DELETE', token });
   });
 
   await t.test('PWA manifest, icons, offline fallback, and service worker are served', async () => {
@@ -330,7 +589,7 @@ test('Sahwell full-stack API flow', async (t) => {
     assert.equal(offline.status, 200);
   });
 
-  await t.test('wellness check-in updates 6 pillars and chart history', async () => {
+  await t.test('wellness check-in creates real history points for Weekly, Monthly, Yearly', async () => {
     const res = await reqJson(srv.baseUrl, '/api/wellness/checkin', {
       method: 'PUT',
       token,
@@ -346,8 +605,30 @@ test('Sahwell full-stack API flow', async (t) => {
     assert.equal(res.status, 200);
     assert.equal(res.data.overallScore, 90);
     assert.equal(res.data.health.pillars.physicalActivity, 90);
-    const weeklyLast = res.data.health.history.Weekly.at(-1);
-    assert.equal(weeklyLast.val, 90);
+    assert.equal(res.data.health.history.Weekly.length, 1);
+    assert.equal(res.data.health.history.Weekly[0].val, 90);
+    assert.equal(res.data.health.history.Monthly.length, 1);
+    assert.match(res.data.health.history.Monthly[0].label, /^W[1-4]$/);
+    assert.equal(res.data.health.history.Yearly.length, 1);
+    assert.match(res.data.health.history.Yearly[0].label, /^Q[1-4]$/);
+
+    // Second check-in today updates today's point in place rather than duplicating
+    const res2 = await reqJson(srv.baseUrl, '/api/wellness/checkin', {
+      method: 'PUT',
+      token,
+      body: {
+        nothingness: 80,
+        pureness: 80,
+        gratitude: 80,
+        balanceEnergy: 80,
+        kindness: 80,
+        physicalActivity: 80
+      }
+    });
+    assert.equal(res2.status, 200);
+    assert.equal(res2.data.overallScore, 80);
+    assert.equal(res2.data.health.history.Weekly.length, 1);
+    assert.equal(res2.data.health.history.Weekly[0].val, 80);
 
     const per = await reqJson(srv.baseUrl, '/api/wellness/period', {
       method: 'PATCH',
@@ -358,7 +639,7 @@ test('Sahwell full-stack API flow', async (t) => {
     assert.equal(per.data.health.chartPeriod, 'Monthly');
   });
 
-  await t.test('profile preferences, block/unblock, and logout work', async () => {
+  await t.test('profile preferences, session auth via cookie & Bearer, HMAC hashing, and logout work', async () => {
     const prof = await reqJson(srv.baseUrl, '/api/profile', {
       method: 'PATCH',
       token,
@@ -369,21 +650,6 @@ test('Sahwell full-stack API flow', async (t) => {
     assert.equal(prof.data.user.preferences.language, 'hi');
     assert.equal(prof.data.user.preferences.radiusKm, 5);
 
-    const blk = await reqJson(srv.baseUrl, '/api/blocks', {
-      method: 'POST',
-      token,
-      body: { name: 'Rohan Verma' }
-    });
-    assert.equal(blk.status, 200);
-    assert.ok(blk.data.blockedUsers.includes('Rohan Verma'));
-
-    const unblk = await reqJson(srv.baseUrl, `/api/blocks/${encodeURIComponent('Rohan Verma')}`, {
-      method: 'DELETE',
-      token
-    });
-    assert.equal(unblk.status, 200);
-    assert.equal(unblk.data.blockedUsers.includes('Rohan Verma'), false);
-
     const out = await reqJson(srv.baseUrl, '/api/auth/logout', { method: 'POST', token });
     assert.equal(out.status, 200);
 
@@ -393,15 +659,15 @@ test('Sahwell full-stack API flow', async (t) => {
     const sessAfterLogout = await reqJson(srv.baseUrl, '/api/auth/session', { token });
     assert.equal(sessAfterLogout.status, 200);
     assert.equal(sessAfterLogout.data.authenticated, false);
-  });
 
-  await t.test('session tokens are HMAC-SHA256 hashed in DB and /api/auth/session authenticates via cookie & Bearer', async () => {
+    // Ephemeral secret works when SESSION_SECRET is unset, and explicit SESSION_SECRET matches HMAC-SHA256
     const prevSecret = process.env.SESSION_SECRET;
     process.env.SESSION_SECRET = 'test-hmac-secret-123';
+    const mock = installMockGoogleTokenInfo(TEST_CLIENT_ID);
     try {
       const login = await reqJson(srv.baseUrl, '/api/auth/google', {
         method: 'POST',
-        body: { email: 'session.hash@gmail.com', name: 'Session Hash User' }
+        body: { idToken: 'valid:session.hash@gmail.com:Session Hash User' }
       });
       assert.equal(login.status, 200);
       const rawToken = login.data.token;
@@ -427,125 +693,13 @@ test('Sahwell full-stack API flow', async (t) => {
       assert.equal(cookieSess.data.authenticated, true);
       assert.equal(cookieSess.data.user.email, 'session.hash@gmail.com');
     } finally {
+      mock.restore();
       if (prevSecret === undefined) delete process.env.SESSION_SECRET;
       else process.env.SESSION_SECRET = prevSecret;
     }
   });
 
-  await t.test('production OAuth fail-closed & strict Google iss/exp/timeout checks', async () => {
-    const prevEnv = process.env.NODE_ENV;
-    const prevAllow = process.env.ALLOW_DEV_LOGIN;
-    const prevClientId = process.env.GOOGLE_CLIENT_ID;
-    const origFetch = global.fetch;
-
-    try {
-      delete process.env.GOOGLE_CLIENT_ID;
-      delete process.env.ALLOW_DEV_LOGIN;
-      process.env.NODE_ENV = 'production';
-
-      const prodCfg = await reqJson(srv.baseUrl, '/api/auth/config');
-      assert.equal(prodCfg.status, 200);
-      assert.equal(prodCfg.data.devLoginAllowed, false);
-
-      const failClosed = await reqJson(srv.baseUrl, '/api/auth/google', {
-        method: 'POST',
-        body: { email: 'prod.bypass@gmail.com', name: 'Bypass' }
-      });
-      assert.equal(failClosed.status, 503);
-      assert.match(failClosed.data.error, /Google OAuth is required in production/i);
-
-      process.env.ALLOW_DEV_LOGIN = 'true';
-      const allowCfg = await reqJson(srv.baseUrl, '/api/auth/config');
-      assert.equal(allowCfg.data.devLoginAllowed, true);
-
-      const allowedLogin = await reqJson(srv.baseUrl, '/api/auth/google', {
-        method: 'POST',
-        body: { email: 'prod.allowed@gmail.com', name: 'Allowed' }
-      });
-      assert.equal(allowedLogin.status, 200);
-
-      // Strict iss/exp/signal checks
-      process.env.GOOGLE_CLIENT_ID = 'strict-client.apps.googleusercontent.com';
-      let sawAbortSignal = false;
-      global.fetch = async (url, init) => {
-        if (String(url).startsWith('https://oauth2.googleapis.com/tokeninfo')) {
-          sawAbortSignal = Boolean(init && init.signal && typeof init.signal.aborted === 'boolean');
-          const tok = decodeURIComponent(String(url).split('id_token=')[1] || '');
-          const futureExp = String(Math.floor(Date.now() / 1000) + 3600);
-          if (tok === 'missing_iss') {
-            return new Response(
-              JSON.stringify({
-                aud: 'strict-client.apps.googleusercontent.com',
-                email: 'a@gmail.com',
-                email_verified: true,
-                exp: futureExp
-              }),
-              { status: 200 }
-            );
-          }
-          if (tok === 'missing_exp') {
-            return new Response(
-              JSON.stringify({
-                aud: 'strict-client.apps.googleusercontent.com',
-                iss: 'https://accounts.google.com',
-                email: 'a@gmail.com',
-                email_verified: true
-              }),
-              { status: 200 }
-            );
-          }
-          if (tok === 'nan_exp') {
-            return new Response(
-              JSON.stringify({
-                aud: 'strict-client.apps.googleusercontent.com',
-                iss: 'accounts.google.com',
-                email: 'a@gmail.com',
-                email_verified: true,
-                exp: 'not-a-number'
-              }),
-              { status: 200 }
-            );
-          }
-          return new Response(
-            JSON.stringify({
-              aud: 'strict-client.apps.googleusercontent.com',
-              iss: 'accounts.google.com',
-              email: 'strict.ok@gmail.com',
-              email_verified: true,
-              exp: futureExp
-            }),
-            { status: 200 }
-          );
-        }
-        return origFetch(url, init);
-      };
-
-      for (const badTok of ['missing_iss', 'missing_exp', 'nan_exp']) {
-        const res = await reqJson(srv.baseUrl, '/api/auth/google', {
-          method: 'POST',
-          body: { idToken: badTok }
-        });
-        assert.equal(res.status, 401, `expected 401 for ${badTok}`);
-      }
-      const okTok = await reqJson(srv.baseUrl, '/api/auth/google', {
-        method: 'POST',
-        body: { idToken: 'good_tok' }
-      });
-      assert.equal(okTok.status, 200);
-      assert.equal(sawAbortSignal, true, 'expected AbortSignal.timeout passed to tokeninfo fetch');
-    } finally {
-      global.fetch = origFetch;
-      if (prevEnv === undefined) delete process.env.NODE_ENV;
-      else process.env.NODE_ENV = prevEnv;
-      if (prevAllow === undefined) delete process.env.ALLOW_DEV_LOGIN;
-      else process.env.ALLOW_DEV_LOGIN = prevAllow;
-      if (prevClientId === undefined) delete process.env.GOOGLE_CLIENT_ID;
-      else process.env.GOOGLE_CLIENT_ID = prevClientId;
-    }
-  });
-
   await t.test('blocking by user_id filters replies/comments, survives rename, and migrates legacy DB', async () => {
-    // Verify safe migration on legacy blocked_users table missing blocked_user_id
     const migDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sahwell-mig-'));
     try {
       const migDbPath = path.join(migDir, 'legacy.db');
@@ -555,7 +709,7 @@ test('Sahwell full-stack API flow', async (t) => {
           id TEXT PRIMARY KEY,
           email TEXT UNIQUE NOT NULL,
           name TEXT NOT NULL,
-          location TEXT NOT NULL DEFAULT 'Patiala, Punjab',
+          location TEXT NOT NULL DEFAULT '',
           bio TEXT NOT NULL DEFAULT '',
           avatar_color TEXT NOT NULL DEFAULT 'bg-emerald-600',
           theme TEXT NOT NULL DEFAULT 'light',
@@ -563,9 +717,23 @@ test('Sahwell full-stack API flow', async (t) => {
           radius_km INTEGER NOT NULL DEFAULT 10,
           location_privacy INTEGER NOT NULL DEFAULT 1,
           notifications_enabled INTEGER NOT NULL DEFAULT 1,
-          otp_login_enabled INTEGER NOT NULL DEFAULT 1,
           full_width_desktop INTEGER NOT NULL DEFAULT 0,
           created_at INTEGER NOT NULL
+        );
+        CREATE TABLE feed_posts (
+          id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL,
+          type TEXT NOT NULL,
+          category TEXT NOT NULL,
+          title TEXT NOT NULL,
+          reason TEXT NOT NULL,
+          author_name TEXT NOT NULL,
+          distance_km REAL,
+          map_x REAL,
+          map_y REAL,
+          image_url TEXT NOT NULL DEFAULT '',
+          created_at INTEGER NOT NULL,
+          expires_at INTEGER NOT NULL
         );
         CREATE TABLE blocked_users (
           user_id TEXT NOT NULL,
@@ -577,23 +745,36 @@ test('Sahwell full-stack API flow', async (t) => {
       `);
       rawDb.close();
       const migrated = initDatabase(migDbPath);
-      const cols = migrated.prepare('PRAGMA table_info(blocked_users)').all();
-      assert.ok(cols.some((c) => c.name === 'blocked_user_id'));
+      const userCols = migrated.prepare('PRAGMA table_info(users)').all();
+      assert.ok(userCols.some((c) => c.name === 'lat'));
+      assert.ok(userCols.some((c) => c.name === 'lng'));
+      const feedCols = migrated.prepare('PRAGMA table_info(feed_posts)').all();
+      assert.ok(feedCols.some((c) => c.name === 'lat'));
+      assert.ok(feedCols.some((c) => c.name === 'lng'));
+      const blockedCols = migrated.prepare('PRAGMA table_info(blocked_users)').all();
+      assert.ok(blockedCols.some((c) => c.name === 'blocked_user_id'));
       migrated.close();
     } finally {
       fs.rmSync(migDir, { recursive: true, force: true });
     }
 
-    const alice = await reqJson(srv.baseUrl, '/api/auth/google', {
-      method: 'POST',
-      body: { email: 'alice.block@gmail.com', name: 'Alice Blocker' }
-    });
-    const bob = await reqJson(srv.baseUrl, '/api/auth/google', {
-      method: 'POST',
-      body: { email: 'bob.block@gmail.com', name: 'Bob Target' }
-    });
-    const aliceToken = alice.data.token;
-    const bobToken = bob.data.token;
+    const mock = installMockGoogleTokenInfo(TEST_CLIENT_ID);
+    let aliceToken = '';
+    let bobToken = '';
+    try {
+      const alice = await reqJson(srv.baseUrl, '/api/auth/google', {
+        method: 'POST',
+        body: { idToken: 'valid:alice.block@gmail.com:Alice Blocker' }
+      });
+      const bob = await reqJson(srv.baseUrl, '/api/auth/google', {
+        method: 'POST',
+        body: { idToken: 'valid:bob.block@gmail.com:Bob Target' }
+      });
+      aliceToken = alice.data.token;
+      bobToken = bob.data.token;
+    } finally {
+      mock.restore();
+    }
 
     const aliceFeed = await reqJson(srv.baseUrl, '/api/feed', {
       method: 'POST',
@@ -609,7 +790,6 @@ test('Sahwell full-stack API flow', async (t) => {
     });
     const aliceCommId = aliceComm.data.communityPosts.find((c) => c.title === 'Alice Comm Post').id;
 
-    // Bob creates own posts AND replies/comments on Alice's posts
     await reqJson(srv.baseUrl, '/api/feed', {
       method: 'POST',
       token: bobToken,
@@ -633,7 +813,6 @@ test('Sahwell full-stack API flow', async (t) => {
       body: { text: 'Bob comment on Alice community' }
     });
 
-    // Alice blocks Bob via /api/blocks
     const blocked = await reqJson(srv.baseUrl, '/api/blocks', {
       method: 'POST',
       token: aliceToken,
@@ -648,7 +827,6 @@ test('Sahwell full-stack API flow', async (t) => {
     const aliceCommAfter = blocked.data.communityPosts.find((c) => c.id === aliceCommId);
     assert.equal(aliceCommAfter.comments.some((c) => c.text === 'Bob comment on Alice community'), false);
 
-    // Bob renames himself; block must persist via blocked_user_id and sync blocked_name
     const bobRenamed = await reqJson(srv.baseUrl, '/api/profile', {
       method: 'PATCH',
       token: bobToken,
@@ -672,7 +850,6 @@ test('Sahwell full-stack API flow', async (t) => {
       false
     );
 
-    // Unblock using updated name and re-block via /api/community/:id/report
     await reqJson(srv.baseUrl, `/api/blocks/${encodeURIComponent('Bob Renamed')}`, {
       method: 'DELETE',
       token: aliceToken
@@ -687,11 +864,18 @@ test('Sahwell full-stack API flow', async (t) => {
   });
 
   await t.test('validation, error middleware (400/413 JSON), and health 503 check', async () => {
-    const login = await reqJson(srv.baseUrl, '/api/auth/google', {
-      method: 'POST',
-      body: { email: 'val.tester@gmail.com', name: 'Validation Tester' }
-    });
-    const tkn = login.data.token;
+    const mock = installMockGoogleTokenInfo(TEST_CLIENT_ID);
+    let tkn = '';
+    try {
+      const login = await reqJson(srv.baseUrl, '/api/auth/google', {
+        method: 'POST',
+        body: { idToken: 'valid:val.tester@gmail.com:Validation Tester' }
+      });
+      assert.equal(login.status, 200);
+      tkn = login.data.token;
+    } finally {
+      mock.restore();
+    }
 
     // clampScore preserves fallback on null, '', undefined
     await reqJson(srv.baseUrl, '/api/wellness/checkin', {
@@ -709,31 +893,12 @@ test('Sahwell full-stack API flow', async (t) => {
     assert.equal(checkNull.data.health.pillars.kindness, 72);
     assert.equal(checkNull.data.health.pillars.gratitude, 64);
 
-    // Strict audioUrl regex in feed replies
-    const feedRes = await reqJson(srv.baseUrl, '/api/feed', {
-      method: 'POST',
-      token: tkn,
-      body: { type: 'NEED', category: 'Health', title: 'Audio check post', reason: 'Testing audioUrl validation' }
-    });
-    const postId = feedRes.data.feedPosts.find((p) => p.title === 'Audio check post').id;
-
-    const badAudioOnly = await reqJson(srv.baseUrl, `/api/feed/${postId}/replies`, {
-      method: 'POST',
-      token: tkn,
-      body: { text: '', isVoice: true, audioUrl: '/uploads/../etc/passwd' }
-    });
-    assert.equal(badAudioOnly.status, 400);
-
-    const goodAudio = await reqJson(srv.baseUrl, `/api/feed/${postId}/replies`, {
-      method: 'POST',
-      token: tkn,
-      body: { text: '', isVoice: true, audioUrl: '/uploads/clip-123.webm', durationSec: 9 }
-    });
-    assert.equal(goodAudio.status, 201);
-    const createdReply = goodAudio.data.feedPosts.find((p) => p.id === postId).replies[0];
-    assert.equal(createdReply.audioUrl, '/uploads/clip-123.webm');
-
     // Safe radiusKm query parsing
+    await reqJson(srv.baseUrl, '/api/feed', {
+      method: 'POST',
+      token: tkn,
+      body: { type: 'NEED', category: 'Health', title: 'Radius query post', reason: 'Testing radiusKm query' }
+    });
     for (const q of ['abc', '0', '-3', '25']) {
       const r = await reqJson(srv.baseUrl, `/api/feed?radiusKm=${encodeURIComponent(q)}`, { token: tkn });
       assert.equal(r.status, 200);
@@ -744,7 +909,7 @@ test('Sahwell full-stack API flow', async (t) => {
     const malformedRes = await fetch(`${srv.baseUrl}/api/auth/google`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: '{"email":'
+      body: '{"idToken":'
     });
     assert.equal(malformedRes.status, 400);
     assert.match(malformedRes.headers.get('content-type') || '', /application\/json/);
@@ -778,6 +943,150 @@ test('Sahwell full-stack API flow', async (t) => {
     } finally {
       await new Promise((resolve) => brokenSrv.close(resolve));
       fs.rmSync(brokenDir, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('HTTP 500 regressions: busy_timeout=5000, legacy DB column migration, % in block delete, concurrent thanks/repost, and Google 502/504', async () => {
+    // 1. PRAGMA busy_timeout = 5000
+    const timeoutRow = srv.db.prepare('PRAGMA busy_timeout').get();
+    assert.equal(timeoutRow.timeout, 5000);
+
+    // 2. Legacy pre-Round-3 DB column migration across all 7 tables + idempotent ensureUserWellness
+    const legacyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sahwell-legacy-r1-'));
+    try {
+      const legacyPath = path.join(legacyDir, 'legacy-r1.db');
+      const raw = new DatabaseSync(legacyPath);
+      raw.exec(`
+        CREATE TABLE users (id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, name TEXT NOT NULL);
+        CREATE TABLE feed_posts (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, type TEXT NOT NULL, category TEXT NOT NULL, title TEXT NOT NULL, reason TEXT NOT NULL, author_name TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL);
+        CREATE TABLE feed_replies (id TEXT PRIMARY KEY, post_id TEXT NOT NULL, user_id TEXT NOT NULL, author_name TEXT NOT NULL, text TEXT NOT NULL, created_at INTEGER NOT NULL);
+        CREATE TABLE community_posts (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, author_name TEXT NOT NULL, category TEXT NOT NULL, title TEXT NOT NULL, text TEXT NOT NULL, created_at INTEGER NOT NULL);
+        CREATE TABLE health_pillars (user_id TEXT PRIMARY KEY, nothingness INTEGER NOT NULL DEFAULT 0, pureness INTEGER NOT NULL DEFAULT 0, gratitude INTEGER NOT NULL DEFAULT 0, balance_energy INTEGER NOT NULL DEFAULT 0, kindness INTEGER NOT NULL DEFAULT 0, physical_activity INTEGER NOT NULL DEFAULT 0);
+        CREATE TABLE health_history (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, period TEXT NOT NULL, label TEXT NOT NULL, score INTEGER NOT NULL);
+        CREATE TABLE blocked_users (user_id TEXT NOT NULL, blocked_name TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (user_id, blocked_name));
+        INSERT INTO users (id, email, name) VALUES ('u_legacy1', 'legacy@gmail.com', 'Legacy User');
+      `);
+      raw.close();
+
+      const migDb = initDatabase(legacyPath);
+      const cols = (tbl) => new Set(migDb.prepare(`PRAGMA table_info(${tbl})`).all().map((c) => c.name));
+
+      for (const col of ['location', 'bio', 'lat', 'lng', 'avatar_color', 'theme', 'language', 'radius_km', 'location_privacy', 'notifications_enabled', 'full_width_desktop', 'created_at']) {
+        assert.ok(cols('users').has(col), `missing users.${col}`);
+      }
+      for (const col of ['lat', 'lng', 'distance_km', 'map_x', 'map_y', 'image_url']) {
+        assert.ok(cols('feed_posts').has(col), `missing feed_posts.${col}`);
+      }
+      for (const col of ['is_voice', 'audio_url', 'duration_sec']) {
+        assert.ok(cols('feed_replies').has(col), `missing feed_replies.${col}`);
+      }
+      for (const col of ['avatar_color', 'image_url']) {
+        assert.ok(cols('community_posts').has(col), `missing community_posts.${col}`);
+      }
+      for (const col of ['chart_period', 'updated_at']) {
+        assert.ok(cols('health_pillars').has(col), `missing health_pillars.${col}`);
+      }
+      for (const col of ['sort_order', 'updated_at']) {
+        assert.ok(cols('health_history').has(col), `missing health_history.${col}`);
+      }
+      for (const col of ['blocked_user_id', 'reason']) {
+        assert.ok(cols('blocked_users').has(col), `missing blocked_users.${col}`);
+      }
+
+      // Idempotent ensureUserWellness (INSERT OR IGNORE)
+      ensureUserWellness(migDb, 'u_legacy1');
+      ensureUserWellness(migDb, 'u_legacy1');
+      migDb.close();
+    } finally {
+      fs.rmSync(legacyDir, { recursive: true, force: true });
+    }
+
+    const mock = installMockGoogleTokenInfo(TEST_CLIENT_ID);
+    let tkn = '';
+    try {
+      const login = await reqJson(srv.baseUrl, '/api/auth/google', {
+        method: 'POST',
+        body: { idToken: 'valid:reg.tester@gmail.com:Regression Tester' }
+      });
+      assert.equal(login.status, 200);
+      tkn = login.data.token;
+    } finally {
+      mock.restore();
+    }
+
+    // 3. '%' in DELETE /api/blocks/:name must not throw URIError 500
+    const pctName = 'Bob 100% Real';
+    const blkPct = await reqJson(srv.baseUrl, '/api/blocks', {
+      method: 'POST',
+      token: tkn,
+      body: { name: pctName }
+    });
+    assert.equal(blkPct.status, 200);
+    assert.ok(blkPct.data.blockedUsers.includes(pctName));
+
+    const unblkPct = await reqJson(srv.baseUrl, `/api/blocks/${encodeURIComponent(pctName)}`, {
+      method: 'DELETE',
+      token: tkn
+    });
+    assert.equal(unblkPct.status, 200);
+    assert.equal(unblkPct.data.blockedUsers.includes(pctName), false);
+
+    // 4. Concurrent /thanks & /repost must never throw 500
+    const commCreated = await reqJson(srv.baseUrl, '/api/community', {
+      method: 'POST',
+      token: tkn,
+      body: { title: 'Concurrency Test', text: 'Rapid double tap safety' }
+    });
+    assert.equal(commCreated.status, 201);
+    const commId = commCreated.data.communityPosts.find((c) => c.title === 'Concurrency Test').id;
+
+    const thanksResults = await Promise.all(
+      Array.from({ length: 5 }, () => reqJson(srv.baseUrl, `/api/community/${commId}/thanks`, { method: 'POST', token: tkn }))
+    );
+    for (const r of thanksResults) {
+      assert.equal(r.status, 200);
+    }
+
+    const repostResults = await Promise.all(
+      Array.from({ length: 5 }, () => reqJson(srv.baseUrl, `/api/community/${commId}/repost`, { method: 'POST', token: tkn }))
+    );
+    for (const r of repostResults) {
+      assert.equal(r.status, 200);
+    }
+
+    await reqJson(srv.baseUrl, `/api/community/${commId}`, { method: 'DELETE', token: tkn });
+
+    // 5. Google tokeninfo network failure (502) and timeout (504)
+    const origFetch = global.fetch;
+    try {
+      global.fetch = async (url, init) => {
+        if (String(url).startsWith('https://oauth2.googleapis.com/tokeninfo')) {
+          const err = new Error('network down');
+          throw err;
+        }
+        return origFetch(url, init);
+      };
+      const netErr = await reqJson(srv.baseUrl, '/api/auth/google', {
+        method: 'POST',
+        body: { idToken: 'some_token' }
+      });
+      assert.equal(netErr.status, 502);
+
+      global.fetch = async (url, init) => {
+        if (String(url).startsWith('https://oauth2.googleapis.com/tokeninfo')) {
+          const err = new Error('timed out');
+          err.name = 'TimeoutError';
+          throw err;
+        }
+        return origFetch(url, init);
+      };
+      const timeoutErr = await reqJson(srv.baseUrl, '/api/auth/google', {
+        method: 'POST',
+        body: { idToken: 'some_token' }
+      });
+      assert.equal(timeoutErr.status, 504);
+    } finally {
+      global.fetch = origFetch;
     }
   });
 });

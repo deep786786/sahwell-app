@@ -51,17 +51,37 @@ const ALLOWED_UPLOAD_MIMES = {
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
+function safeString(val) {
+  if (typeof val === 'string') return val;
+  if (typeof val === 'number' || typeof val === 'boolean') return String(val);
+  return '';
+}
+
+function safeFiniteNumber(val) {
+  if (typeof val === 'number') {
+    return Number.isFinite(val) ? val : null;
+  }
+  if (typeof val === 'string') {
+    if (val.trim() === '') return null;
+    const num = Number(val);
+    return Number.isFinite(num) ? num : null;
+  }
+  return null;
+}
+
+function plainBody(req) {
+  const body = req && req.body;
+  return body && typeof body === 'object' && !Array.isArray(body) ? body : {};
+}
+
 function countWords(str) {
-  const trimmed = String(str || '').trim();
+  const trimmed = safeString(str).trim();
   return trimmed ? trimmed.split(/\s+/).length : 0;
 }
 
 function clampScore(val, fallback = 0) {
-  if (val === null || val === undefined || typeof val === 'boolean' || (typeof val === 'string' && val.trim() === '')) {
-    return fallback;
-  }
-  const num = Number(val);
-  if (!Number.isFinite(num)) return fallback;
+  const num = safeFiniteNumber(val);
+  if (num === null) return fallback;
   return Math.max(0, Math.min(100, Math.round(num)));
 }
 
@@ -179,7 +199,7 @@ function createApp(options = {}) {
         return res.status(503).json({ error: 'Google OAuth is not configured on the server.' });
       }
 
-      const { idToken } = req.body || {};
+      const { idToken } = plainBody(req);
       if (typeof idToken !== 'string' || !idToken.trim()) {
         return res.status(401).json({ error: 'Google ID token is required.' });
       }
@@ -188,7 +208,7 @@ function createApp(options = {}) {
       try {
         profile = await verifyGoogleCredential(idToken.trim());
       } catch (err) {
-        const status = Number(err && err.statusCode) || 401;
+        const status = safeFiniteNumber(err && err.statusCode) || 401;
         if (status >= 500) {
           console.error('[API Error]', req.method, req.originalUrl, err);
         }
@@ -248,7 +268,7 @@ function createApp(options = {}) {
 
   // Update profile & app preferences
   app.patch('/api/profile', auth, (req, res) => {
-    const body = req.body || {};
+    const body = plainBody(req);
     const updates = [];
     const params = [];
 
@@ -289,7 +309,8 @@ function createApp(options = {}) {
       params.push(body.language);
     }
     if (body.radiusKm !== undefined) {
-      const r = Math.max(1, Math.min(10, Math.round(Number(body.radiusKm) || 10)));
+      const parsedRadius = safeFiniteNumber(body.radiusKm);
+      const r = Math.max(1, Math.min(10, Math.round(parsedRadius || 10)));
       updates.push('radius_km = ?');
       params.push(r);
     }
@@ -313,15 +334,32 @@ function createApp(options = {}) {
       }
 
       const nextUser = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
+      if (!nextUser) {
+        return null;
+      }
       if (typeof body.name === 'string' && nextUser.name !== req.user.name) {
         db.prepare('UPDATE feed_posts SET author_name = ? WHERE user_id = ?').run(nextUser.name, req.user.id);
         db.prepare('UPDATE feed_replies SET author_name = ? WHERE user_id = ?').run(nextUser.name, req.user.id);
         db.prepare('UPDATE community_posts SET author_name = ? WHERE user_id = ?').run(nextUser.name, req.user.id);
         db.prepare('UPDATE community_comments SET author_name = ? WHERE user_id = ?').run(nextUser.name, req.user.id);
+        db.prepare(
+          `DELETE FROM blocked_users
+           WHERE blocked_user_id = ?
+             AND blocked_name != ?
+             AND EXISTS (
+               SELECT 1 FROM blocked_users existing
+               WHERE existing.user_id = blocked_users.user_id
+                 AND existing.blocked_name = ?
+             )`
+        ).run(req.user.id, nextUser.name, nextUser.name);
         db.prepare('UPDATE blocked_users SET blocked_name = ? WHERE blocked_user_id = ?').run(nextUser.name, req.user.id);
       }
       return nextUser;
     });
+
+    if (!updated) {
+      return res.status(401).json({ error: 'Authentication required.' });
+    }
 
     const viewerCoords = getQueryViewerCoords(req, updated);
     res.json({
@@ -336,7 +374,7 @@ function createApp(options = {}) {
     '/api/uploads',
     auth,
     asyncHandler(async (req, res) => {
-      const { dataUrl } = req.body || {};
+      const { dataUrl } = plainBody(req);
       if (typeof dataUrl !== 'string') {
         return res.status(400).json({ error: 'Missing media dataUrl.' });
       }
@@ -372,10 +410,10 @@ function createApp(options = {}) {
 
   // Nearby Feed: List
   app.get('/api/feed', auth, (req, res) => {
-    const rawRadius = req.query.radiusKm;
-    const parsedRadius = rawRadius !== undefined && rawRadius !== '' ? Number(rawRadius) : NaN;
+    const rawRadius = req.query && req.query.radiusKm;
+    const parsedRadius = safeFiniteNumber(rawRadius);
     const fallbackRadius = Number(req.user.radius_km || 10);
-    const effectiveRadius = Number.isFinite(parsedRadius) && parsedRadius > 0 ? parsedRadius : fallbackRadius;
+    const effectiveRadius = parsedRadius !== null && parsedRadius > 0 ? parsedRadius : fallbackRadius;
     const radius = Math.max(1, Math.min(10, effectiveRadius));
     const viewerCoords = getQueryViewerCoords(req, req.user);
     res.json({
@@ -385,14 +423,14 @@ function createApp(options = {}) {
 
   // Nearby Feed: Create (24h expiry + max 30 words reason + optional real GPS lat/lng)
   app.post('/api/feed', auth, (req, res) => {
-    const { type, category, title, reason, image, lat, lng } = req.body || {};
+    const { type, category, title, reason, image, lat, lng } = plainBody(req);
     const cleanType = type === 'GIVE HELP' ? 'GIVE HELP' : type === 'NEED' ? 'NEED' : '';
     if (!cleanType) {
       return res.status(400).json({ error: 'Post type must be NEED or GIVE HELP.' });
     }
     const cleanCat = ALLOWED_CATEGORIES.has(category) ? category : 'Others';
-    const cleanTitle = String(title || '').trim();
-    const cleanReason = String(reason || '').trim();
+    const cleanTitle = safeString(title).trim();
+    const cleanReason = safeString(reason).trim();
 
     if (!cleanTitle || cleanTitle.length > 120) {
       return res.status(400).json({ error: 'Title is required (max 120 characters).' });
@@ -483,8 +521,8 @@ function createApp(options = {}) {
       return res.status(410).json({ error: 'This post has expired after 24 hours.' });
     }
 
-    const { text, isVoice, audioUrl, durationSec } = req.body || {};
-    const cleanText = String(text || '').trim();
+    const { text, isVoice, audioUrl, durationSec } = plainBody(req);
+    const cleanText = safeString(text).trim();
     const trimmedAudio = typeof audioUrl === 'string' ? audioUrl.trim() : '';
     const hasValidAudio = /^\/uploads\/[a-zA-Z0-9._-]+$/.test(trimmedAudio);
 
@@ -499,7 +537,8 @@ function createApp(options = {}) {
 
     const now = Date.now();
     const replyId = 'r_' + crypto.randomUUID().slice(0, 10);
-    const dur = Math.max(0, Math.min(300, Math.round(Number(durationSec) || 0)));
+    const parsedDuration = safeFiniteNumber(durationSec);
+    const dur = Math.max(0, Math.min(300, Math.round(parsedDuration || 0)));
 
     db.prepare(`
       INSERT INTO feed_replies (id, post_id, user_id, author_name, text, is_voice, audio_url, duration_sec, created_at)
@@ -539,9 +578,9 @@ function createApp(options = {}) {
 
   // Community: Create tip / experience
   app.post('/api/community', auth, (req, res) => {
-    const { title, text, category, image } = req.body || {};
-    const cleanTitle = String(title || '').trim();
-    const cleanText = String(text || '').trim();
+    const { title, text, category, image } = plainBody(req);
+    const cleanTitle = safeString(title).trim();
+    const cleanText = safeString(text).trim();
     const cleanCat =
       category === 'Knowledge & Experience' ? 'Knowledge & Experience' : 'Tips & Tricks (Grow Plants)';
 
@@ -667,7 +706,7 @@ function createApp(options = {}) {
     const post = db.prepare('SELECT id FROM community_posts WHERE id = ?').get(req.params.id);
     if (!post) return res.status(404).json({ error: 'Community post not found.' });
 
-    const text = String((req.body && req.body.text) || '').trim();
+    const text = safeString(plainBody(req).text).trim();
     if (!text) return res.status(400).json({ error: 'Comment text is required.' });
 
     const id = 'cc_' + crypto.randomUUID().slice(0, 10);
@@ -709,7 +748,7 @@ function createApp(options = {}) {
 
   // Wellness: Save Daily Check-in
   app.put('/api/wellness/checkin', auth, (req, res) => {
-    const body = req.body || {};
+    const body = plainBody(req);
     const overall = runInTransaction(db, () => {
       ensureUserWellness(db, req.user.id);
       const cur = db.prepare('SELECT * FROM health_pillars WHERE user_id = ?').get(req.user.id);
@@ -795,7 +834,7 @@ function createApp(options = {}) {
 
   // Wellness: Update Chart Period
   app.patch('/api/wellness/period', auth, (req, res) => {
-    const period = req.body && req.body.period;
+    const period = plainBody(req).period;
     if (!['Weekly', 'Monthly', 'Yearly'].includes(period)) {
       return res.status(400).json({ error: 'Invalid period.' });
     }
@@ -810,7 +849,7 @@ function createApp(options = {}) {
 
   // Block / Unblock user
   app.post('/api/blocks', auth, (req, res) => {
-    const name = String((req.body && req.body.name) || '').trim();
+    const name = safeString(plainBody(req).name).trim();
     if (!name || name === req.user.name) {
       return res.status(400).json({ error: 'Invalid user name to block.' });
     }

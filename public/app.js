@@ -80,7 +80,40 @@ const I18N = {
     emptyBlocked: 'No blocked users. Your community circle is clear.',
     recentActivity: 'Recent Activity',
     blockedUsers: 'Blocked Users',
-    commentsTitle: 'Comments'
+    commentsTitle: 'Comments',
+    splashTagline: 'Help Nearby • Grow Together • Live Well',
+    splashConnecting: 'Connecting to Sahwell Server...',
+    splashTapContinue: 'Tap anywhere to continue',
+    languageUpdated: 'Language updated',
+    themeLight: 'Light',
+    themeDark: 'Dark',
+    onboardingSkip: 'Skip',
+    onboardingBack: 'Back',
+    onboardingNext: 'Next →',
+    onboardingDone: "Got it! Let's Start",
+    onb1Badge: '1 / 3 • HYPER-LOCAL HELP',
+    onb1Title: 'Help Nearby — Food, Water & Essentials',
+    onb1Desc: 'Connect with neighbors within a 10 km radius. Posts auto-expire after 24 hours so urgent needs get fast support.',
+    onb2Badge: '2 / 3 • COMMUNITY WISDOM',
+    onb2Title: 'Share Tips, Photos & Experience',
+    onb2Desc: 'Exchange practical gardening ideas, eco habits, and helpful skills with people around your neighborhood.',
+    onb3Badge: '3 / 3 • INNER BALANCE',
+    onb3Title: 'Track Your 6 Wellness Levels',
+    onb3Desc: 'Reflect daily on Nothingness, Pureness, Gratitude, Balance Energy, Kindness, and Physical Activity.',
+    loginBrandTagline: 'Hyper-local community help & holistic wellness',
+    chipLocalHelp: '10 km Local Help',
+    chipCommunityTips: 'Community Tips',
+    chipWellnessLevels: '6 Wellness Levels',
+    signingInTitle: 'Signing you in securely...',
+    signingInHint: 'Verifying your Google account and loading your neighborhood circle.',
+    signInFailedTitle: 'Sign-in did not complete',
+    signInRetryHint: 'Please try signing in with Google again.',
+    gsiLoadError: 'Unable to load Google Sign-In. Check network or Authorized JavaScript Origins.',
+    gsiRetryBtn: 'Retry Google Sign-In',
+    quickTour: 'Quick Tour',
+    loginPrivacyFooter: 'Private sessions • Approximate 10 km location privacy',
+    welcomeToast: 'Welcome to Sahwell! 🌱',
+    loggedOutToast: 'Logged out successfully'
   },
   hi: {
     appName: 'सहवेल (Sahwell)',
@@ -160,7 +193,40 @@ const I18N = {
     emptyBlocked: 'कोई ब्लॉक किया गया उपयोगकर्ता नहीं है।',
     recentActivity: 'हाल की गतिविधि',
     blockedUsers: 'ब्लॉक किए गए उपयोगकर्ता',
-    commentsTitle: 'टिप्पणियाँ'
+    commentsTitle: 'टिप्पणियाँ',
+    splashTagline: 'पास की मदद • साथ बढ़ें • स्वस्थ रहें',
+    splashConnecting: 'सहवेल सर्वर से जुड़ रहा है...',
+    splashTapContinue: 'आगे बढ़ने के लिए कहीं भी टैप करें',
+    languageUpdated: 'भाषा अपडेट हो गई',
+    themeLight: 'लाइट',
+    themeDark: 'डार्क',
+    onboardingSkip: 'छोड़ें',
+    onboardingBack: 'पीछे',
+    onboardingNext: 'आगे →',
+    onboardingDone: 'समझ गया! शुरू करें',
+    onb1Badge: '1 / 3 • पास की मदद',
+    onb1Title: 'पास की मदद — भोजन, पानी और ज़रूरतें',
+    onb1Desc: '10 किमी दायरे में पड़ोसियों से जुड़ें। ज़रूरी मदद जल्दी मिले इसलिए पोस्ट 24 घंटे बाद स्वतः समाप्त हो जाती हैं।',
+    onb2Badge: '2 / 3 • सामुदायिक ज्ञान',
+    onb2Title: 'सुझाव, फ़ोटो और अनुभव साझा करें',
+    onb2Desc: 'अपने पड़ोस के लोगों के साथ बागवानी के व्यावहारिक विचार, पर्यावरण आदतें और उपयोगी कौशल बांटें।',
+    onb3Badge: '3 / 3 • आंतरिक संतुलन',
+    onb3Title: 'अपने 6 स्वास्थ्य स्तर ट्रैक करें',
+    onb3Desc: 'शून्यता, शुद्धता, कृतज्ञता, संतुलित ऊर्जा, दयालुता और शारीरिक गतिविधि पर रोज़ चिंतन करें।',
+    loginBrandTagline: 'पड़ोस की मदद और समग्र स्वास्थ्य',
+    chipLocalHelp: '10 किमी स्थानीय मदद',
+    chipCommunityTips: 'समुदाय सुझाव',
+    chipWellnessLevels: '6 स्वास्थ्य स्तर',
+    signingInTitle: 'सुरक्षित रूप से साइन इन हो रहा है...',
+    signingInHint: 'आपके Google खाते की पुष्टि और पड़ोस दायरा लोड हो रहा है।',
+    signInFailedTitle: 'साइन-इन पूरा नहीं हो सका',
+    signInRetryHint: 'कृपया Google से फिर से साइन इन करने का प्रयास करें।',
+    gsiLoadError: 'Google साइन-इन लोड नहीं हो सका। नेटवर्क या Authorized JavaScript Origins जांचें।',
+    gsiRetryBtn: 'Google साइन-इन फिर से आज़माएं',
+    quickTour: 'त्वरित परिचय',
+    loginPrivacyFooter: 'निजी सत्र • लगभग 10 किमी स्थान गोपनीयता',
+    welcomeToast: 'सहवेल में स्वागत है! 🌱',
+    loggedOutToast: 'सफलतापूर्वक लॉग आउट हो गया'
   },
   pa: {
     appName: 'ਸਹਵੈੱਲ (Sahwell)',
@@ -240,7 +306,40 @@ const I18N = {
     emptyBlocked: 'ਕੋਈ ਬਲੌਕ ਕੀਤਾ ਵਰਤੋਂਕਾਰ ਨਹੀਂ ਹੈ।',
     recentActivity: 'ਤਾਜ਼ਾ ਗਤੀਵਿਧੀ',
     blockedUsers: 'ਬਲੌਕ ਕੀਤੇ ਵਰਤੋਂਕਾਰ',
-    commentsTitle: 'ਟਿੱਪਣੀਆਂ'
+    commentsTitle: 'ਟਿੱਪਣੀਆਂ',
+    splashTagline: 'ਨੇੜਲੀ ਮਦਦ • ਇਕੱਠੇ ਵਧੋ • ਤੰਦਰੁਸਤ ਰਹੋ',
+    splashConnecting: 'ਸਹਵੈੱਲ ਸਰਵਰ ਨਾਲ ਜੁੜ ਰਿਹਾ ਹੈ...',
+    splashTapContinue: 'ਅੱਗੇ ਵਧਣ ਲਈ ਕਿਤੇ ਵੀ ਟੈਪ ਕਰੋ',
+    languageUpdated: 'ਭਾਸ਼ਾ ਅੱਪਡੇਟ ਹੋ ਗਈ',
+    themeLight: 'ਲਾਈਟ',
+    themeDark: 'ਡਾਰਕ',
+    onboardingSkip: 'ਛੱਡੋ',
+    onboardingBack: 'ਪਿੱਛੇ',
+    onboardingNext: 'ਅੱਗੇ →',
+    onboardingDone: 'ਸਮਝ ਗਿਆ! ਸ਼ੁਰੂ ਕਰੀਏ',
+    onb1Badge: '1 / 3 • ਨੇੜਲੀ ਮਦਦ',
+    onb1Title: 'ਨੇੜਲੀ ਮਦਦ — ਭੋਜਨ, ਪਾਣੀ ਅਤੇ ਲੋੜਾਂ',
+    onb1Desc: '10 ਕਿਮੀ ਘੇਰੇ ਵਿੱਚ ਗੁਆਂਢੀਆਂ ਨਾਲ ਜੁੜੋ। ਜ਼ਰੂਰੀ ਲੋੜਾਂ ਨੂੰ ਜਲਦੀ ਮਦਦ ਮਿਲਣ ਲਈ ਪੋਸਟਾਂ 24 ਘੰਟਿਆਂ ਬਾਅਦ ਆਪਣੇ-ਆਪ ਸਮਾਪਤ ਹੋ ਜਾਂਦੀਆਂ ਹਨ।',
+    onb2Badge: '2 / 3 • ਭਾਈਚਾਰਕ ਸੂਝ',
+    onb2Title: 'ਸੁਝਾਅ, ਫੋਟੋਆਂ ਅਤੇ ਤਜਰਬਾ ਸਾਂਝਾ ਕਰੋ',
+    onb2Desc: 'ਆਪਣੇ ਗੁਆਂਢ ਦੇ ਲੋਕਾਂ ਨਾਲ ਬਾਗਬਾਨੀ ਦੇ ਵਿਹਾਰਕ ਵਿਚਾਰ, ਕੁਦਰਤ-ਪੱਖੀ ਆਦਤਾਂ ਅਤੇ ਹੁਨਰ ਸਾਂਝੇ ਕਰੋ।',
+    onb3Badge: '3 / 3 • ਅੰਦਰੂਨੀ ਸੰਤੁਲਨ',
+    onb3Title: 'ਆਪਣੇ 6 ਸਿਹਤ ਪੱਧਰ ਟਰੈਕ ਕਰੋ',
+    onb3Desc: 'ਸ਼ਾਂਤੀ, ਸ਼ੁੱਧਤਾ, ਸ਼ੁਕਰਗੁਜ਼ਾਰੀ, ਸੰਤੁਲਿਤ ਊਰਜਾ, ਦਿਆਲਤਾ ਅਤੇ ਸਰੀਰਕ ਗਤੀਵਿਧੀ ਉੱਤੇ ਰੋਜ਼ਾਨਾ ਧਿਆਨ ਦਿਓ।',
+    loginBrandTagline: 'ਨੇੜਲੀ ਭਾਈਚਾਰਕ ਮਦਦ ਅਤੇ ਸਮੁੱਚੀ ਤੰਦਰੁਸਤੀ',
+    chipLocalHelp: '10 ਕਿਮੀ ਨੇੜਲੀ ਮਦਦ',
+    chipCommunityTips: 'ਭਾਈਚਾਰਕ ਸੁਝਾਅ',
+    chipWellnessLevels: '6 ਸਿਹਤ ਪੱਧਰ',
+    signingInTitle: 'ਸੁਰੱਖਿਅਤ ਸਾਈਨ ਇਨ ਹੋ ਰਿਹਾ ਹੈ...',
+    signingInHint: 'ਤੁਹਾਡੇ Google ਖਾਤੇ ਦੀ ਪੁਸ਼ਟੀ ਅਤੇ ਗੁਆਂਢੀ ਘੇਰਾ ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ।',
+    signInFailedTitle: 'ਸਾਈਨ-ਇਨ ਪੂਰਾ ਨਹੀਂ ਹੋ ਸਕਿਆ',
+    signInRetryHint: 'ਕਿਰਪਾ ਕਰਕੇ Google ਨਾਲ ਦੁਬਾਰਾ ਸਾਈਨ ਇਨ ਕਰਨ ਦੀ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',
+    gsiLoadError: 'Google ਸਾਈਨ-ਇਨ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕਿਆ। ਨੈੱਟਵਰਕ ਜਾਂ Authorized JavaScript Origins ਜਾਂਚੋ।',
+    gsiRetryBtn: 'Google ਸਾਈਨ-ਇਨ ਦੁਬਾਰਾ ਚਲਾਓ',
+    quickTour: 'ਤੇਜ਼ ਝਲਕ',
+    loginPrivacyFooter: 'ਨਿੱਜੀ ਸੈਸ਼ਨ • ਅੰਦਾਜ਼ਨ 10 ਕਿਮੀ ਟਿਕਾਣਾ ਗੋਪਨੀਯਤਾ',
+    welcomeToast: 'ਸਹਵੈੱਲ ਵਿੱਚ ਜੀ ਆਇਆਂ ਨੂੰ! 🌱',
+    loggedOutToast: 'ਸਫਲਤਾਪੂਰਵਕ ਲੌਗ ਆਊਟ ਹੋ ਗਿਆ'
   }
 };
 
@@ -256,11 +355,40 @@ const WELLNESS_PILLARS = [
 /* =========================================================================
    2. APPLICATION STATE & API CLIENT
    ========================================================================= */
+const ONBOARDING_SEEN_KEY = 'sahwell_onboarding_seen';
+const THEME_PREF_KEY = 'sahwell_theme';
+const LANG_PREF_KEY = 'sahwell_language';
+
+function readStorage(key) {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(key, value) {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {}
+}
+
+function hasSeenOnboarding() {
+  return readStorage(ONBOARDING_SEEN_KEY) === '1';
+}
+
+function markOnboardingSeen() {
+  writeStorage(ONBOARDING_SEEN_KEY, '1');
+}
+
 const state = {
   screen: 'splash', // splash | onboarding | login | main
   onboardingStep: 0,
   isLoggedIn: false,
   isBooting: true,
+  isSigningIn: false,
+  loginError: '',
+  gsiLoadError: false,
   authConfig: { googleClientId: null, configured: false, loadError: null },
   theme: 'light',
   language: 'en',
@@ -442,6 +570,8 @@ function hydrateFromServer(payload) {
     const prefs = payload.user.preferences || {};
     state.theme = prefs.theme || 'light';
     state.language = prefs.language || 'en';
+    writeStorage(THEME_PREF_KEY, state.theme);
+    writeStorage(LANG_PREF_KEY, state.language);
     state.radiusKm = Number(prefs.radiusKm || 10);
     state.locationPrivacy = prefs.locationPrivacy !== undefined ? Boolean(prefs.locationPrivacy) : true;
     state.notificationsEnabled = prefs.notificationsEnabled !== undefined ? Boolean(prefs.notificationsEnabled) : true;
@@ -571,6 +701,7 @@ function applyTheme() {
 
 async function toggleTheme() {
   state.theme = state.theme === 'dark' ? 'light' : 'dark';
+  writeStorage(THEME_PREF_KEY, state.theme);
   applyTheme();
   render();
   if (state.isLoggedIn) await syncServerPreferences({ theme: state.theme });
@@ -858,7 +989,12 @@ function render() {
 function finishSplash() {
   clearTimeout(splashAutoTimer);
   if (state.isBooting) return;
-  state.screen = state.isLoggedIn ? 'main' : 'onboarding';
+  if (state.isLoggedIn) {
+    state.screen = 'main';
+  } else {
+    state.onboardingStep = 0;
+    state.screen = hasSeenOnboarding() ? 'login' : 'onboarding';
+  }
   render();
 }
 
@@ -869,79 +1005,127 @@ function renderSplash(root) {
       <h1 class="text-3xl font-extrabold tracking-tight mt-4 text-slate-900 dark:text-white">
         Sah<span class="text-emerald-600">well</span>
       </h1>
-      <p class="text-xs font-bold text-slate-500 dark:text-slate-400 mt-1.5">
-        Help Nearby • Grow Together • Live Well
+      <p class="text-xs font-bold text-slate-600 dark:text-slate-300 mt-1.5">
+        ${escapeHTML(t('splashTagline'))}
       </p>
-      <div class="mt-10 flex items-center gap-2 text-xs font-extrabold text-emerald-600">
+      <div class="mt-10 flex items-center gap-2 text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
         <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 pulse-ring"></span>
-        <span>${state.isBooting ? 'Connecting to Sahwell Server...' : 'Tap anywhere to continue'}</span>
+        <span>${escapeHTML(state.isBooting ? t('splashConnecting') : t('splashTapContinue'))}</span>
       </div>
     </div>
   `;
   clearTimeout(splashAutoTimer);
   if (!state.isBooting) {
+    const splashDelayMs = hasSeenOnboarding() ? 600 : 1400;
     splashAutoTimer = setTimeout(() => {
       if (state.screen === 'splash') finishSplash();
-    }, 1400);
+    }, splashDelayMs);
   }
+}
+
+function renderAuthTopBar(leftHtml = '') {
+  const langs = [
+    { code: 'en', label: 'EN' },
+    { code: 'hi', label: 'हिन्दी' },
+    { code: 'pa', label: 'ਪੰਜਾਬੀ' }
+  ];
+  const isDark = state.theme === 'dark';
+
+  return `
+    <header class="w-full max-w-xl mx-auto flex flex-wrap items-center justify-between gap-2 pb-2 shrink-0">
+      <div class="flex items-center min-w-0">${leftHtml}</div>
+      <div class="flex items-center gap-1.5 ml-auto">
+        <div class="inline-flex items-center p-0.5 rounded-full bg-white/90 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 shadow-xs" role="group" aria-label="${escapeHTML(t('language'))}">
+          ${langs
+            .map(
+              (l) => `
+            <button type="button" onclick="setAppLanguage('${l.code}')" class="px-2 py-1 rounded-full text-[11px] font-bold transition-colors ${
+              state.language === l.code
+                ? 'bg-emerald-600 text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+            }" aria-pressed="${state.language === l.code ? 'true' : 'false'}">
+              ${l.label}
+            </button>
+          `
+            )
+            .join('')}
+        </div>
+        <button type="button" onclick="toggleTheme()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/90 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:border-emerald-400 dark:hover:border-emerald-500 shadow-xs transition" aria-label="${escapeHTML(t('darkMode'))}" title="${escapeHTML(t('darkMode'))}">
+          <span>${isDark ? '☀️' : '🌙'}</span>
+          <span class="hidden sm:inline">${escapeHTML(isDark ? t('themeLight') : t('themeDark'))}</span>
+        </button>
+      </div>
+    </header>
+  `;
 }
 
 function renderOnboarding(root) {
   const slides = [
     {
-      badge: '1 / 3 • HYPER-LOCAL HELP',
+      badge: t('onb1Badge'),
       emoji: '🍲💧',
-      title: 'Help Nearby — Food, Water & Essentials',
-      desc: 'Connect with neighbors within a 10 km radius. Posts auto-expire after 24 hours so urgent needs get fast support.'
+      title: t('onb1Title'),
+      desc: t('onb1Desc')
     },
     {
-      badge: '2 / 3 • COMMUNITY WISDOM',
+      badge: t('onb2Badge'),
       emoji: '🌱🤝',
-      title: 'Share Tips, Photos & Experience',
-      desc: 'Exchange practical gardening ideas, eco habits, and helpful skills with people around your neighborhood.'
+      title: t('onb2Title'),
+      desc: t('onb2Desc')
     },
     {
-      badge: '3 / 3 • INNER BALANCE',
+      badge: t('onb3Badge'),
       emoji: '🧘📊',
-      title: 'Track Your 6 Wellness Levels',
-      desc: 'Reflect daily on Nothingness, Pureness, Gratitude, Balance Energy, Kindness, and Physical Activity.'
+      title: t('onb3Title'),
+      desc: t('onb3Desc')
     }
   ];
   const step = Math.min(2, Math.max(0, state.onboardingStep));
   const cur = slides[step];
   const isLast = step === 2;
 
+  const brandPill = `
+    <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/90 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700 shadow-xs">
+      ${getSahwellLogoSVG(20)}
+      <span class="text-xs font-extrabold tracking-tight text-slate-800 dark:text-slate-100">Sahwell</span>
+    </div>
+  `;
+
   root.innerHTML = `
-    <div class="flex-1 flex flex-col justify-between p-6 animate-fade-in">
-      <div class="flex items-center justify-between">
-        <span class="px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold tracking-wider">${cur.badge}</span>
-        <button onclick="skipOnboarding()" class="text-xs font-extrabold text-slate-400 hover:text-slate-600 px-2 py-1">Skip</button>
-      </div>
+    <div class="flex-1 flex flex-col p-4 sm:p-6 bg-gradient-to-b from-emerald-50/60 via-[#FAF9F6] to-[#FAF9F6] dark:from-emerald-950/20 dark:via-slate-900 dark:to-slate-900 animate-fade-in overflow-y-auto no-scrollbar">
+      ${renderAuthTopBar(brandPill)}
 
-      <div class="text-center space-y-4 my-auto px-2">
-        <div class="w-28 h-28 mx-auto rounded-3xl bg-emerald-50 dark:bg-slate-800 border border-emerald-100 dark:border-slate-700 flex items-center justify-center text-4xl shadow-sm">
-          ${cur.emoji}
-        </div>
-        <h2 class="text-2xl font-extrabold leading-snug text-slate-900 dark:text-white">${cur.title}</h2>
-        <p class="text-xs font-medium text-slate-500 dark:text-slate-400 leading-relaxed max-w-xs mx-auto">${cur.desc}</p>
-      </div>
-
-      <div class="space-y-4">
-        <div class="flex justify-center gap-2">
-          ${[0, 1, 2]
-            .map(
-              (i) => `
-            <div class="h-2 rounded-full transition-all duration-300 ${i === step ? 'w-6 bg-emerald-600' : 'w-2 bg-slate-300 dark:bg-slate-700'}"></div>
-          `
-            )
-            .join('')}
+      <div class="w-full max-w-md mx-auto flex-1 flex flex-col justify-between py-2">
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <span class="px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-200 text-[10px] font-extrabold tracking-wider">${escapeHTML(cur.badge)}</span>
+          <button type="button" onclick="skipOnboarding()" class="text-xs font-extrabold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white px-2.5 py-1 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition">${escapeHTML(t('onboardingSkip'))}</button>
         </div>
 
-        <div class="flex gap-2.5">
-          ${step > 0 ? `<button onclick="state.onboardingStep--; render();" class="flex-1 py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-extrabold">Back</button>` : ''}
-          <button onclick="${isLast ? 'skipOnboarding()' : 'state.onboardingStep++; render();'}" class="flex-[2] py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-lg">
-            ${isLast ? "Got it! Let's Start" : 'Next →'}
-          </button>
+        <div class="text-center space-y-4 my-auto px-2 py-6">
+          <div class="w-28 h-28 mx-auto rounded-3xl bg-white dark:bg-slate-800 border border-emerald-100 dark:border-slate-700 flex items-center justify-center text-4xl shadow-sm">
+            ${cur.emoji}
+          </div>
+          <h2 class="text-2xl font-extrabold leading-snug text-slate-900 dark:text-white">${escapeHTML(cur.title)}</h2>
+          <p class="text-xs sm:text-[13px] font-medium text-slate-600 dark:text-slate-300 leading-relaxed max-w-xs mx-auto">${escapeHTML(cur.desc)}</p>
+        </div>
+
+        <div class="space-y-4 pb-1">
+          <div class="flex justify-center gap-2">
+            ${[0, 1, 2]
+              .map(
+                (i) => `
+              <button type="button" onclick="state.onboardingStep=${i}; render();" aria-label="Slide ${i + 1}" class="h-2 rounded-full transition-all duration-300 ${i === step ? 'w-6 bg-emerald-600' : 'w-2 bg-slate-300 dark:bg-slate-700 hover:bg-slate-400'}"></button>
+            `
+              )
+              .join('')}
+          </div>
+
+          <div class="flex gap-2.5">
+            ${step > 0 ? `<button type="button" onclick="state.onboardingStep--; render();" class="flex-1 py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-extrabold transition">${escapeHTML(t('onboardingBack'))}</button>` : ''}
+            <button type="button" onclick="${isLast ? 'skipOnboarding()' : 'state.onboardingStep++; render();'}" class="flex-[2] py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-lg shadow-emerald-600/20 transition">
+              ${escapeHTML(isLast ? t('onboardingDone') : t('onboardingNext'))}
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -949,80 +1133,237 @@ function renderOnboarding(root) {
 }
 
 function skipOnboarding() {
+  markOnboardingSeen();
+  state.onboardingStep = 0;
+  state.loginError = '';
   state.screen = state.isLoggedIn ? 'main' : 'login';
+  render();
+}
+
+function openOnboardingTour() {
+  state.onboardingStep = 0;
+  state.loginError = '';
+  state.screen = 'onboarding';
   render();
 }
 
 function renderLogin(root) {
   const hasRealGoogle = Boolean(state.authConfig && state.authConfig.googleClientId);
+  const tourBtn = `
+    <button type="button" onclick="openOnboardingTour()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/90 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:border-emerald-400 dark:hover:border-emerald-500 shadow-xs transition">
+      <span>✨</span>
+      <span>${escapeHTML(t('quickTour'))}</span>
+    </button>
+  `;
+
   root.innerHTML = `
-    <div class="flex-1 flex flex-col justify-between p-6 bg-gradient-to-b from-emerald-50/60 via-[#FAF9F6] to-[#FAF9F6] dark:from-emerald-950/20 dark:via-slate-900 dark:to-slate-900 animate-fade-in overflow-y-auto no-scrollbar">
-      <div class="text-center mt-6">
-        <div class="flex justify-center">${getSahwellLogoSVG(90)}</div>
-        <h1 class="text-2xl font-extrabold tracking-wide mt-3 text-slate-900 dark:text-white">SAHWELL</h1>
-        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-1">Hyper-local community help & holistic wellness</p>
-      </div>
+    <div class="flex-1 flex flex-col p-4 sm:p-6 bg-gradient-to-b from-emerald-50/75 via-[#FAF9F6] to-[#FAF9F6] dark:from-emerald-950/30 dark:via-slate-900 dark:to-slate-900 animate-fade-in overflow-y-auto no-scrollbar">
+      ${renderAuthTopBar(tourBtn)}
 
-      <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 shadow-md border border-slate-100 dark:border-slate-700 text-center space-y-4 my-4">
-        <span class="inline-block px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold tracking-wider">
-          ${t('googleSignIn')}
-        </span>
-        <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">${t('loginWelcome')}</h2>
-        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-          ${t('loginDesc')}
-        </p>
+      <div class="w-full max-w-md mx-auto flex-1 flex flex-col justify-between py-2">
+        <div class="text-center mt-2 sm:mt-4">
+          <div class="inline-flex items-center justify-center w-24 h-24 rounded-3xl bg-white/95 dark:bg-slate-800/90 border border-emerald-100 dark:border-emerald-900/50 shadow-sm">
+            ${getSahwellLogoSVG(74)}
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight mt-3 text-slate-900 dark:text-white">SAHWELL</h1>
+          <p class="text-xs sm:text-[13px] font-semibold text-slate-600 dark:text-slate-300 mt-1">${escapeHTML(t('loginBrandTagline'))}</p>
 
-        ${
-          hasRealGoogle
-            ? `<div id="gsiButtonContainer" class="flex justify-center py-2"></div>`
-            : state.authConfig && state.authConfig.loadError
+          <div class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 mt-3.5">
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/95 dark:bg-slate-800/90 border border-slate-200/90 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 shadow-xs">
+              <span>📍</span><span>${escapeHTML(t('chipLocalHelp'))}</span>
+            </span>
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/95 dark:bg-slate-800/90 border border-slate-200/90 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 shadow-xs">
+              <span>🌱</span><span>${escapeHTML(t('chipCommunityTips'))}</span>
+            </span>
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/95 dark:bg-slate-800/90 border border-slate-200/90 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 shadow-xs">
+              <span>🧘</span><span>${escapeHTML(t('chipWellnessLevels'))}</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-800/95 rounded-3xl p-5 sm:p-6 shadow-lg shadow-emerald-950/5 dark:shadow-black/30 border border-slate-200/80 dark:border-slate-700 text-center space-y-4 my-4">
+          <span class="inline-block px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-200 text-[10px] font-extrabold tracking-wider">
+            ${escapeHTML(t('googleSignIn'))}
+          </span>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">${escapeHTML(t('loginWelcome'))}</h2>
+          <p class="text-xs sm:text-[13px] font-medium text-slate-600 dark:text-slate-300 leading-relaxed">
+            ${escapeHTML(t('loginDesc'))}
+          </p>
+
+          ${
+            state.isSigningIn
               ? `
-          <div class="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 space-y-2 text-center">
-            <div class="text-xl">⚠️</div>
-            <p class="text-xs font-extrabold text-rose-800 dark:text-rose-200">${t('authServerUnavailableTitle')}</p>
-            <p class="text-[11px] font-medium text-rose-700 dark:text-rose-300 leading-relaxed">${t('authServerUnavailableHint')}</p>
-            <p class="text-[10px] font-semibold text-rose-500 dark:text-rose-400">${escapeHTML(state.authConfig.loadError)}</p>
-            <button onclick="retryAuthConfigLoad()" class="mt-1 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">
-              ${t('retryConnection')}
-            </button>
-          </div>
-        `
-              : `
-          <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-700 space-y-1.5 text-center">
-            <div class="text-xl">🔐</div>
-            <p class="text-xs font-extrabold text-slate-800 dark:text-slate-100">${t('googleNotConfiguredTitle')}</p>
-            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-relaxed">${t('googleNotConfiguredHint')}</p>
-          </div>
-        `
-        }
-      </div>
+            <div class="py-4 px-4 rounded-2xl bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 flex flex-col items-center gap-2.5 animate-fade-in" role="status" aria-live="polite">
+              <div class="w-8 h-8 rounded-full border-[3px] border-emerald-200 dark:border-emerald-800 border-t-emerald-600 dark:border-t-emerald-400 animate-spin"></div>
+              <p class="text-xs font-extrabold text-emerald-900 dark:text-emerald-200">${escapeHTML(t('signingInTitle'))}</p>
+              <p class="text-[11px] font-medium text-slate-600 dark:text-slate-300">${escapeHTML(t('signingInHint'))}</p>
+            </div>
+          `
+              : hasRealGoogle
+                ? `
+            ${
+              state.loginError
+                ? `
+              <div class="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/35 border border-rose-200 dark:border-rose-800 text-left space-y-1 animate-fade-in" role="alert">
+                <div class="flex items-start justify-between gap-2">
+                  <p class="text-xs font-extrabold text-rose-800 dark:text-rose-200">⚠️ ${escapeHTML(t('signInFailedTitle'))}</p>
+                  <button type="button" onclick="state.loginError=''; render();" class="text-[11px] font-bold text-rose-700 dark:text-rose-300 hover:underline shrink-0" aria-label="Dismiss">✕</button>
+                </div>
+                <p class="text-[11px] font-medium text-rose-700 dark:text-rose-300 leading-snug">${escapeHTML(state.loginError)}</p>
+                <p class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">${escapeHTML(t('signInRetryHint'))}</p>
+              </div>
+            `
+                : ''
+            }
+            <div id="gsiButtonContainer" class="flex justify-center items-center min-h-[52px] py-1">
+              <div class="h-[44px] w-[280px] rounded-full animate-pulse gsi-shimmer-sheen bg-slate-200 dark:bg-slate-700 border border-slate-300/70 dark:border-slate-600 flex items-center justify-center gap-2.5 px-4" aria-hidden="true">
+                <span class="w-4 h-4 rounded-full bg-slate-300 dark:bg-slate-600"></span>
+                <span class="h-3 w-36 rounded-full bg-slate-300 dark:bg-slate-600"></span>
+              </div>
+            </div>
+          `
+                : state.authConfig && state.authConfig.loadError
+                  ? `
+            <div class="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 space-y-2 text-center">
+              <div class="text-xl">⚠️</div>
+              <p class="text-xs font-extrabold text-rose-800 dark:text-rose-200">${escapeHTML(t('authServerUnavailableTitle'))}</p>
+              <p class="text-[11px] font-medium text-rose-700 dark:text-rose-300 leading-relaxed">${escapeHTML(t('authServerUnavailableHint'))}</p>
+              <p class="text-[10px] font-semibold text-rose-600 dark:text-rose-400">${escapeHTML(state.authConfig.loadError)}</p>
+              <button type="button" onclick="retryAuthConfigLoad()" class="mt-1 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition">
+                ${escapeHTML(t('retryConnection'))}
+              </button>
+            </div>
+          `
+                  : `
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-700 space-y-1.5 text-center">
+              <div class="text-xl">🔐</div>
+              <p class="text-xs font-extrabold text-slate-800 dark:text-slate-100">${escapeHTML(t('googleNotConfiguredTitle'))}</p>
+              <p class="text-[11px] font-medium text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHTML(t('googleNotConfiguredHint'))}</p>
+            </div>
+          `
+          }
+        </div>
 
-      <p class="text-center text-[11px] font-semibold text-slate-400">
-        SQLite-backed sessions • Approximate 10 km location privacy
-      </p>
+        <p class="text-center text-[11px] font-semibold text-slate-600 dark:text-slate-300 pb-1">
+          ${escapeHTML(t('loginPrivacyFooter'))}
+        </p>
+      </div>
     </div>
   `;
 
-  if (hasRealGoogle) {
+  if (hasRealGoogle && !state.isSigningIn) {
     initGoogleIdentityButton();
   }
 }
 
+let gsiScriptPromise = null;
+
+function preloadGoogleIdentityScript() {
+  const clientId = state.authConfig && state.authConfig.googleClientId;
+  if (!clientId) return Promise.resolve(false);
+  if (window.google && window.google.accounts && window.google.accounts.id) {
+    state.gsiLoadError = false;
+    return Promise.resolve(true);
+  }
+  if (gsiScriptPromise && !state.gsiLoadError) {
+    return gsiScriptPromise;
+  }
+
+  state.gsiLoadError = false;
+  const existing = document.getElementById('gsiClientScript');
+  if (existing && existing.dataset.failed === 'true') {
+    existing.remove();
+  }
+
+  gsiScriptPromise = new Promise((resolve) => {
+    const current = document.getElementById('gsiClientScript');
+    if (current) {
+      if (window.google && window.google.accounts && window.google.accounts.id) {
+        state.gsiLoadError = false;
+        resolve(true);
+        return;
+      }
+      current.addEventListener(
+        'load',
+        () => {
+          state.gsiLoadError = false;
+          resolve(true);
+        },
+        { once: true }
+      );
+      current.addEventListener(
+        'error',
+        () => {
+          current.dataset.failed = 'true';
+          state.gsiLoadError = true;
+          gsiScriptPromise = null;
+          resolve(false);
+        },
+        { once: true }
+      );
+      return;
+    }
+
+    const s = document.createElement('script');
+    s.id = 'gsiClientScript';
+    s.src = 'https://accounts.google.com/gsi/client';
+    s.async = true;
+    s.defer = true;
+    s.onload = () => {
+      state.gsiLoadError = false;
+      resolve(true);
+    };
+    s.onerror = () => {
+      s.dataset.failed = 'true';
+      state.gsiLoadError = true;
+      gsiScriptPromise = null;
+      resolve(false);
+    };
+    document.head.appendChild(s);
+  });
+
+  return gsiScriptPromise;
+}
+
+function retryGoogleScriptLoad() {
+  state.gsiLoadError = false;
+  gsiScriptPromise = null;
+  const existing = document.getElementById('gsiClientScript');
+  if (existing) existing.remove();
+  render();
+}
+
 function initGoogleIdentityButton() {
-  const clientId = state.authConfig.googleClientId;
-  if (!clientId) return;
+  const clientId = state.authConfig && state.authConfig.googleClientId;
+  if (!clientId || state.isSigningIn) return;
+
   const renderBtn = () => {
+    if (state.screen !== 'login' || state.isSigningIn) return;
     const target = document.getElementById('gsiButtonContainer');
-    if (!target || !window.google || !window.google.accounts) return;
+    if (!target || !window.google || !window.google.accounts || !window.google.accounts.id) return;
+
+    target.innerHTML = '';
     window.google.accounts.id.initialize({
       client_id: clientId,
       ux_mode: 'popup',
       callback: async (response) => {
+        if (!response || !response.credential) {
+          state.isSigningIn = false;
+          state.loginError = t('signInRetryHint');
+          render();
+          showToast(state.loginError, 'error');
+          return;
+        }
+        state.isSigningIn = true;
+        state.loginError = '';
+        render();
         try {
           const payload = await apiRequest('/api/auth/google', {
             method: 'POST',
             body: { idToken: response.credential }
           });
+          state.isSigningIn = false;
+          state.loginError = '';
           state.isLoggedIn = true;
           state.screen = 'main';
           state.activeTab = 'home';
@@ -1034,9 +1375,12 @@ function initGoogleIdentityButton() {
             requestBrowserLocation(syncResolvedCoords);
           }
           render();
-          showToast('Welcome to Sahwell! 🌱');
+          showToast(t('welcomeToast'));
         } catch (err) {
-          showToast(err.message, 'error');
+          state.isSigningIn = false;
+          state.loginError = (err && err.message) || t('signInRetryHint');
+          render();
+          showToast(state.loginError, 'error');
         }
       }
     });
@@ -1048,28 +1392,28 @@ function initGoogleIdentityButton() {
     });
   };
 
-  if (window.google && window.google.accounts) {
+  if (window.google && window.google.accounts && window.google.accounts.id) {
     renderBtn();
     return;
   }
-  const existing = document.getElementById('gsiClientScript');
-  if (existing) {
-    existing.addEventListener('load', renderBtn, { once: true });
-    return;
-  }
-  const s = document.createElement('script');
-  s.id = 'gsiClientScript';
-  s.src = 'https://accounts.google.com/gsi/client';
-  s.async = true;
-  s.defer = true;
-  s.onload = renderBtn;
-  s.onerror = () => {
-    const target = document.getElementById('gsiButtonContainer');
-    if (target) {
-      target.innerHTML = `<p class="text-xs font-semibold text-rose-600">Unable to load Google Sign-In. Check network or Authorized JavaScript Origins.</p>`;
+
+  preloadGoogleIdentityScript().then((loaded) => {
+    if (loaded) {
+      renderBtn();
+    } else {
+      const target = document.getElementById('gsiButtonContainer');
+      if (target && state.screen === 'login' && !state.isSigningIn) {
+        target.innerHTML = `
+          <div class="w-full max-w-[300px] p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 space-y-2 text-center">
+            <p class="text-xs font-semibold text-rose-700 dark:text-rose-300">${escapeHTML(t('gsiLoadError'))}</p>
+            <button type="button" onclick="retryGoogleScriptLoad()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition">
+              ${escapeHTML(t('gsiRetryBtn'))}
+            </button>
+          </div>
+        `;
+      }
     }
-  };
-  document.head.appendChild(s);
+  });
 }
 
 /* =========================================================================
@@ -2500,11 +2844,17 @@ function openDrawer() {
 }
 
 async function setAppLanguage(code) {
+  if (!['en', 'hi', 'pa'].includes(code)) return;
   state.language = code;
-  closeDrawer();
+  writeStorage(LANG_PREF_KEY, code);
+  if (state.isLoggedIn) {
+    closeDrawer();
+  }
   render();
-  await syncServerPreferences({ language: code });
-  showToast('Language updated');
+  if (state.isLoggedIn) {
+    await syncServerPreferences({ language: code });
+  }
+  showToast(t('languageUpdated'));
 }
 
 async function updateRadiusKm(val) {
@@ -2634,11 +2984,17 @@ async function logoutUser() {
   try {
     await apiRequest('/api/auth/logout', { method: 'POST' });
   } catch {}
+  try {
+    window.google?.accounts?.id?.disableAutoSelect?.();
+  } catch {}
   clearInterval(liveSyncTimer);
   liveSyncTimer = null;
   closeDrawer();
   closeModal();
   state.isLoggedIn = false;
+  state.isSigningIn = false;
+  state.loginError = '';
+  state.onboardingStep = 0;
   state.screen = 'login';
   state.profile = { id: '', name: '', email: '', location: '', bio: '' };
   state.feedPosts = [];
@@ -2658,7 +3014,7 @@ async function logoutUser() {
   state.activityLog = [];
   state.blockedUsers = [];
   render();
-  showToast('Logged out successfully', 'info');
+  showToast(t('loggedOutToast'), 'info');
 }
 
 /* =========================================================================
@@ -2747,6 +3103,9 @@ async function loadAuthConfig() {
 
 async function retryAuthConfigLoad() {
   const ok = await loadAuthConfig();
+  if (ok && state.authConfig.googleClientId) {
+    preloadGoogleIdentityScript();
+  }
   render();
   if (!ok && state.authConfig.loadError) {
     showToast(state.authConfig.loadError, 'error');
@@ -2754,12 +3113,24 @@ async function retryAuthConfigLoad() {
 }
 
 async function bootSahwellApp() {
+  const savedTheme = readStorage(THEME_PREF_KEY);
+  if (savedTheme === 'light' || savedTheme === 'dark') {
+    state.theme = savedTheme;
+  }
+  const savedLang = readStorage(LANG_PREF_KEY);
+  if (savedLang === 'en' || savedLang === 'hi' || savedLang === 'pa') {
+    state.language = savedLang;
+  }
+
   registerServiceWorker();
   applyTheme();
   render();
   requestBrowserLocation(syncResolvedCoords);
 
   await loadAuthConfig();
+  if (state.authConfig.googleClientId) {
+    preloadGoogleIdentityScript();
+  }
 
   try {
     const payload = await apiRequest(appendCoordsQuery('/api/auth/session'));

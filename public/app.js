@@ -113,7 +113,9 @@ const I18N = {
     quickTour: 'Quick Tour',
     loginPrivacyFooter: 'Private sessions • Approximate 10 km location privacy',
     welcomeToast: 'Welcome to Sahwell! 🌱',
-    loggedOutToast: 'Logged out successfully'
+    loggedOutToast: 'Logged out successfully',
+    syncTooltip: 'Refresh nearby updates',
+    syncedToast: 'Feed & community up to date'
   },
   hi: {
     appName: 'सहवेल (Sahwell)',
@@ -226,7 +228,9 @@ const I18N = {
     quickTour: 'त्वरित परिचय',
     loginPrivacyFooter: 'निजी सत्र • लगभग 10 किमी स्थान गोपनीयता',
     welcomeToast: 'सहवेल में स्वागत है! 🌱',
-    loggedOutToast: 'सफलतापूर्वक लॉग आउट हो गया'
+    loggedOutToast: 'सफलतापूर्वक लॉग आउट हो गया',
+    syncTooltip: 'ताज़ा अपडेट सिंक करें',
+    syncedToast: 'फ़ीड और समुदाय अपडेट हो गए'
   },
   pa: {
     appName: 'ਸਹਵੈੱਲ (Sahwell)',
@@ -339,7 +343,9 @@ const I18N = {
     quickTour: 'ਤੇਜ਼ ਝਲਕ',
     loginPrivacyFooter: 'ਨਿੱਜੀ ਸੈਸ਼ਨ • ਅੰਦਾਜ਼ਨ 10 ਕਿਮੀ ਟਿਕਾਣਾ ਗੋਪਨੀਯਤਾ',
     welcomeToast: 'ਸਹਵੈੱਲ ਵਿੱਚ ਜੀ ਆਇਆਂ ਨੂੰ! 🌱',
-    loggedOutToast: 'ਸਫਲਤਾਪੂਰਵਕ ਲੌਗ ਆਊਟ ਹੋ ਗਿਆ'
+    loggedOutToast: 'ਸਫਲਤਾਪੂਰਵਕ ਲੌਗ ਆਊਟ ਹੋ ਗਿਆ',
+    syncTooltip: 'ਨਵੇਂ ਅੱਪਡੇਟ ਸਿੰਕ ਕਰੋ',
+    syncedToast: 'ਫ਼ੀਡ ਅਤੇ ਭਾਈਚਾਰਾ ਅੱਪਡੇਟ ਹੋ ਗਏ'
   }
 };
 
@@ -387,6 +393,7 @@ const state = {
   isLoggedIn: false,
   isBooting: true,
   isSigningIn: false,
+  isSyncing: false,
   loginError: '',
   gsiLoadError: false,
   authConfig: { googleClientId: null, configured: false, loadError: null },
@@ -602,20 +609,35 @@ async function syncServerPreferences(patch) {
 }
 
 async function refreshDataFromServer(silent = false) {
-  if (!state.isLoggedIn) return;
+  if (!state.isLoggedIn || state.isSyncing) return;
   if (silent) {
     const activeEl = document.activeElement;
     const isTyping = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT');
     const modalOpen = !document.getElementById('modalOverlay')?.classList.contains('hidden');
     if (isTyping || modalOpen) return;
   }
+
+  state.isSyncing = true;
+  const syncBtn = document.getElementById('headerSyncBtn');
+  const syncIcon = document.getElementById('headerSyncIcon');
+  if (!silent && syncBtn) syncBtn.disabled = true;
+  if (!silent && syncIcon) syncIcon.classList.add('animate-spin', 'text-emerald-600', 'dark:text-emerald-400');
+
   try {
     const payload = await apiRequest(appendCoordsQuery('/api/bootstrap'));
     hydrateFromServer(payload);
+    state.isSyncing = false;
     render();
-    if (!silent) showToast('Synced with server 🔄', 'info');
+    if (!silent) showToast(t('syncedToast'), 'info');
   } catch (err) {
+    state.isSyncing = false;
     if (!silent) showToast(err.message, 'error');
+  } finally {
+    state.isSyncing = false;
+    const btnAfter = document.getElementById('headerSyncBtn');
+    const iconAfter = document.getElementById('headerSyncIcon');
+    if (btnAfter) btnAfter.disabled = false;
+    if (iconAfter) iconAfter.classList.remove('animate-spin', 'text-emerald-600', 'dark:text-emerald-400');
   }
 }
 
@@ -1431,12 +1453,21 @@ function renderMainApp(root) {
         <span class="font-extrabold text-lg tracking-tight text-slate-900 dark:text-white">${t('appName')}</span>
       </button>
 
-      <div class="flex items-center gap-1.5">
-        <button onclick="refreshDataFromServer(false)" class="p-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-xs font-extrabold" title="Sync with server">
-          🔄
+      <div class="flex items-center gap-2">
+        <button id="headerSyncBtn" type="button" onclick="refreshDataFromServer(false)" ${state.isSyncing ? 'disabled' : ''} class="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-300 hover:border-emerald-300 dark:hover:border-emerald-700 shadow-xs active:scale-95 transition flex items-center justify-center disabled:opacity-70" title="${escapeHTML(t('syncTooltip'))}" aria-label="${escapeHTML(t('syncTooltip'))}">
+          <svg id="headerSyncIcon" class="w-4 h-4 ${state.isSyncing ? 'animate-spin text-emerald-600 dark:text-emerald-400' : ''}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+            <path d="M16 16h5v5" />
+          </svg>
         </button>
-        <button onclick="state.activeTab='home'; state.homeSubTab='map'; render();" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold">
-          📍 ${state.radiusKm} ${t('km')}
+        <button type="button" onclick="state.activeTab='home'; state.homeSubTab='map'; render();" class="inline-flex items-center gap-1 h-9 px-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100/70 dark:hover:bg-emerald-900/50 text-xs font-extrabold active:scale-95 transition">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+            <circle cx="12" cy="10" r="3" />
+          </svg>
+          <span>${state.radiusKm} ${t('km')}</span>
         </button>
       </div>
     </header>

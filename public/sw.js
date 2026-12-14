@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sahwell-pwa-v3';
+const CACHE_NAME = 'sahwell-pwa-v4';
 const APP_SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -54,11 +54,33 @@ self.addEventListener('fetch', (event) => {
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+            caches
+              .open(CACHE_NAME)
+              .then((cache) => cache.put(req, copy))
+              .catch(() => {});
           }
           return res;
         })
         .catch(async () => (await caches.match('/offline.html')) || (await caches.match('/')) || Response.error())
+    );
+    return;
+  }
+
+  // App shell JS/HTML: network-first falling back to cache offline
+  if (url.pathname === '/app.js' || url.pathname === '/index.html') {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches
+              .open(CACHE_NAME)
+              .then((cache) => cache.put(req, copy))
+              .catch(() => {});
+          }
+          return res;
+        })
+        .catch(async () => (await caches.match(req)) || Response.error())
     );
     return;
   }
@@ -70,7 +92,10 @@ self.addEventListener('fetch', (event) => {
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+            caches
+              .open(CACHE_NAME)
+              .then((cache) => cache.put(req, copy))
+              .catch(() => {});
           }
           return res;
         })

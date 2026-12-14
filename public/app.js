@@ -14,7 +14,6 @@ const I18N = {
     newPost: 'NEW POST',
     sharePost: 'Share',
     healthLevels: 'HEALTH LEVELS',
-    menu: 'MENU',
     shareTipHeading: 'Share Knowledge or Plant Tip',
     shareTipTitlePh: 'Title (e.g., Balcony composting in a clay pot)',
     shareTipTextPh: 'Share your practical experience...',
@@ -29,6 +28,14 @@ const I18N = {
     logOut: 'Log Out',
     saveProfile: 'Save Profile',
     logOutProfile: 'Log Out of Profile',
+    signOutAllDevices: 'Sign out all devices',
+    deleteAccount: 'Delete Account',
+    deleteAccountConfirmTitle: 'Delete Account Permanently?',
+    deleteAccountConfirmDesc:
+      'This will permanently delete your profile, active sessions, Nearby Feed posts, replies, Community posts, comments, wellness history, and uploaded media. This cannot be undone.',
+    deleteAccountConfirmBtn: 'Yes, Delete My Account',
+    accountDeletedToast: 'Your account and data have been permanently deleted.',
+    loggedOutAllToast: 'Signed out from all devices',
     km: 'km',
     all: 'All',
     valid24h: '24h Valid',
@@ -50,7 +57,8 @@ const I18N = {
     catOthers: 'Others',
     googleSignIn: 'GOOGLE SIGN-IN',
     loginWelcome: 'Welcome to your 10 km circle',
-    loginDesc: 'Sign in securely with your Google account to connect with nearby neighbors and persist your daily wellness levels on the server.',
+    loginDesc:
+      'Sign in securely with your Google account to connect with nearby neighbors and persist your daily wellness levels on the server.',
     googleNotConfiguredTitle: 'Google Sign-In Not Configured',
     googleNotConfiguredHint: 'Set GOOGLE_CLIENT_ID on the server to enable Google OAuth sign-in.',
     authServerUnavailableTitle: 'Server Temporarily Unavailable',
@@ -62,6 +70,9 @@ const I18N = {
     locationNotShared: 'Location not shared',
     activePins: 'Active Pins',
     ghostMode: 'Ghost Mode',
+    ghostModeDesc: 'Hide approximate coordinates from profile & new posts',
+    notifications: 'Notifications',
+    privacyPolicy: 'Privacy Policy',
     replySingular: 'reply',
     replyPlural: 'replies',
     emptyFeedTitle: 'Your neighborhood circle is quiet right now',
@@ -93,7 +104,8 @@ const I18N = {
     onboardingDone: "Got it! Let's Start",
     onb1Badge: '1 / 3 • HYPER-LOCAL HELP',
     onb1Title: 'Help Nearby — Food, Water & Essentials',
-    onb1Desc: 'Connect with neighbors within a 10 km radius. Posts auto-expire after 24 hours so urgent needs get fast support.',
+    onb1Desc:
+      'Connect with neighbors within a 10 km radius. Posts auto-expire after 24 hours so urgent needs get fast support.',
     onb2Badge: '2 / 3 • COMMUNITY WISDOM',
     onb2Title: 'Share Tips, Photos & Experience',
     onb2Desc: 'Exchange practical gardening ideas, eco habits, and helpful skills with people around your neighborhood.',
@@ -115,7 +127,69 @@ const I18N = {
     welcomeToast: 'Welcome to Sahwell! 🌱',
     loggedOutToast: 'Logged out successfully',
     syncTooltip: 'Refresh nearby updates',
-    syncedToast: 'Feed & community up to date'
+    syncedToast: 'Feed & community up to date',
+    frameFullWidth: 'Full Width',
+    frameMobile: 'Mobile Frame',
+    fullNamePh: 'Full Name',
+    cityLocationPh: 'City / Location',
+    bioLabel: 'Bio',
+    bioPlaceholder: 'Short bio (how you like to help neighbors, up to 200 chars)',
+    cancel: 'Cancel',
+    reportBtn: 'Report',
+    deleteBtn: 'Delete',
+    resolveBtn: 'Resolve ✓',
+    reportBlockTitle: 'Report & Block User?',
+    reportFeedConfirmDesc:
+      'Reporting this post will block {author} and hide their posts from your Nearby Feed and Community. You can unblock them anytime from the Menu.',
+    reportCommConfirmDesc:
+      'Reporting this post will block {author} and hide their posts from your Nearby Feed and Community. You can unblock them anytime from the Menu.',
+    reportBlockBtn: 'Report & Block',
+    reportBlockedToast: 'User reported and blocked',
+    replyDeletedToast: 'Reply deleted',
+    commentDeletedToast: 'Comment deleted',
+    unblockBtn: 'Unblock',
+    postBtn: 'Post',
+    addCommentPh: 'Add a comment...',
+    writeHelpPh: 'Write how you can help...',
+    quickVoiceNote: 'Quick Voice Note',
+    micBtn: 'Mic',
+    stopSendBtn: 'Stop & Send',
+    recordingLabel: 'Recording...',
+    valid24hThread: '24H VALID THREAD',
+    needBadge: 'NEED',
+    giveHelpBadge: 'GIVE HELP',
+    nearbyRadar: 'Nearby Radar',
+    youLabel: 'You',
+    byAuthor: 'By',
+    categoryLabel: 'Category',
+    needHelpBtn: 'Need Help',
+    giveHelpBtn: 'Give Help',
+    postTitlePh: 'Short title (e.g., Need 2 water cans)',
+    postReasonLabel: 'Reason',
+    wordsMaxSuffix: '30 words max',
+    postReasonPh: 'Explain clearly in 30 words or less...',
+    addPhotoBtn: '+ Add Photo',
+    postToFeedBtn: 'POST TO NEARBY FEED',
+    catTipPlants: 'Tips & Tricks (Grow Plants)',
+    catKnowledgeExp: 'Knowledge & Experience',
+    thanksBtn: 'Thanks',
+    commentBtn: 'Comment',
+    repostBtn: 'Repost',
+    dailyCheckInTitle: 'Daily Wellness Check-in',
+    dailyCheckInSub: 'Adjust sliders to sync your Data Metrics',
+    saveSyncMetrics: 'SAVE & SYNC DATA METRICS',
+    syncedViaCheckin: 'Synced via Check-in ✎',
+    installAppBtn: 'Install Sahwell App',
+    installMobileBtn: 'Install as Mobile App',
+    onLabel: 'ON',
+    offLabel: 'OFF',
+    gotIt: 'Got it',
+    pillarNothingness: 'Nothingness',
+    pillarPureness: 'Pureness',
+    pillarGratitude: 'Gratitude',
+    pillarBalanceEnergy: 'Balance Energy',
+    pillarKindness: 'Kindness',
+    pillarPhysicalActivity: 'Physical Activity'
   },
   hi: {
     appName: 'सहवेल (Sahwell)',
@@ -129,7 +203,6 @@ const I18N = {
     newPost: 'नई पोस्ट',
     sharePost: 'साझा करें',
     healthLevels: 'स्वास्थ्य स्तर',
-    menu: 'मेनू',
     shareTipHeading: 'ज्ञान या पौधों की टिप साझा करें',
     shareTipTitlePh: 'शीर्षक (जैसे, बालकनी में कम्पोस्टिंग)',
     shareTipTextPh: 'अपना व्यावहारिक अनुभव लिखें...',
@@ -144,6 +217,14 @@ const I18N = {
     logOut: 'लॉग आउट',
     saveProfile: 'प्रोफ़ाइल सहेजें',
     logOutProfile: 'प्रोफ़ाइल से लॉग आउट करें',
+    signOutAllDevices: 'सभी डिवाइस से लॉग आउट करें',
+    deleteAccount: 'खाता हटाएं',
+    deleteAccountConfirmTitle: 'खाता स्थायी रूप से हटाएं?',
+    deleteAccountConfirmDesc:
+      'इससे आपकी प्रोफ़ाइल, सक्रिय सत्र, पास की मदद पोस्ट, जवाब, समुदाय पोस्ट, टिप्पणियाँ, स्वास्थ्य इतिहास और अपलोड की गई मीडिया स्थायी रूप से हट जाएगी। इसे वापस नहीं किया जा सकता।',
+    deleteAccountConfirmBtn: 'हाँ, मेरा खाता हटाएं',
+    accountDeletedToast: 'आपका खाता और डेटा स्थायी रूप से हटा दिया गया है।',
+    loggedOutAllToast: 'सभी डिवाइस से लॉग आउट हो गया',
     km: 'किमी',
     all: 'सभी',
     valid24h: '24 घंटे मान्य',
@@ -165,7 +246,8 @@ const I18N = {
     catOthers: 'अन्य',
     googleSignIn: 'गूगल साइन-इन',
     loginWelcome: 'अपने 10 किमी दायरे में आपका स्वागत है',
-    loginDesc: 'पास के पड़ोसियों से जुड़ने और अपने दैनिक स्वास्थ्य स्तर सहेजने के लिए अपने Google खाते से सुरक्षित रूप से साइन इन करें।',
+    loginDesc:
+      'पास के पड़ोसियों से जुड़ने और अपने दैनिक स्वास्थ्य स्तर सहेजने के लिए अपने Google खाते से सुरक्षित रूप से साइन इन करें।',
     googleNotConfiguredTitle: 'Google साइन-इन कॉन्फ़िगर नहीं है',
     googleNotConfiguredHint: 'Google OAuth साइन-इन चालू करने के लिए सर्वर पर GOOGLE_CLIENT_ID सेट करें।',
     authServerUnavailableTitle: 'सर्वर अस्थायी रूप से अनुपलब्ध है',
@@ -177,6 +259,9 @@ const I18N = {
     locationNotShared: 'स्थान साझा नहीं किया गया',
     activePins: 'सक्रिय पिन',
     ghostMode: 'घोस्ट मोड',
+    ghostModeDesc: 'प्रोफ़ाइल और नई पोस्ट से अनुमानित स्थान छिपाएं',
+    notifications: 'सूचनाएं',
+    privacyPolicy: 'गोपनीयता नीति',
     replySingular: 'जवाब',
     replyPlural: 'जवाब',
     emptyFeedTitle: 'आपका पड़ोस दायरा अभी शांत है',
@@ -230,7 +315,69 @@ const I18N = {
     welcomeToast: 'सहवेल में स्वागत है! 🌱',
     loggedOutToast: 'सफलतापूर्वक लॉग आउट हो गया',
     syncTooltip: 'ताज़ा अपडेट सिंक करें',
-    syncedToast: 'फ़ीड और समुदाय अपडेट हो गए'
+    syncedToast: 'फ़ीड और समुदाय अपडेट हो गए',
+    frameFullWidth: 'पूर्ण चौड़ाई',
+    frameMobile: 'मोबाइल फ़्रेम',
+    fullNamePh: 'पूरा नाम',
+    cityLocationPh: 'शहर / स्थान',
+    bioLabel: 'परिचय',
+    bioPlaceholder: 'संक्षिप्त परिचय (पड़ोसियों की मदद कैसे करते हैं, अधिकतम 200 अक्षर)',
+    cancel: 'रद्द करें',
+    reportBtn: 'रिपोर्ट',
+    deleteBtn: 'हटाएं',
+    resolveBtn: 'पूर्ण ✓',
+    reportBlockTitle: 'उपयोगकर्ता को रिपोर्ट व ब्लॉक करें?',
+    reportFeedConfirmDesc:
+      'इस पोस्ट की रिपोर्ट करने से {author} ब्लॉक हो जाएंगे और उनकी पोस्ट आपकी पास की मदद और समुदाय से छिप जाएंगी। आप मेनू से कभी भी अनब्लॉक कर सकते हैं।',
+    reportCommConfirmDesc:
+      'इस पोस्ट की रिपोर्ट करने से {author} ब्लॉक हो जाएंगे और उनकी पोस्ट आपकी पास की मदद और समुदाय से छिप जाएंगी। आप मेनू से कभी भी अनब्लॉक कर सकते हैं।',
+    reportBlockBtn: 'रिपोर्ट व ब्लॉक करें',
+    reportBlockedToast: 'उपयोगकर्ता रिपोर्ट और ब्लॉक हो गया',
+    replyDeletedToast: 'जवाब हटाया गया',
+    commentDeletedToast: 'टिप्पणी हटाई गई',
+    unblockBtn: 'अनब्लॉक',
+    postBtn: 'पोस्ट करें',
+    addCommentPh: 'टिप्पणी लिखें...',
+    writeHelpPh: 'लिखें कि आप कैसे मदद कर सकते हैं...',
+    quickVoiceNote: 'त्वरित वॉइस नोट',
+    micBtn: 'माइक',
+    stopSendBtn: 'रोकें व भेजें',
+    recordingLabel: 'रिकॉर्ड हो रहा है...',
+    valid24hThread: '24 घंटे मान्य थ्रेड',
+    needBadge: 'ज़रूरत',
+    giveHelpBadge: 'मदद दें',
+    nearbyRadar: 'पास का रडार',
+    youLabel: 'आप',
+    byAuthor: 'द्वारा',
+    categoryLabel: 'श्रेणी',
+    needHelpBtn: 'मदद चाहिए',
+    giveHelpBtn: 'मदद दें',
+    postTitlePh: 'संक्षिप्त शीर्षक (जैसे, 2 पानी के डिब्बे चाहिए)',
+    postReasonLabel: 'कारण',
+    wordsMaxSuffix: 'अधिकतम 30 शब्द',
+    postReasonPh: '30 शब्दों या कम में स्पष्ट लिखें...',
+    addPhotoBtn: '+ फ़ोटो जोड़ें',
+    postToFeedBtn: 'पास की मदद में पोस्ट करें',
+    catTipPlants: 'टिप्स व ट्रिक्स (पौधे उगाएं)',
+    catKnowledgeExp: 'ज्ञान व अनुभव',
+    thanksBtn: 'धन्यवाद',
+    commentBtn: 'टिप्पणी',
+    repostBtn: 'रीपोस्ट',
+    dailyCheckInTitle: 'दैनिक स्वास्थ्य चेक-इन',
+    dailyCheckInSub: 'अपने डेटा मेट्रिक्स सिंक करने के लिए स्लाइडर समायोजित करें',
+    saveSyncMetrics: 'सहेजें व डेटा सिंक करें',
+    syncedViaCheckin: 'चेक-इन से सिंक ✎',
+    installAppBtn: 'सहवेल ऐप इंस्टॉल करें',
+    installMobileBtn: 'मोबाइल ऐप के रूप में इंस्टॉल करें',
+    onLabel: 'चालू',
+    offLabel: 'बंद',
+    gotIt: 'समझ गया',
+    pillarNothingness: 'शून्यता',
+    pillarPureness: 'शुद्धता',
+    pillarGratitude: 'कृतज्ञता',
+    pillarBalanceEnergy: 'संतुलित ऊर्जा',
+    pillarKindness: 'दयालुता',
+    pillarPhysicalActivity: 'शारीरिक गतिविधि'
   },
   pa: {
     appName: 'ਸਹਵੈੱਲ (Sahwell)',
@@ -244,7 +391,6 @@ const I18N = {
     newPost: 'ਨਵੀਂ ਪੋਸਟ',
     sharePost: 'ਸਾਂਝਾ ਕਰੋ',
     healthLevels: 'ਸਿਹਤ ਪੱਧਰ',
-    menu: 'ਮੇਨੂ',
     shareTipHeading: 'ਗਿਆਨ ਜਾਂ ਪੌਦਿਆਂ ਦੀ ਟਿਪ ਸਾਂਝੀ ਕਰੋ',
     shareTipTitlePh: 'ਸਿਰਲੇਖ (ਜਿਵੇਂ, ਬਾਲਕਨੀ ਵਿੱਚ ਖਾਦ)',
     shareTipTextPh: 'ਆਪਣਾ ਤਜਰਬਾ ਸਾਂਝਾ ਕਰੋ...',
@@ -259,6 +405,14 @@ const I18N = {
     logOut: 'ਲੌਗ ਆਊਟ',
     saveProfile: 'ਪ੍ਰੋਫਾਈਲ ਸੇਵ ਕਰੋ',
     logOutProfile: 'ਪ੍ਰੋਫਾਈਲ ਤੋਂ ਲੌਗ ਆਊਟ ਕਰੋ',
+    signOutAllDevices: 'ਸਾਰੇ ਡਿਵਾਈਸਾਂ ਤੋਂ ਲੌਗ ਆਊਟ ਕਰੋ',
+    deleteAccount: 'ਖਾਤਾ ਮਿਟਾਓ',
+    deleteAccountConfirmTitle: 'ਖਾਤਾ ਪੱਕੇ ਤੌਰ ਤੇ ਮਿਟਾਉਣਾ ਹੈ?',
+    deleteAccountConfirmDesc:
+      'ਇਸ ਨਾਲ ਤੁਹਾਡਾ ਪ੍ਰੋਫਾਈਲ, ਸਰਗਰਮ ਸੈਸ਼ਨ, ਨੇੜਲੀ ਮਦਦ ਪੋਸਟਾਂ, ਜਵਾਬ, ਭਾਈਚਾਰਾ ਪੋਸਟਾਂ, ਟਿੱਪਣੀਆਂ, ਸਿਹਤ ਇਤਿਹਾਸ ਅਤੇ ਅੱਪਲੋਡ ਕੀਤੀ ਮੀਡੀਆ ਪੱਕੇ ਤੌਰ ਤੇ ਮਿਟ ਜਾਵੇਗੀ।',
+    deleteAccountConfirmBtn: 'ਹਾਂ, ਮੇਰਾ ਖਾਤਾ ਮਿਟਾਓ',
+    accountDeletedToast: 'ਤੁਹਾਡਾ ਖਾਤਾ ਅਤੇ ਡਾਟਾ ਪੱਕੇ ਤੌਰ ਤੇ ਮਿਟਾ ਦਿੱਤਾ ਗਿਆ ਹੈ।',
+    loggedOutAllToast: 'ਸਾਰੇ ਡਿਵਾਈਸਾਂ ਤੋਂ ਲੌਗ ਆਊਟ ਹੋ ਗਿਆ',
     km: 'ਕਿਮੀ',
     all: 'ਸਾਰੇ',
     valid24h: '24 ਘੰਟੇ ਵੈਧ',
@@ -280,7 +434,8 @@ const I18N = {
     catOthers: 'ਹੋਰ',
     googleSignIn: 'ਗੂਗਲ ਸਾਈਨ-ਇਨ',
     loginWelcome: 'ਆਪਣੇ 10 ਕਿਮੀ ਘੇਰੇ ਵਿੱਚ ਜੀ ਆਇਆਂ ਨੂੰ',
-    loginDesc: 'ਨੇੜਲੇ ਗੁਆਂਢੀਆਂ ਨਾਲ ਜੁੜਨ ਅਤੇ ਆਪਣੇ ਰੋਜ਼ਾਨਾ ਸਿਹਤ ਪੱਧਰ ਸੁਰੱਖਿਅਤ ਕਰਨ ਲਈ ਆਪਣੇ Google ਖਾਤੇ ਨਾਲ ਸੁਰੱਖਿਅਤ ਸਾਈਨ ਇਨ ਕਰੋ।',
+    loginDesc:
+      'ਨੇੜਲੇ ਗੁਆਂਢੀਆਂ ਨਾਲ ਜੁੜਨ ਅਤੇ ਆਪਣੇ ਰੋਜ਼ਾਨਾ ਸਿਹਤ ਪੱਧਰ ਸੁਰੱਖਿਅਤ ਕਰਨ ਲਈ ਆਪਣੇ Google ਖਾਤੇ ਨਾਲ ਸੁਰੱਖਿਅਤ ਸਾਈਨ ਇਨ ਕਰੋ।',
     googleNotConfiguredTitle: 'Google ਸਾਈਨ-ਇਨ ਸੈੱਟਅੱਪ ਨਹੀਂ ਹੈ',
     googleNotConfiguredHint: 'Google OAuth ਸਾਈਨ-ਇਨ ਚਾਲੂ ਕਰਨ ਲਈ ਸਰਵਰ ਉੱਤੇ GOOGLE_CLIENT_ID ਸੈੱਟ ਕਰੋ।',
     authServerUnavailableTitle: 'ਸਰਵਰ ਅਸਥਾਈ ਤੌਰ ਤੇ ਉਪਲਬਧ ਨਹੀਂ ਹੈ',
@@ -292,6 +447,9 @@ const I18N = {
     locationNotShared: 'ਟਿਕਾਣਾ ਸਾਂਝਾ ਨਹੀਂ ਕੀਤਾ ਗਿਆ',
     activePins: 'ਸਰਗਰਮ ਪਿੰਨ',
     ghostMode: 'ਗੋਸਟ ਮੋਡ',
+    ghostModeDesc: 'ਪ੍ਰੋਫਾਈਲ ਅਤੇ ਨਵੀਆਂ ਪੋਸਟਾਂ ਤੋਂ ਅੰਦਾਜ਼ਨ ਟਿਕਾਣਾ ਲੁਕਾਓ',
+    notifications: 'ਸੂਚਨਾਵਾਂ',
+    privacyPolicy: 'ਗੋਪਨੀਯਤਾ ਨੀਤੀ',
     replySingular: 'ਜਵਾਬ',
     replyPlural: 'ਜਵਾਬ',
     emptyFeedTitle: 'ਤੁਹਾਡਾ ਗੁਆਂਢੀ ਘੇਰਾ ਇਸ ਵੇਲੇ ਸ਼ਾਂਤ ਹੈ',
@@ -345,17 +503,79 @@ const I18N = {
     welcomeToast: 'ਸਹਵੈੱਲ ਵਿੱਚ ਜੀ ਆਇਆਂ ਨੂੰ! 🌱',
     loggedOutToast: 'ਸਫਲਤਾਪੂਰਵਕ ਲੌਗ ਆਊਟ ਹੋ ਗਿਆ',
     syncTooltip: 'ਨਵੇਂ ਅੱਪਡੇਟ ਸਿੰਕ ਕਰੋ',
-    syncedToast: 'ਫ਼ੀਡ ਅਤੇ ਭਾਈਚਾਰਾ ਅੱਪਡੇਟ ਹੋ ਗਏ'
+    syncedToast: 'ਫ਼ੀਡ ਅਤੇ ਭਾਈਚਾਰਾ ਅੱਪਡੇਟ ਹੋ ਗਏ',
+    frameFullWidth: 'ਪੂਰੀ ਚੌੜਾਈ',
+    frameMobile: 'ਮੋਬਾਈਲ ਫ਼੍ਰੇਮ',
+    fullNamePh: 'ਪੂਰਾ ਨਾਮ',
+    cityLocationPh: 'ਸ਼ਹਿਰ / ਟਿਕਾਣਾ',
+    bioLabel: 'ਜਾਣ-ਪਛਾਣ',
+    bioPlaceholder: 'ਛੋਟੀ ਜਾਣ-ਪਛਾਣ (ਤੁਸੀਂ ਗੁਆਂਢੀਆਂ ਦੀ ਮਦਦ ਕਿਵੇਂ ਕਰਦੇ ਹੋ, ਵੱਧ ਤੋਂ ਵੱਧ 200 ਅੱਖਰ)',
+    cancel: 'ਰੱਦ ਕਰੋ',
+    reportBtn: 'ਰਿਪੋਰਟ',
+    deleteBtn: 'ਮਿਟਾਓ',
+    resolveBtn: 'ਹੱਲ ✓',
+    reportBlockTitle: 'ਵਰਤੋਂਕਾਰ ਨੂੰ ਰਿਪੋਰਟ ਅਤੇ ਬਲੌਕ ਕਰੀਏ?',
+    reportFeedConfirmDesc:
+      'ਇਸ ਪੋਸਟ ਦੀ ਰਿਪੋਰਟ ਕਰਨ ਨਾਲ {author} ਬਲੌਕ ਹੋ ਜਾਣਗੇ ਅਤੇ ਉਨ੍ਹਾਂ ਦੀਆਂ ਪੋਸਟਾਂ ਤੁਹਾਡੀ ਨੇੜਲੀ ਮਦਦ ਅਤੇ ਭਾਈਚਾਰੇ ਤੋਂ ਲੁਕ ਜਾਣਗੀਆਂ। ਤੁਸੀਂ ਮੇਨੂ ਵਿੱਚੋਂ ਕਦੇ ਵੀ ਅਨਬਲੌਕ ਕਰ ਸਕਦੇ ਹੋ।',
+    reportCommConfirmDesc:
+      'ਇਸ ਪੋਸਟ ਦੀ ਰਿਪੋਰਟ ਕਰਨ ਨਾਲ {author} ਬਲੌਕ ਹੋ ਜਾਣਗੇ ਅਤੇ ਉਨ੍ਹਾਂ ਦੀਆਂ ਪੋਸਟਾਂ ਤੁਹਾਡੀ ਨੇੜਲੀ ਮਦਦ ਅਤੇ ਭਾਈਚਾਰੇ ਤੋਂ ਲੁਕ ਜਾਣਗੀਆਂ। ਤੁਸੀਂ ਮੇਨੂ ਵਿੱਚੋਂ ਕਦੇ ਵੀ ਅਨਬਲੌਕ ਕਰ ਸਕਦੇ ਹੋ।',
+    reportBlockBtn: 'ਰਿਪੋਰਟ ਅਤੇ ਬਲੌਕ',
+    reportBlockedToast: 'ਵਰਤੋਂਕਾਰ ਰਿਪੋਰਟ ਅਤੇ ਬਲੌਕ ਕੀਤਾ ਗਿਆ',
+    replyDeletedToast: 'ਜਵਾਬ ਮਿਟਾਇਆ ਗਿਆ',
+    commentDeletedToast: 'ਟਿੱਪਣੀ ਮਿਟਾਈ ਗਈ',
+    unblockBtn: 'ਅਨਬਲੌਕ',
+    postBtn: 'ਪੋਸਟ ਕਰੋ',
+    addCommentPh: 'ਟਿੱਪਣੀ ਲਿਖੋ...',
+    writeHelpPh: 'ਲਿਖੋ ਕਿ ਤੁਸੀਂ ਕਿਵੇਂ ਮਦਦ ਕਰ ਸਕਦੇ ਹੋ...',
+    quickVoiceNote: 'ਤੁਰੰਤ ਵੌਇਸ ਨੋਟ',
+    micBtn: 'ਮਾਈਕ',
+    stopSendBtn: 'ਰੋਕੋ ਅਤੇ ਭੇਜੋ',
+    recordingLabel: 'ਰਿਕਾਰਡ ਹੋ ਰਿਹਾ ਹੈ...',
+    valid24hThread: '24 ਘੰਟੇ ਵੈਧ ਥ੍ਰੈਡ',
+    needBadge: 'ਲੋੜ',
+    giveHelpBadge: 'ਮਦਦ ਦਿਓ',
+    nearbyRadar: 'ਨੇੜਲਾ ਰਡਾਰ',
+    youLabel: 'ਤੁਸੀਂ',
+    byAuthor: 'ਵੱਲੋਂ',
+    categoryLabel: 'ਸ਼੍ਰੇਣੀ',
+    needHelpBtn: 'ਮਦਦ ਚਾਹੀਦੀ ਹੈ',
+    giveHelpBtn: 'ਮਦਦ ਦਿਓ',
+    postTitlePh: 'ਛੋਟਾ ਸਿਰਲੇਖ (ਜਿਵੇਂ, 2 ਪਾਣੀ ਦੇ ਡੱਬੇ ਚਾਹੀਦੇ ਹਨ)',
+    postReasonLabel: 'ਕਾਰਨ',
+    wordsMaxSuffix: 'ਵੱਧ ਤੋਂ ਵੱਧ 30 ਸ਼ਬਦ',
+    postReasonPh: '30 ਸ਼ਬਦਾਂ ਜਾਂ ਘੱਟ ਵਿੱਚ ਸਾਫ਼ ਲਿਖੋ...',
+    addPhotoBtn: '+ ਫੋਟੋ ਜੋੜੋ',
+    postToFeedBtn: 'ਨੇੜਲੀ ਮਦਦ ਵਿੱਚ ਪੋਸਟ ਕਰੋ',
+    catTipPlants: 'ਟਿਪਸ ਅਤੇ ਟ੍ਰਿਕਸ (ਪੌਦੇ ਉਗਾਓ)',
+    catKnowledgeExp: 'ਗਿਆਨ ਅਤੇ ਤਜਰਬਾ',
+    thanksBtn: 'ਧੰਨਵਾਦ',
+    commentBtn: 'ਟਿੱਪਣੀ',
+    repostBtn: 'ਰੀਪੋਸਟ',
+    dailyCheckInTitle: 'ਰੋਜ਼ਾਨਾ ਸਿਹਤ ਚੈੱਕ-ਇਨ',
+    dailyCheckInSub: 'ਆਪਣੇ ਡਾਟਾ ਮੈਟ੍ਰਿਕਸ ਸਿੰਕ ਕਰਨ ਲਈ ਸਲਾਈਡਰ ਸੈੱਟ ਕਰੋ',
+    saveSyncMetrics: 'ਸੇਵ ਕਰੋ ਅਤੇ ਡਾਟਾ ਸਿੰਕ ਕਰੋ',
+    syncedViaCheckin: 'ਚੈੱਕ-ਇਨ ਰਾਹੀਂ ਸਿੰਕ ✎',
+    installAppBtn: 'ਸਹਵੈੱਲ ਐਪ ਇੰਸਟਾਲ ਕਰੋ',
+    installMobileBtn: 'ਮੋਬਾਈਲ ਐਪ ਵਜੋਂ ਇੰਸਟਾਲ ਕਰੋ',
+    onLabel: 'ਚਾਲੂ',
+    offLabel: 'ਬੰਦ',
+    gotIt: 'ਸਮਝ ਗਿਆ',
+    pillarNothingness: 'ਸ਼ਾਂਤੀ',
+    pillarPureness: 'ਸ਼ੁੱਧਤਾ',
+    pillarGratitude: 'ਸ਼ੁਕਰਗੁਜ਼ਾਰੀ',
+    pillarBalanceEnergy: 'ਸੰਤੁਲਿਤ ਊਰਜਾ',
+    pillarKindness: 'ਦਿਆਲਤਾ',
+    pillarPhysicalActivity: 'ਸਰੀਰਕ ਗਤੀਵਿਧੀ'
   }
 };
 
 const WELLNESS_PILLARS = [
-  { key: 'nothingness', label: 'Nothingness', region: 'Crown', icon: '🟣', barHex: '#A855F7', textClass: 'text-purple-600 dark:text-purple-400', glowCx: 180, glowCy: 24, baseR: 8, spanR: 11 },
-  { key: 'pureness', label: 'Pureness', region: 'Throat', icon: '🩵', barHex: '#38BDF8', textClass: 'text-sky-600 dark:text-sky-400', glowCx: 180, glowCy: 95, baseR: 14, spanR: 15 },
-  { key: 'gratitude', label: 'Gratitude', region: 'Heart', icon: '💗', barHex: '#F43F5E', textClass: 'text-rose-600 dark:text-rose-400', glowCx: 180, glowCy: 135, baseR: 16, spanR: 18 },
-  { key: 'balanceEnergy', label: 'Balance Energy', region: 'Solar Plexus', icon: '✨', barHex: '#FACC15', textClass: 'text-amber-600 dark:text-amber-400', glowCx: 180, glowCy: 176, baseR: 16, spanR: 18 },
-  { key: 'kindness', label: 'Kindness', region: 'Palm', icon: '🧡', barHex: '#FB923C', textClass: 'text-orange-600 dark:text-orange-400', glowCx: 121, glowCy: 195, baseR: 8, spanR: 10 },
-  { key: 'physicalActivity', label: 'Physical Activity', region: 'Legs', icon: '💚', barHex: '#4ADE80', textClass: 'text-emerald-600 dark:text-emerald-400', glowCx: 196, glowCy: 256, baseR: 18, spanR: 20 }
+  { key: 'nothingness', labelKey: 'pillarNothingness', label: 'Nothingness', region: 'Crown', icon: '🟣', barHex: '#A855F7', textClass: 'text-purple-700 dark:text-purple-300', glowCx: 180, glowCy: 24, baseR: 8, spanR: 11 },
+  { key: 'pureness', labelKey: 'pillarPureness', label: 'Pureness', region: 'Throat', icon: '🩵', barHex: '#38BDF8', textClass: 'text-sky-700 dark:text-sky-300', glowCx: 180, glowCy: 95, baseR: 14, spanR: 15 },
+  { key: 'gratitude', labelKey: 'pillarGratitude', label: 'Gratitude', region: 'Heart', icon: '💗', barHex: '#F43F5E', textClass: 'text-rose-700 dark:text-rose-300', glowCx: 180, glowCy: 135, baseR: 16, spanR: 18 },
+  { key: 'balanceEnergy', labelKey: 'pillarBalanceEnergy', label: 'Balance Energy', region: 'Solar Plexus', icon: '✨', barHex: '#FACC15', textClass: 'text-amber-700 dark:text-amber-300', glowCx: 180, glowCy: 176, baseR: 16, spanR: 18 },
+  { key: 'kindness', labelKey: 'pillarKindness', label: 'Kindness', region: 'Palm', icon: '🧡', barHex: '#FB923C', textClass: 'text-orange-700 dark:text-orange-300', glowCx: 121, glowCy: 195, baseR: 8, spanR: 10 },
+  { key: 'physicalActivity', labelKey: 'pillarPhysicalActivity', label: 'Physical Activity', region: 'Legs', icon: '💚', barHex: '#4ADE80', textClass: 'text-emerald-700 dark:text-emerald-300', glowCx: 196, glowCy: 256, baseR: 18, spanR: 20 }
 ];
 
 /* =========================================================================
@@ -385,6 +605,21 @@ function hasSeenOnboarding() {
 
 function markOnboardingSeen() {
   writeStorage(ONBOARDING_SEEN_KEY, '1');
+}
+
+function createInitialHealth() {
+  return {
+    chartPeriod: 'Weekly',
+    pillars: {
+      nothingness: 0,
+      pureness: 0,
+      gratitude: 0,
+      balanceEnergy: 0,
+      kindness: 0,
+      physicalActivity: 0
+    },
+    history: { Weekly: [], Monthly: [], Yearly: [] }
+  };
 }
 
 const state = {
@@ -419,26 +654,61 @@ const state = {
   },
   feedPosts: [],
   communityPosts: [],
-  health: {
-    chartPeriod: 'Weekly',
-    pillars: {
-      nothingness: 0,
-      pureness: 0,
-      gratitude: 0,
-      balanceEnergy: 0,
-      kindness: 0,
-      physicalActivity: 0
-    },
-    history: { Weekly: [], Monthly: [], Yearly: [] }
-  },
+  health: createInitialHealth(),
   activityLog: [],
   blockedUsers: []
 };
 
 let splashAutoTimer = null;
 let liveSyncTimer = null;
+let activeModalSession = 0;
+let lastRenderedRoute = { screen: null, activeTab: null, homeSubTab: null };
+let geoRequested = false;
+let draftPost = { type: 'NEED', category: 'Food', title: '', reason: '', image: '' };
+let draftCommunity = { title: '', text: '', category: 'Tips & Tricks (Grow Plants)', image: '' };
+let activeWellnessMetricKey = null;
+let checkInDraftPillars = null;
 
 const API_TIMEOUT_MS = 25000;
+
+function resetSessionState() {
+  clearInterval(liveSyncTimer);
+  liveSyncTimer = null;
+  clearTimeout(splashAutoTimer);
+  splashAutoTimer = null;
+  closeDrawer();
+  closeModal();
+  state.isLoggedIn = false;
+  state.isSigningIn = false;
+  state.isSyncing = false;
+  state.loginError = '';
+  state.onboardingStep = 0;
+  state.screen = 'login';
+  state.activeTab = 'home';
+  state.homeSubTab = 'feed';
+  state.feedFilter = 'All';
+  state.mapFilter = 'All';
+  state.communityFilter = 'All';
+  state.selectedMapPinId = null;
+  state.radiusKm = 10;
+  state.locationPrivacy = true;
+  state.notificationsEnabled = true;
+  state.fullWidthDesktop = false;
+  state.userCoords = { lat: null, lng: null };
+  geoRequested = false;
+  state.profile = { id: '', name: '', email: '', location: '', bio: '' };
+  state.feedPosts = [];
+  state.communityPosts = [];
+  state.health = createInitialHealth();
+  state.activityLog = [];
+  state.blockedUsers = [];
+  draftPost = { type: 'NEED', category: 'Food', title: '', reason: '', image: '' };
+  draftCommunity = { title: '', text: '', category: 'Tips & Tricks (Grow Plants)', image: '' };
+  activeWellnessMetricKey = null;
+  checkInDraftPillars = null;
+  lastRenderedRoute = { screen: null, activeTab: null, homeSubTab: null };
+  applyFrameModeFromState();
+}
 
 function parseApiErrorMessage(status, rawText, parsedData) {
   if (parsedData && typeof parsedData === 'object' && typeof parsedData.error === 'string' && parsedData.error.trim()) {
@@ -525,10 +795,7 @@ async function apiRequest(path, options = {}) {
         path !== '/api/auth/google' &&
         path !== '/api/auth/session'
       ) {
-        closeModal();
-        closeDrawer();
-        state.isLoggedIn = false;
-        state.screen = 'login';
+        resetSessionState();
         render();
       }
       const err = new Error(parseApiErrorMessage(res.status, rawText, parsedJson ? data : null));
@@ -571,8 +838,8 @@ function hydrateFromServer(payload) {
       id: payload.user.id,
       name: payload.user.name,
       email: payload.user.email,
-      location: payload.user.location,
-      bio: payload.user.bio
+      location: payload.user.location || '',
+      bio: payload.user.bio || ''
     };
     const prefs = payload.user.preferences || {};
     state.theme = prefs.theme || 'light';
@@ -583,6 +850,10 @@ function hydrateFromServer(payload) {
     state.locationPrivacy = prefs.locationPrivacy !== undefined ? Boolean(prefs.locationPrivacy) : true;
     state.notificationsEnabled = prefs.notificationsEnabled !== undefined ? Boolean(prefs.notificationsEnabled) : true;
     state.fullWidthDesktop = Boolean(prefs.fullWidthDesktop);
+    if (!state.locationPrivacy) {
+      state.userCoords = { lat: null, lng: null };
+      geoRequested = false;
+    }
   }
   if (Array.isArray(payload.feedPosts)) state.feedPosts = payload.feedPosts;
   if (Array.isArray(payload.communityPosts)) state.communityPosts = payload.communityPosts;
@@ -594,12 +865,11 @@ function hydrateFromServer(payload) {
 
 async function syncServerPreferences(patch) {
   try {
-    const res = await apiRequest('/api/profile', { method: 'PATCH', body: patch });
+    const res = await apiRequest(appendCoordsQuery('/api/profile'), { method: 'PATCH', body: patch });
     if (res.feedPosts) state.feedPosts = res.feedPosts;
     if (res.communityPosts) state.communityPosts = res.communityPosts;
     if (res.user) {
-      state.profile.name = res.user.name;
-      state.profile.location = res.user.location;
+      hydrateFromServer({ user: res.user });
     }
     return true;
   } catch (err) {
@@ -608,20 +878,22 @@ async function syncServerPreferences(patch) {
   }
 }
 
+function isUserActivelyTypingOrInModal() {
+  const activeEl = document.activeElement;
+  const isTyping = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT');
+  const modalOpen = !document.getElementById('modalOverlay')?.classList.contains('hidden');
+  return Boolean(isTyping || modalOpen);
+}
+
 async function refreshDataFromServer(silent = false) {
   if (!state.isLoggedIn || state.isSyncing) return;
-  if (silent) {
-    const activeEl = document.activeElement;
-    const isTyping = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT');
-    const modalOpen = !document.getElementById('modalOverlay')?.classList.contains('hidden');
-    if (isTyping || modalOpen) return;
-  }
+  if (silent && isUserActivelyTypingOrInModal()) return;
 
   state.isSyncing = true;
   const syncBtn = document.getElementById('headerSyncBtn');
   const syncIcon = document.getElementById('headerSyncIcon');
   if (!silent && syncBtn) syncBtn.disabled = true;
-  if (!silent && syncIcon) syncIcon.classList.add('animate-spin', 'text-emerald-600', 'dark:text-emerald-400');
+  if (!silent && syncIcon) syncIcon.classList.add('animate-spin', 'text-emerald-700', 'dark:text-emerald-400');
 
   try {
     const payload = await apiRequest(appendCoordsQuery('/api/bootstrap'));
@@ -637,11 +909,12 @@ async function refreshDataFromServer(silent = false) {
     const btnAfter = document.getElementById('headerSyncBtn');
     const iconAfter = document.getElementById('headerSyncIcon');
     if (btnAfter) btnAfter.disabled = false;
-    if (iconAfter) iconAfter.classList.remove('animate-spin', 'text-emerald-600', 'dark:text-emerald-400');
+    if (iconAfter) iconAfter.classList.remove('animate-spin', 'text-emerald-700', 'dark:text-emerald-400');
   }
 }
 
 function appendCoordsQuery(path) {
+  if (state.locationPrivacy === false) return path;
   if (state.userCoords && Number.isFinite(state.userCoords.lat) && Number.isFinite(state.userCoords.lng)) {
     const sep = path.includes('?') ? '&' : '?';
     return `${path}${sep}lat=${encodeURIComponent(state.userCoords.lat)}&lng=${encodeURIComponent(state.userCoords.lng)}`;
@@ -649,14 +922,15 @@ function appendCoordsQuery(path) {
   return path;
 }
 
-let geoRequested = false;
 function requestBrowserLocation(onResolved) {
+  if (state.locationPrivacy === false) return;
   if (!navigator.geolocation) return;
   if (geoRequested && state.userCoords.lat !== null) return;
   geoRequested = true;
   try {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        if (state.locationPrivacy === false) return;
         const lat = pos && pos.coords ? pos.coords.latitude : null;
         const lng = pos && pos.coords ? pos.coords.longitude : null;
         if (Number.isFinite(lat) && Number.isFinite(lng)) {
@@ -671,15 +945,17 @@ function requestBrowserLocation(onResolved) {
 }
 
 async function syncResolvedCoords(lat, lng) {
-  if (!state.isLoggedIn) return;
+  if (!state.isLoggedIn || state.locationPrivacy === false) return;
   try {
+    const prevFeedDigest = JSON.stringify(state.feedPosts.map((p) => [p.id, p.distance, p.x, p.y]));
     const res = await apiRequest('/api/profile', { method: 'PATCH', body: { lat, lng } });
+    if (state.locationPrivacy === false) return;
     if (res && Array.isArray(res.feedPosts)) {
       state.feedPosts = res.feedPosts;
-      const activeEl = document.activeElement;
-      const isTyping = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT');
-      const modalOpen = !document.getElementById('modalOverlay')?.classList.contains('hidden');
-      if (!isTyping && !modalOpen) render();
+      const nextFeedDigest = JSON.stringify(state.feedPosts.map((p) => [p.id, p.distance, p.x, p.y]));
+      if (nextFeedDigest !== prevFeedDigest && !isUserActivelyTypingOrInModal()) {
+        render();
+      }
     }
   } catch {}
 }
@@ -696,6 +972,16 @@ function tCategory(cat) {
   return (I18N[state.language] && I18N[state.language][key]) || I18N.en[key] || cat;
 }
 
+function tCommunityCategory(cat) {
+  if (cat === 'Knowledge & Experience') return t('catKnowledgeExp');
+  return t('catTipPlants');
+}
+
+function tPillarLabel(key) {
+  const found = WELLNESS_PILLARS.find((item) => item.key === key);
+  return found ? t(found.labelKey) : key;
+}
+
 function escapeHTML(str) {
   if (str === null || str === undefined) return '';
   return String(str)
@@ -709,8 +995,11 @@ function escapeHTML(str) {
 function showToast(msg, type = 'success') {
   const box = document.getElementById('toastContainer');
   if (!box) return;
+  while (box.children.length >= 3) {
+    box.firstElementChild.remove();
+  }
   const el = document.createElement('div');
-  const bg = type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-slate-900' : 'bg-emerald-600';
+  const bg = type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-slate-900' : 'bg-emerald-700';
   el.className = `${bg} text-white text-xs font-extrabold px-4 py-2.5 rounded-full shadow-lg text-center animate-fade-in`;
   el.textContent = msg;
   box.appendChild(el);
@@ -719,6 +1008,7 @@ function showToast(msg, type = 'success') {
 
 function applyTheme() {
   document.documentElement.classList.toggle('dark', state.theme === 'dark');
+  document.documentElement.lang = state.language || 'en';
 }
 
 async function toggleTheme() {
@@ -732,15 +1022,16 @@ async function toggleTheme() {
 function applyFrameModeFromState() {
   const shell = document.getElementById('appShell');
   const label = document.getElementById('frameToggleLabel');
+  if (label) {
+    label.textContent = state.fullWidthDesktop ? t('frameMobile') : t('frameFullWidth');
+  }
   if (!shell) return;
   if (state.fullWidthDesktop) {
     shell.classList.remove('md:max-w-[430px]', 'md:rounded-[40px]', 'md:border-[8px]', 'md:h-[92vh]', 'md:max-h-[860px]');
     shell.classList.add('md:max-w-3xl', 'md:h-[96vh]', 'md:rounded-3xl');
-    if (label) label.textContent = 'Mobile Frame';
   } else {
     shell.classList.add('md:max-w-[430px]', 'md:rounded-[40px]', 'md:border-[8px]', 'md:h-[92vh]', 'md:max-h-[860px]');
     shell.classList.remove('md:max-w-3xl', 'md:h-[96vh]', 'md:rounded-3xl');
-    if (label) label.textContent = 'Full Width';
   }
 }
 
@@ -766,11 +1057,11 @@ function getOverallHealthScore() {
 
 function getCategoryBadge(cat) {
   const map = {
-    Food: { icon: '🍲', pill: 'bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300', pinBg: '#F43F5E' },
+    Food: { icon: '🍲', pill: 'bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300', pinBg: '#E11D48' },
     Water: { icon: '💧', pill: 'bg-sky-100 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300', pinBg: '#0284C7' },
     Health: { icon: '❤️', pill: 'bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-300', pinBg: '#DC2626' },
-    Tools: { icon: '🛠️', pill: 'bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300', pinBg: '#D97706' },
-    Ride: { icon: '🚗', pill: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300', pinBg: '#059669' },
+    Tools: { icon: '🛠️', pill: 'bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300', pinBg: '#B45309' },
+    Ride: { icon: '🚗', pill: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300', pinBg: '#047857' },
     Education: { icon: '📚', pill: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300', pinBg: '#4F46E5' },
     Lift: { icon: '📦', pill: 'bg-purple-100 text-purple-700 dark:bg-purple-950/70 dark:text-purple-300', pinBg: '#7C3AED' },
     Others: { icon: '✨', pill: 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200', pinBg: '#475569' }
@@ -783,7 +1074,7 @@ function getCategoryBadge(cat) {
    ========================================================================= */
 function getSahwellLogoSVG(size = 84) {
   return `
-    <svg width="${size}" height="${size}" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg width="${size}" height="${size}" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs>
         <linearGradient id="sahwellSoleGrad" x1="15" y1="55" x2="95" y2="105" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stop-color="#10B981"/>
@@ -791,13 +1082,13 @@ function getSahwellLogoSVG(size = 84) {
           <stop offset="52%" stop-color="#F43F5E"/>
           <stop offset="100%" stop-color="#E11D48"/>
         </linearGradient>
-        <linearGradient id="sahwellToeTop" x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id="sahwellToeTop" x1="80" y1="20" x2="100" y2="45" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stop-color="#10B981"/>
           <stop offset="100%" stop-color="#059669"/>
         </linearGradient>
       </defs>
-      <path d="M52 46 C55 34, 62 24, 72 18" stroke="#059669" stroke-width="3.2" stroke-linecap="round"/>
-      <path d="M51 34 C42 29, 39 18, 45 10 C53 15, 55 26, 51 34 Z" fill="#10B981" stroke="#0F172A" stroke-width="2"/>
+      <path d="M26 24 C36 22, 42 15, 44 8 C46 15, 52 22, 62 24 C52 26, 46 33, 44 40 C42 33, 36 26, 26 24 Z" fill="#F43F5E" stroke="#0F172A" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M51 34 C46 24, 52 13, 62 10 C62 20, 58 29, 51 34 Z" fill="#10B981" stroke="#0F172A" stroke-width="2"/>
       <path d="M64 26 C63 16, 70 8, 79 7 C80 16, 73 24, 64 26 Z" fill="#34D399" stroke="#0F172A" stroke-width="2"/>
       <path d="M18 74 C16 58, 34 54, 49 60 C62 65, 70 46, 84 52 C98 58, 97 86, 80 99 C61 113, 21 103, 18 74 Z"
             fill="url(#sahwellSoleGrad)" stroke="#0F172A" stroke-width="2.6" stroke-linejoin="round"/>
@@ -814,9 +1105,12 @@ function getWellnessSilhouetteSVG(pillars, interactive = false, activeKey = null
   const p = pillars || state.health.pillars;
   const op = (val) => (0.22 + (Number(val || 0) / 100) * 0.78).toFixed(2);
   const rad = (val, base, span) => (base + (Number(val || 0) / 100) * span).toFixed(1);
-  const clickAttr = (key) =>
-    interactive ? `style="cursor:pointer; transition: transform 0.25s cubic-bezier(0.22,1,0.36,1);" onclick="focusWellnessMetric('${key}')"` : '';
+  const calloutAttrs = (key) =>
+    interactive
+      ? `role="button" tabindex="0" aria-label="${escapeHTML(tPillarLabel(key))}" data-action="focus-metric" data-key="${key}" class="cursor-pointer transition-transform focus:outline-none"`
+      : '';
   const isAct = (key) => activeKey === key;
+  const fontSz = state.language === 'en' ? '10.5' : '9';
 
   return `
     <svg id="wellnessBodySVG" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 350" class="w-full max-w-[335px] mx-auto select-none overflow-visible">
@@ -946,40 +1240,40 @@ function getWellnessSilhouetteSVG(pillars, interactive = false, activeKey = null
         <circle cx="193" cy="256" r="3.5" fill="#22C55E" stroke="#FFFFFF" stroke-width="1"/>
       </g>
 
-      <g id="callout_nothingness" ${clickAttr('nothingness')}>
+      <g id="callout_nothingness" ${calloutAttrs('nothingness')}>
         <polyline points="104,42 122,42 138,24 166,24" fill="none" stroke="#A855F7" stroke-width="${isAct('nothingness') ? '2.2' : '1.3'}"/>
         <polygon points="20,30 98,30 107,42 98,54 20,54" fill="#F3E8FF" stroke="#A855F7" stroke-width="${isAct('nothingness') ? '2.2' : '1.3'}"/>
-        <text x="60" y="46" text-anchor="middle" fill="#6B21A8" font-size="11" font-weight="800">Nothingness</text>
+        <text x="60" y="46" text-anchor="middle" fill="#6B21A8" font-size="${fontSz}" font-weight="800">${escapeHTML(tPillarLabel('nothingness'))}</text>
       </g>
 
-      <g id="callout_pureness" ${clickAttr('pureness')}>
+      <g id="callout_pureness" ${calloutAttrs('pureness')}>
         <line x1="106" y1="95" x2="164" y2="95" stroke="#38BDF8" stroke-width="${isAct('pureness') ? '2.2' : '1.3'}"/>
         <polygon points="34,83 100,83 109,95 100,107 34,107" fill="#E0F2FE" stroke="#38BDF8" stroke-width="${isAct('pureness') ? '2.2' : '1.3'}"/>
-        <text x="68" y="99" text-anchor="middle" fill="#0369A1" font-size="11" font-weight="800">Pureness</text>
+        <text x="68" y="99" text-anchor="middle" fill="#0369A1" font-size="${fontSz}" font-weight="800">${escapeHTML(tPillarLabel('pureness'))}</text>
       </g>
 
-      <g id="callout_gratitude" ${clickAttr('gratitude')}>
+      <g id="callout_gratitude" ${calloutAttrs('gratitude')}>
         <line x1="196" y1="132" x2="254" y2="132" stroke="#F43F5E" stroke-width="${isAct('gratitude') ? '2.2' : '1.3'}"/>
         <polygon points="260,120 325,120 334,132 325,144 260,144 251,132" fill="#FFE4E6" stroke="#F43F5E" stroke-width="${isAct('gratitude') ? '2.2' : '1.3'}"/>
-        <text x="292" y="136" text-anchor="middle" fill="#BE123C" font-size="11" font-weight="800">Gratitude</text>
+        <text x="292" y="136" text-anchor="middle" fill="#9F1239" font-size="${fontSz}" font-weight="800">${escapeHTML(tPillarLabel('gratitude'))}</text>
       </g>
 
-      <g id="callout_balanceEnergy" ${clickAttr('balanceEnergy')}>
+      <g id="callout_balanceEnergy" ${calloutAttrs('balanceEnergy')}>
         <line x1="196" y1="176" x2="254" y2="176" stroke="#EAB308" stroke-width="${isAct('balanceEnergy') ? '2.2' : '1.3'}"/>
         <polygon points="260,164 345,164 354,176 345,188 260,188 251,176" fill="#FEF9C3" stroke="#EAB308" stroke-width="${isAct('balanceEnergy') ? '2.2' : '1.3'}"/>
-        <text x="302" y="180" text-anchor="middle" fill="#A16207" font-size="10.5" font-weight="800">Balance Energy</text>
+        <text x="302" y="180" text-anchor="middle" fill="#854D0E" font-size="${fontSz}" font-weight="800">${escapeHTML(tPillarLabel('balanceEnergy'))}</text>
       </g>
 
-      <g id="callout_kindness" ${clickAttr('kindness')}>
+      <g id="callout_kindness" ${calloutAttrs('kindness')}>
         <line x1="84" y1="195" x2="126" y2="195" stroke="#FB923C" stroke-width="${isAct('kindness') ? '2.2' : '1.3'}"/>
         <polygon points="16,183 78,183 87,195 78,207 16,207" fill="#FFEDD5" stroke="#FB923C" stroke-width="${isAct('kindness') ? '2.2' : '1.3'}"/>
-        <text x="48" y="199" text-anchor="middle" fill="#C2410C" font-size="11" font-weight="800">Kindness</text>
+        <text x="48" y="199" text-anchor="middle" fill="#9A3412" font-size="${fontSz}" font-weight="800">${escapeHTML(tPillarLabel('kindness'))}</text>
       </g>
 
-      <g id="callout_physicalActivity" ${clickAttr('physicalActivity')}>
+      <g id="callout_physicalActivity" ${calloutAttrs('physicalActivity')}>
         <line x1="198" y1="254" x2="252" y2="254" stroke="#22C55E" stroke-width="${isAct('physicalActivity') ? '2.2' : '1.3'}"/>
         <polygon points="258,242 347,242 356,254 347,266 258,266 249,254" fill="#DCFCE7" stroke="#22C55E" stroke-width="${isAct('physicalActivity') ? '2.2' : '1.3'}"/>
-        <text x="302" y="258" text-anchor="middle" fill="#15803D" font-size="10.5" font-weight="800">Physical Activity</text>
+        <text x="302" y="258" text-anchor="middle" fill="#166534" font-size="${fontSz}" font-weight="800">${escapeHTML(tPillarLabel('physicalActivity'))}</text>
       </g>
     </svg>
   `;
@@ -990,18 +1284,22 @@ function getWellnessSilhouetteSVG(pillars, interactive = false, activeKey = null
    ========================================================================= */
 function render() {
   applyTheme();
+  applyFrameModeFromState();
   const root = document.getElementById('viewRoot');
   if (!root) return;
 
   if (state.screen === 'splash') {
+    lastRenderedRoute = { screen: 'splash', activeTab: null, homeSubTab: null };
     renderSplash(root);
     return;
   }
   if (state.screen === 'onboarding') {
+    lastRenderedRoute = { screen: 'onboarding', activeTab: null, homeSubTab: null };
     renderOnboarding(root);
     return;
   }
   if (state.screen === 'login') {
+    lastRenderedRoute = { screen: 'login', activeTab: null, homeSubTab: null };
     renderLogin(root);
     return;
   }
@@ -1022,10 +1320,10 @@ function finishSplash() {
 
 function renderSplash(root) {
   root.innerHTML = `
-    <div onclick="finishSplash()" class="flex-1 flex flex-col items-center justify-center p-8 text-center cursor-pointer bg-gradient-to-b from-emerald-50/70 via-[#FAF9F6] to-[#FAF9F6] dark:from-emerald-950/30 dark:via-slate-900 dark:to-slate-900 animate-fade-in">
+    <div role="button" tabindex="0" data-action="finish-splash" aria-label="${escapeHTML(t('splashTapContinue'))}" class="flex-1 flex flex-col items-center justify-center p-8 text-center cursor-pointer bg-gradient-to-b from-emerald-50/70 via-[#FAF9F6] to-[#FAF9F6] dark:from-emerald-950/30 dark:via-slate-900 dark:to-slate-900 animate-fade-in focus:outline-none">
       ${getSahwellLogoSVG(124)}
       <h1 class="text-3xl font-extrabold tracking-tight mt-4 text-slate-900 dark:text-white">
-        Sah<span class="text-emerald-600">well</span>
+        Sah<span class="text-emerald-700 dark:text-emerald-400">well</span>
       </h1>
       <p class="text-xs font-bold text-slate-600 dark:text-slate-300 mt-1.5">
         ${escapeHTML(t('splashTagline'))}
@@ -1061,9 +1359,9 @@ function renderAuthTopBar(leftHtml = '') {
           ${langs
             .map(
               (l) => `
-            <button type="button" onclick="setAppLanguage('${l.code}')" class="px-2 py-1 rounded-full text-[11px] font-bold transition-colors ${
+            <button type="button" data-action="set-language" data-lang="${l.code}" class="px-2 py-1 rounded-full text-[11px] font-bold transition-colors ${
               state.language === l.code
-                ? 'bg-emerald-600 text-white shadow-xs'
+                ? 'bg-emerald-700 text-white shadow-xs'
                 : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }" aria-pressed="${state.language === l.code ? 'true' : 'false'}">
               ${l.label}
@@ -1072,7 +1370,7 @@ function renderAuthTopBar(leftHtml = '') {
             )
             .join('')}
         </div>
-        <button type="button" onclick="toggleTheme()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/90 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:border-emerald-400 dark:hover:border-emerald-500 shadow-xs transition" aria-label="${escapeHTML(t('darkMode'))}" title="${escapeHTML(t('darkMode'))}">
+        <button type="button" data-action="toggle-theme" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/90 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:border-emerald-400 dark:hover:border-emerald-500 shadow-xs transition" aria-label="${escapeHTML(t('darkMode'))}" title="${escapeHTML(t('darkMode'))}">
           <span>${isDark ? '☀️' : '🌙'}</span>
           <span class="hidden sm:inline">${escapeHTML(isDark ? t('themeLight') : t('themeDark'))}</span>
         </button>
@@ -1120,7 +1418,7 @@ function renderOnboarding(root) {
       <div class="w-full max-w-md mx-auto flex-1 flex flex-col justify-between py-2">
         <div class="flex items-center justify-between gap-2 pt-1">
           <span class="px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-200 text-[10px] font-extrabold tracking-wider">${escapeHTML(cur.badge)}</span>
-          <button type="button" onclick="skipOnboarding()" class="text-xs font-extrabold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white px-2.5 py-1 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition">${escapeHTML(t('onboardingSkip'))}</button>
+          <button type="button" data-action="skip-onboarding" class="text-xs font-extrabold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white px-2.5 py-1 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition">${escapeHTML(t('onboardingSkip'))}</button>
         </div>
 
         <div class="text-center space-y-4 my-auto px-2 py-6">
@@ -1136,15 +1434,15 @@ function renderOnboarding(root) {
             ${[0, 1, 2]
               .map(
                 (i) => `
-              <button type="button" onclick="state.onboardingStep=${i}; render();" aria-label="Slide ${i + 1}" class="h-2 rounded-full transition-all duration-300 ${i === step ? 'w-6 bg-emerald-600' : 'w-2 bg-slate-300 dark:bg-slate-700 hover:bg-slate-400'}"></button>
+              <button type="button" data-action="set-onboarding-step" data-step="${i}" aria-label="Slide ${i + 1}" class="h-2 rounded-full transition-all duration-300 ${i === step ? 'w-6 bg-emerald-700' : 'w-2 bg-slate-300 dark:bg-slate-700 hover:bg-slate-400'}"></button>
             `
               )
               .join('')}
           </div>
 
           <div class="flex gap-2.5">
-            ${step > 0 ? `<button type="button" onclick="state.onboardingStep--; render();" class="flex-1 py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-extrabold transition">${escapeHTML(t('onboardingBack'))}</button>` : ''}
-            <button type="button" onclick="${isLast ? 'skipOnboarding()' : 'state.onboardingStep++; render();'}" class="flex-[2] py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-lg shadow-emerald-600/20 transition">
+            ${step > 0 ? `<button type="button" data-action="onboarding-prev" class="flex-1 py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-extrabold transition">${escapeHTML(t('onboardingBack'))}</button>` : ''}
+            <button type="button" data-action="${isLast ? 'skip-onboarding' : 'onboarding-next'}" class="flex-[2] py-3.5 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-lg shadow-emerald-700/20 transition">
               ${escapeHTML(isLast ? t('onboardingDone') : t('onboardingNext'))}
             </button>
           </div>
@@ -1172,7 +1470,7 @@ function openOnboardingTour() {
 function renderLogin(root) {
   const hasRealGoogle = Boolean(state.authConfig && state.authConfig.googleClientId);
   const tourBtn = `
-    <button type="button" onclick="openOnboardingTour()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/90 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:border-emerald-400 dark:hover:border-emerald-500 shadow-xs transition">
+    <button type="button" data-action="open-tour" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/90 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:border-emerald-400 dark:hover:border-emerald-500 shadow-xs transition">
       <span>✨</span>
       <span>${escapeHTML(t('quickTour'))}</span>
     </button>
@@ -1216,7 +1514,7 @@ function renderLogin(root) {
             state.isSigningIn
               ? `
             <div class="py-4 px-4 rounded-2xl bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 flex flex-col items-center gap-2.5 animate-fade-in" role="status" aria-live="polite">
-              <div class="w-8 h-8 rounded-full border-[3px] border-emerald-200 dark:border-emerald-800 border-t-emerald-600 dark:border-t-emerald-400 animate-spin"></div>
+              <div class="w-8 h-8 rounded-full border-[3px] border-emerald-200 dark:border-emerald-800 border-t-emerald-700 dark:border-t-emerald-400 animate-spin"></div>
               <p class="text-xs font-extrabold text-emerald-900 dark:text-emerald-200">${escapeHTML(t('signingInTitle'))}</p>
               <p class="text-[11px] font-medium text-slate-600 dark:text-slate-300">${escapeHTML(t('signingInHint'))}</p>
             </div>
@@ -1229,7 +1527,7 @@ function renderLogin(root) {
               <div class="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/35 border border-rose-200 dark:border-rose-800 text-left space-y-1 animate-fade-in" role="alert">
                 <div class="flex items-start justify-between gap-2">
                   <p class="text-xs font-extrabold text-rose-800 dark:text-rose-200">⚠️ ${escapeHTML(t('signInFailedTitle'))}</p>
-                  <button type="button" onclick="state.loginError=''; render();" class="text-[11px] font-bold text-rose-700 dark:text-rose-300 hover:underline shrink-0" aria-label="Dismiss">✕</button>
+                  <button type="button" data-action="dismiss-login-error" class="text-[11px] font-bold text-rose-700 dark:text-rose-300 hover:underline shrink-0" aria-label="Dismiss">✕</button>
                 </div>
                 <p class="text-[11px] font-medium text-rose-700 dark:text-rose-300 leading-snug">${escapeHTML(state.loginError)}</p>
                 <p class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">${escapeHTML(t('signInRetryHint'))}</p>
@@ -1250,8 +1548,8 @@ function renderLogin(root) {
               <div class="text-xl">⚠️</div>
               <p class="text-xs font-extrabold text-rose-800 dark:text-rose-200">${escapeHTML(t('authServerUnavailableTitle'))}</p>
               <p class="text-[11px] font-medium text-rose-700 dark:text-rose-300 leading-relaxed">${escapeHTML(t('authServerUnavailableHint'))}</p>
-              <p class="text-[10px] font-semibold text-rose-600 dark:text-rose-400">${escapeHTML(state.authConfig.loadError)}</p>
-              <button type="button" onclick="retryAuthConfigLoad()" class="mt-1 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition">
+              <p class="text-[10px] font-semibold text-rose-700 dark:text-rose-300">${escapeHTML(state.authConfig.loadError)}</p>
+              <button type="button" data-action="retry-auth-config" class="mt-1 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold transition">
                 ${escapeHTML(t('retryConnection'))}
               </button>
             </div>
@@ -1267,7 +1565,10 @@ function renderLogin(root) {
         </div>
 
         <p class="text-center text-[11px] font-semibold text-slate-600 dark:text-slate-300 pb-1">
-          ${escapeHTML(t('loginPrivacyFooter'))}
+          ${escapeHTML(t('loginPrivacyFooter'))} •
+          <a href="/privacy" class="underline text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 font-bold">
+            ${escapeHTML(t('privacyPolicy'))}
+          </a>
         </p>
       </div>
     </div>
@@ -1391,10 +1692,12 @@ function initGoogleIdentityButton() {
           state.activeTab = 'home';
           hydrateFromServer(payload);
           startLiveSync();
-          if (state.userCoords.lat !== null && state.userCoords.lng !== null) {
-            syncResolvedCoords(state.userCoords.lat, state.userCoords.lng);
-          } else {
-            requestBrowserLocation(syncResolvedCoords);
+          if (state.locationPrivacy !== false) {
+            if (state.userCoords.lat !== null && state.userCoords.lng !== null) {
+              syncResolvedCoords(state.userCoords.lat, state.userCoords.lng);
+            } else {
+              requestBrowserLocation(syncResolvedCoords);
+            }
           }
           render();
           showToast(t('welcomeToast'));
@@ -1428,7 +1731,7 @@ function initGoogleIdentityButton() {
         target.innerHTML = `
           <div class="w-full max-w-[300px] p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 space-y-2 text-center">
             <p class="text-xs font-semibold text-rose-700 dark:text-rose-300">${escapeHTML(t('gsiLoadError'))}</p>
-            <button type="button" onclick="retryGoogleScriptLoad()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition">
+            <button type="button" data-action="retry-gsi" class="px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold transition">
               ${escapeHTML(t('gsiRetryBtn'))}
             </button>
           </div>
@@ -1442,56 +1745,69 @@ function initGoogleIdentityButton() {
    6. MAIN APP SHELL (Header, Scroll Area & Bottom Navigation Bar)
    ========================================================================= */
 function renderMainApp(root) {
+  const prevTabContainer = document.getElementById('tabContent');
+  const isSameView =
+    lastRenderedRoute.screen === 'main' &&
+    lastRenderedRoute.activeTab === state.activeTab &&
+    (state.activeTab !== 'home' || lastRenderedRoute.homeSubTab === state.homeSubTab);
+  const prevScrollTop = isSameView && prevTabContainer ? prevTabContainer.scrollTop : 0;
+
+  lastRenderedRoute = {
+    screen: 'main',
+    activeTab: state.activeTab,
+    homeSubTab: state.homeSubTab
+  };
+
   root.innerHTML = `
     <header class="px-4 py-3 bg-[#FAF9F6] dark:bg-slate-900 border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between shrink-0">
-      <button onclick="openDrawer()" class="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-slate-200 shadow-xs active:scale-95 transition" aria-label="Open Menu">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 6h16M4 12h12M4 18h16"/></svg>
+      <button type="button" data-action="open-drawer" class="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-slate-200 shadow-xs active:scale-95 transition" aria-label="Open Menu">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M4 6h16M4 12h12M4 18h16"/></svg>
       </button>
 
-      <button onclick="state.activeTab='home'; state.homeSubTab='feed'; render();" class="flex items-center gap-2">
+      <button type="button" data-action="go-home-feed" class="flex items-center gap-2">
         ${getSahwellLogoSVG(28)}
-        <span class="font-extrabold text-lg tracking-tight text-slate-900 dark:text-white">${t('appName')}</span>
+        <span class="font-extrabold text-lg tracking-tight text-slate-900 dark:text-white">${escapeHTML(t('appName'))}</span>
       </button>
 
       <div class="flex items-center gap-2">
-        <button id="headerSyncBtn" type="button" onclick="refreshDataFromServer(false)" ${state.isSyncing ? 'disabled' : ''} class="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-300 hover:border-emerald-300 dark:hover:border-emerald-700 shadow-xs active:scale-95 transition flex items-center justify-center disabled:opacity-70" title="${escapeHTML(t('syncTooltip'))}" aria-label="${escapeHTML(t('syncTooltip'))}">
-          <svg id="headerSyncIcon" class="w-4 h-4 ${state.isSyncing ? 'animate-spin text-emerald-600 dark:text-emerald-400' : ''}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+        <button id="headerSyncBtn" type="button" data-action="sync-now" ${state.isSyncing ? 'disabled' : ''} class="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-300 hover:border-emerald-300 dark:hover:border-emerald-700 shadow-xs active:scale-95 transition flex items-center justify-center disabled:opacity-70" title="${escapeHTML(t('syncTooltip'))}" aria-label="${escapeHTML(t('syncTooltip'))}">
+          <svg id="headerSyncIcon" class="w-4 h-4 ${state.isSyncing ? 'animate-spin text-emerald-700 dark:text-emerald-400' : ''}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
             <path d="M3 3v5h5" />
             <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
             <path d="M16 16h5v5" />
           </svg>
         </button>
-        <button type="button" onclick="state.activeTab='home'; state.homeSubTab='map'; render();" class="inline-flex items-center gap-1 h-9 px-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100/70 dark:hover:bg-emerald-900/50 text-xs font-extrabold active:scale-95 transition">
+        <button type="button" data-action="go-home-map" class="inline-flex items-center gap-1 h-9 px-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100/70 dark:hover:bg-emerald-900/50 text-xs font-extrabold active:scale-95 transition">
           <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
             <circle cx="12" cy="10" r="3" />
           </svg>
-          <span>${state.radiusKm} ${t('km')}</span>
+          <span>${state.radiusKm} ${escapeHTML(t('km'))}</span>
         </button>
       </div>
     </header>
 
     <main id="tabContent" class="flex-1 overflow-y-auto no-scrollbar pb-24"></main>
 
-    <nav class="absolute bottom-0 left-0 right-0 h-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200/80 dark:border-slate-800 px-3 pb-2 flex items-center justify-around z-30">
-      <button onclick="state.activeTab='home'; render();" class="flex flex-col items-center justify-center gap-0.5 w-16 ${state.activeTab === 'home' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">
-        <span class="text-xl">🏠</span>
-        <span class="text-[11px] font-extrabold">${t('home')}</span>
+    <nav class="absolute bottom-0 left-0 right-0 h-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200/80 dark:border-slate-800 px-3 pb-2 flex items-center justify-around z-30" aria-label="Main navigation">
+      <button type="button" data-action="set-tab" data-tab="home" class="flex flex-col items-center justify-center gap-0.5 w-16 ${state.activeTab === 'home' ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-300'}" aria-current="${state.activeTab === 'home' ? 'page' : 'false'}">
+        <span class="text-xl" aria-hidden="true">🏠</span>
+        <span class="text-[11px] font-extrabold">${escapeHTML(t('home'))}</span>
       </button>
 
-      <button onclick="openCreatePostModal()" class="w-14 h-14 -mt-6 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white text-2xl font-extrabold shadow-lg border-4 border-[#FAF9F6] dark:border-slate-900 flex items-center justify-center active:scale-90 transition" title="Create Post">
+      <button type="button" data-action="open-create-post" class="w-14 h-14 -mt-6 rounded-full bg-gradient-to-br from-emerald-700 to-teal-700 text-white text-2xl font-extrabold shadow-lg border-4 border-[#FAF9F6] dark:border-slate-900 flex items-center justify-center active:scale-90 transition" title="${escapeHTML(t('newPost'))}" aria-label="${escapeHTML(t('newPost'))}">
         +
       </button>
 
-      <button onclick="state.activeTab='community'; render();" class="flex flex-col items-center justify-center gap-0.5 w-16 ${state.activeTab === 'community' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">
-        <span class="text-xl">🤝</span>
-        <span class="text-[11px] font-extrabold">${t('community')}</span>
+      <button type="button" data-action="set-tab" data-tab="community" class="flex flex-col items-center justify-center gap-0.5 w-16 ${state.activeTab === 'community' ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-300'}" aria-current="${state.activeTab === 'community' ? 'page' : 'false'}">
+        <span class="text-xl" aria-hidden="true">🤝</span>
+        <span class="text-[11px] font-extrabold">${escapeHTML(t('community'))}</span>
       </button>
 
-      <button onclick="state.activeTab='levels'; render();" class="flex flex-col items-center justify-center gap-0.5 w-16 ${state.activeTab === 'levels' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">
-        <span class="text-xl">📊</span>
-        <span class="text-[11px] font-extrabold">${t('levels')}</span>
+      <button type="button" data-action="set-tab" data-tab="levels" class="flex flex-col items-center justify-center gap-0.5 w-16 ${state.activeTab === 'levels' ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-300'}" aria-current="${state.activeTab === 'levels' ? 'page' : 'false'}">
+        <span class="text-xl" aria-hidden="true">📊</span>
+        <span class="text-[11px] font-extrabold">${escapeHTML(t('levels'))}</span>
       </button>
     </nav>
   `;
@@ -1503,6 +1819,10 @@ function renderMainApp(root) {
     renderCommunityTab(tabContainer, false);
   } else if (state.activeTab === 'levels') {
     renderLevelsTab(tabContainer);
+  }
+
+  if (tabContainer && prevScrollTop > 0) {
+    tabContainer.scrollTop = prevScrollTop;
   }
 }
 
@@ -1517,12 +1837,12 @@ function renderHomeTab(container) {
   ];
   container.innerHTML = `
     <div class="p-4 space-y-4 animate-fade-in">
-      <div class="grid grid-cols-3 p-1 rounded-2xl bg-slate-200/70 dark:bg-slate-800 gap-1">
+      <div class="grid grid-cols-3 p-1 rounded-2xl bg-slate-200/70 dark:bg-slate-800 gap-1" role="tablist">
         ${subTabs
           .map(
             (tab) => `
-          <button onclick="state.homeSubTab='${tab.id}'; render();" class="py-2 px-2 rounded-xl text-[11px] font-extrabold transition ${state.homeSubTab === tab.id ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs' : 'text-slate-500 dark:text-slate-400'}">
-            ${tab.label}
+          <button type="button" role="tab" aria-selected="${state.homeSubTab === tab.id ? 'true' : 'false'}" data-action="set-subtab" data-subtab="${tab.id}" class="py-2 px-2 rounded-xl text-[11px] font-extrabold transition ${state.homeSubTab === tab.id ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs' : 'text-slate-600 dark:text-slate-300'}">
+            ${escapeHTML(tab.label)}
           </button>
         `
           )
@@ -1557,8 +1877,8 @@ function renderFeedView(container) {
       ${cats
         .map(
           (c) => `
-        <button onclick="state.feedFilter='${c}'; render();" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap border transition ${state.feedFilter === c ? 'bg-slate-900 dark:bg-emerald-600 text-white border-transparent' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'}">
-          ${c === 'All' ? t('allNearby') : `${getCategoryBadge(c).icon} ${tCategory(c)}`}
+        <button type="button" data-action="set-feed-filter" data-filter="${c}" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap border transition ${state.feedFilter === c ? 'bg-slate-900 dark:bg-emerald-700 text-white border-transparent' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'}">
+          ${c === 'All' ? escapeHTML(t('allNearby')) : `${getCategoryBadge(c).icon} ${escapeHTML(tCategory(c))}`}
         </button>
       `
         )
@@ -1571,8 +1891,8 @@ function renderFeedView(container) {
           ? `
         <div class="bg-white dark:bg-slate-800 rounded-3xl p-8 text-center border border-slate-100 dark:border-slate-700 space-y-2">
           <div class="text-3xl">🌿</div>
-          <p class="text-sm font-extrabold text-slate-800 dark:text-slate-100">${t('emptyFeedTitle')}</p>
-          <p class="text-xs text-slate-400 leading-relaxed max-w-xs mx-auto">${t('emptyFeedHint').replace('{radius}', state.radiusKm)}</p>
+          <p class="text-sm font-extrabold text-slate-800 dark:text-slate-100">${escapeHTML(t('emptyFeedTitle'))}</p>
+          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed max-w-xs mx-auto">${escapeHTML(t('emptyFeedHint').replace('{radius}', String(state.radiusKm)))}</p>
         </div>
       `
           : visible
@@ -1586,32 +1906,32 @@ function renderFeedView(container) {
                 return `
           <article class="bg-white dark:bg-slate-800 rounded-3xl p-4 shadow-sm border border-slate-100 dark:border-slate-700 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
-              <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold ${isNeed ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'}">
-                ${isNeed ? '🆘 NEED' : '💚 GIVE HELP'} • ${badge.icon} ${escapeHTML(tCategory(post.category))}
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold ${isNeed ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-200' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-200'}">
+                ${isNeed ? `🆘 ${escapeHTML(t('needBadge'))}` : `💚 ${escapeHTML(t('giveHelpBadge'))}`} • ${badge.icon} ${escapeHTML(tCategory(post.category))}
               </span>
-              <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-700 ${rem === 'Expired' ? 'text-rose-500' : 'text-slate-500 dark:text-slate-300'}">
-                ⏱ ${rem === 'Expired' ? t('expired') : `${t('valid24h')} • ${rem}`}
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-700 ${rem === 'Expired' ? 'text-rose-700 dark:text-rose-300' : 'text-slate-600 dark:text-slate-300'}">
+                ⏱ ${rem === 'Expired' ? escapeHTML(t('expired')) : `${escapeHTML(t('valid24h'))} • ${escapeHTML(rem)}`}
               </span>
             </div>
 
             <h3 class="text-[15px] font-extrabold leading-snug text-slate-900 dark:text-white">${escapeHTML(post.title)}</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-300 leading-relaxed">${escapeHTML(post.reason)}</p>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHTML(post.reason)}</p>
 
             ${post.image ? `<img src="${escapeHTML(post.image)}" alt="Post media" class="w-full h-36 object-cover rounded-2xl border border-slate-100 dark:border-slate-700" />` : ''}
 
             <div class="pt-2 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between gap-2">
               <div class="min-w-0">
                 <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100 truncate">${escapeHTML(post.author)}</div>
-                <div class="text-[11px] font-semibold text-slate-400">📍 ${distLabel} • ${post.replies.length} ${replyWord}</div>
+                <div class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">📍 ${escapeHTML(distLabel)} • ${post.replies.length} ${escapeHTML(replyWord)}</div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 ${
                   post.isOwner
-                    ? `<button onclick="deleteFeedPost('${escapeHTML(post.id)}')" class="px-3 py-2 rounded-full text-xs font-extrabold bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-rose-100 hover:text-rose-700 transition">Resolve ✓</button>`
-                    : ''
+                    ? `<button type="button" data-action="delete-feed-post" data-id="${escapeHTML(post.id)}" class="px-3 py-2 rounded-full text-xs font-extrabold bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-rose-100 hover:text-rose-700 transition">${escapeHTML(t('resolveBtn'))}</button>`
+                    : `<button type="button" data-action="open-report-feed" data-id="${escapeHTML(post.id)}" aria-label="${escapeHTML(t('reportBtn'))}" title="${escapeHTML(t('reportBtn'))}" class="px-2.5 py-2 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-rose-100 hover:text-rose-700 dark:hover:bg-rose-950/60 dark:hover:text-rose-300 transition">🚩</button>`
                 }
-                <button onclick="openHelpModal('${escapeHTML(post.id)}')" class="px-4 py-2 rounded-full text-xs font-extrabold text-white shadow-sm active:scale-95 transition ${isNeed ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-600 hover:bg-emerald-700'}">
-                  ${t('helpNow')}
+                <button type="button" data-action="open-help-modal" data-id="${escapeHTML(post.id)}" class="px-4 py-2 rounded-full text-xs font-extrabold text-white shadow-sm active:scale-95 transition ${isNeed ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-700 hover:bg-emerald-800'}">
+                  ${escapeHTML(t('helpNow'))}
                 </button>
               </div>
             </div>
@@ -1626,7 +1946,7 @@ function renderFeedView(container) {
 
 async function deleteFeedPost(postId) {
   try {
-    const res = await apiRequest(`/api/feed/${encodeURIComponent(postId)}`, { method: 'DELETE' });
+    const res = await apiRequest(appendCoordsQuery(`/api/feed/${encodeURIComponent(postId)}`), { method: 'DELETE' });
     state.feedPosts = res.feedPosts;
     state.activityLog = res.activityLog;
     render();
@@ -1634,6 +1954,70 @@ async function deleteFeedPost(postId) {
   } catch (err) {
     showToast(err.message, 'error');
   }
+}
+
+function hashIdToUnit(id) {
+  const str = String(id || '');
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0) / 4294967295;
+}
+
+function computeJitteredMapPins(posts) {
+  if (!Array.isArray(posts) || posts.length === 0) return [];
+  const sorted = [...posts].sort((a, b) => String(a.id).localeCompare(String(b.id)));
+  const clusters = [];
+  const threshold = 9;
+
+  for (const post of sorted) {
+    const px = Number(post.x);
+    const py = Number(post.y);
+    let targetCluster = null;
+    for (const cl of clusters) {
+      const dist = Math.hypot(px - cl.cx, py - cl.cy);
+      if (dist < threshold) {
+        targetCluster = cl;
+        break;
+      }
+    }
+    if (targetCluster) {
+      const n = targetCluster.items.length;
+      targetCluster.cx = (targetCluster.cx * n + px) / (n + 1);
+      targetCluster.cy = (targetCluster.cy * n + py) / (n + 1);
+      targetCluster.items.push(post);
+    } else {
+      clusters.push({ cx: px, cy: py, items: [post] });
+    }
+  }
+
+  const posMap = new Map();
+  const clampPin = (val) => Math.max(10, Math.min(90, Number(val.toFixed(1))));
+
+  for (const cl of clusters) {
+    if (cl.items.length === 1) {
+      const p = cl.items[0];
+      posMap.set(p.id, { dispX: clampPin(Number(p.x)), dispY: clampPin(Number(p.y)) });
+    } else {
+      const k = cl.items.length;
+      const baseAngle = hashIdToUnit(cl.items[0].id) * Math.PI * 2;
+      const ringRadius = Math.min(12, 6.2 + k * 0.9);
+      cl.items.forEach((p, idx) => {
+        const angle = baseAngle + (2 * Math.PI * idx) / k;
+        posMap.set(p.id, {
+          dispX: clampPin(cl.cx + ringRadius * Math.cos(angle)),
+          dispY: clampPin(cl.cy + ringRadius * Math.sin(angle))
+        });
+      });
+    }
+  }
+
+  return posts.map((p) => {
+    const pos = posMap.get(p.id) || { dispX: p.x, dispY: p.y };
+    return { ...p, dispX: pos.dispX, dispY: pos.dispY };
+  });
 }
 
 function renderMapView(container) {
@@ -1645,14 +2029,15 @@ function renderMapView(container) {
     if (state.mapFilter !== 'All' && p.category !== state.mapFilter) return false;
     return true;
   });
-  const selected = filtered.find((p) => p.id === state.selectedMapPinId) || filtered[0] || null;
+  const jittered = computeJitteredMapPins(filtered);
+  const selected = jittered.find((p) => p.id === state.selectedMapPinId) || jittered[0] || null;
 
   container.innerHTML = `
     <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 shadow-sm border border-slate-100 dark:border-slate-700 space-y-3">
       <div class="flex items-center justify-between">
-        <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100">Nearby Radar (${state.radiusKm} ${t('km')})</span>
-        <span class="px-2.5 py-1 rounded-full bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300 text-[10px] font-extrabold">
-          ${state.locationPrivacy ? `🟢 ${filtered.length} ${t('activePins')}` : `👻 ${t('ghostMode')}`}
+        <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100">${escapeHTML(t('nearbyRadar'))} (${state.radiusKm} ${escapeHTML(t('km'))})</span>
+        <span class="px-2.5 py-1 rounded-full bg-sky-100 dark:bg-sky-950/70 text-sky-800 dark:text-sky-200 text-[10px] font-extrabold">
+          ${state.locationPrivacy ? `🟢 ${jittered.length} ${escapeHTML(t('activePins'))}` : `👻 ${escapeHTML(t('ghostMode'))}`}
         </span>
       </div>
 
@@ -1660,8 +2045,8 @@ function renderMapView(container) {
         ${cats
           .map(
             (c) => `
-          <button onclick="state.mapFilter='${c}'; render();" class="px-3 py-1 rounded-full text-[11px] font-extrabold whitespace-nowrap border ${state.mapFilter === c ? 'bg-slate-900 dark:bg-emerald-600 text-white border-transparent' : 'bg-slate-50 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-600'}">
-            ${c === 'All' ? t('all') : `${getCategoryBadge(c).icon} ${tCategory(c)}`}
+          <button type="button" data-action="set-map-filter" data-filter="${c}" class="px-3 py-1 rounded-full text-[11px] font-extrabold whitespace-nowrap border ${state.mapFilter === c ? 'bg-slate-900 dark:bg-emerald-700 text-white border-transparent' : 'bg-slate-50 dark:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-600'}">
+            ${c === 'All' ? escapeHTML(t('all')) : `${getCategoryBadge(c).icon} ${escapeHTML(tCategory(c))}`}
           </button>
         `
           )
@@ -1672,21 +2057,21 @@ function renderMapView(container) {
         <div class="absolute inset-[46px] rounded-full border border-dashed border-slate-400/40 pointer-events-none"></div>
         <div class="absolute inset-[94px] rounded-full border border-dashed border-slate-400/40 pointer-events-none"></div>
 
-        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center z-10">
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center z-10 pointer-events-none">
           <div class="w-4 h-4 rounded-full bg-sky-600 border-2 border-white shadow"></div>
-          <span class="text-[9px] font-extrabold bg-white dark:bg-slate-800 px-1.5 rounded-full mt-0.5 shadow-xs">You</span>
+          <span class="text-[9px] font-extrabold bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-1.5 rounded-full mt-0.5 shadow-xs">${escapeHTML(t('youLabel'))}</span>
         </div>
 
-        ${filtered
+        ${jittered
           .map((p) => {
             const badge = getCategoryBadge(p.category);
             const isSel = selected && selected.id === p.id;
             return `
-            <button onclick="state.selectedMapPinId='${escapeHTML(p.id)}'; render();" style="left:${p.x}%; top:${p.y}%;" class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center z-20 transition-transform ${isSel ? 'scale-115' : 'hover:scale-110'}">
+            <button type="button" data-action="select-map-pin" data-id="${escapeHTML(p.id)}" aria-label="${escapeHTML(p.title)} (${p.distance} ${escapeHTML(t('km'))})" style="left:${p.dispX}%; top:${p.dispY}%;" class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center z-20 transition-transform ${isSel ? 'scale-[1.15]' : 'hover:scale-110'}">
               <div style="background:${badge.pinBg};" class="w-8 h-8 rounded-full text-white flex items-center justify-center text-sm border-2 border-white shadow-md">
                 ${badge.icon}
               </div>
-              <span class="text-[9px] font-extrabold bg-white/95 dark:bg-slate-800/95 px-1.5 rounded-md mt-0.5 shadow-xs">${p.distance} ${t('km')}</span>
+              <span class="text-[9px] font-extrabold bg-white/95 dark:bg-slate-800/95 text-slate-800 dark:text-slate-100 px-1.5 rounded-md mt-0.5 shadow-xs">${p.distance} ${escapeHTML(t('km'))}</span>
             </button>
           `;
           })
@@ -1698,19 +2083,19 @@ function renderMapView(container) {
           ? `
         <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between gap-2">
           <div class="min-w-0">
-            <div class="text-[10px] font-extrabold text-emerald-600">${escapeHTML(selected.type)} • ${selected.distance} ${t('km')}</div>
+            <div class="text-[10px] font-extrabold text-emerald-700 dark:text-emerald-400">${escapeHTML(selected.type)} • ${selected.distance} ${escapeHTML(t('km'))}</div>
             <div class="text-xs font-extrabold truncate text-slate-900 dark:text-white">${escapeHTML(selected.title)}</div>
-            <div class="text-[11px] text-slate-400">By ${escapeHTML(selected.author)}</div>
+            <div class="text-[11px] text-slate-600 dark:text-slate-300">${escapeHTML(t('byAuthor'))} ${escapeHTML(selected.author)}</div>
           </div>
-          <button onclick="openHelpModal('${escapeHTML(selected.id)}')" class="shrink-0 px-3.5 py-2 rounded-full bg-emerald-600 text-white text-xs font-extrabold">
-            ${t('helpNow')}
+          <button type="button" data-action="open-help-modal" data-id="${escapeHTML(selected.id)}" class="shrink-0 px-3.5 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold">
+            ${escapeHTML(t('helpNow'))}
           </button>
         </div>
       `
           : `
         <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700 text-center space-y-1">
-          <p class="text-xs font-extrabold text-slate-700 dark:text-slate-200">${t('emptyMapTitle')}</p>
-          <p class="text-[11px] text-slate-400 leading-relaxed">${t('emptyMapHint')}</p>
+          <p class="text-xs font-extrabold text-slate-700 dark:text-slate-200">${escapeHTML(t('emptyMapTitle'))}</p>
+          <p class="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHTML(t('emptyMapHint'))}</p>
         </div>
       `
       }
@@ -1719,7 +2104,7 @@ function renderMapView(container) {
 }
 
 /* =========================================================================
-   8. HELP NOW MODAL (Text Reply + Real Mic / Fallback Voice Note)
+   8. HELP NOW MODAL (Text Reply + Real Mic Voice Note + Delete Own Reply)
    ========================================================================= */
 let voiceRecTimer = null;
 let voiceRecSecs = 0;
@@ -1727,7 +2112,35 @@ let activeMediaRecorder = null;
 let recordedChunks = [];
 let isRequestingMic = false;
 
+function stopActiveVoiceRecording() {
+  clearInterval(voiceRecTimer);
+  voiceRecTimer = null;
+  voiceRecSecs = 0;
+  isRequestingMic = false;
+  if (activeMediaRecorder) {
+    const rec = activeMediaRecorder;
+    activeMediaRecorder = null;
+    try {
+      rec.onstop = null;
+      rec.ondataavailable = null;
+    } catch {}
+    if (rec.state !== 'inactive') {
+      try {
+        rec.stop();
+      } catch {}
+    }
+    if (rec._stream) {
+      try {
+        rec._stream.getTracks().forEach((tr) => tr.stop());
+      } catch {}
+    }
+  }
+  recordedChunks = [];
+}
+
 function openModal(html) {
+  stopActiveVoiceRecording();
+  activeModalSession += 1;
   const overlay = document.getElementById('modalOverlay');
   const content = document.getElementById('modalContent');
   if (!overlay || !content) return;
@@ -1736,24 +2149,8 @@ function openModal(html) {
 }
 
 function closeModal() {
-  clearInterval(voiceRecTimer);
-  voiceRecTimer = null;
-  voiceRecSecs = 0;
-  isRequestingMic = false;
-  if (activeMediaRecorder) {
-    if (activeMediaRecorder.state !== 'inactive') {
-      try {
-        activeMediaRecorder.stop();
-      } catch {}
-    }
-    if (activeMediaRecorder._stream) {
-      try {
-        activeMediaRecorder._stream.getTracks().forEach((tr) => tr.stop());
-      } catch {}
-    }
-  }
-  activeMediaRecorder = null;
-  recordedChunks = [];
+  stopActiveVoiceRecording();
+  activeModalSession += 1;
   const overlay = document.getElementById('modalOverlay');
   if (overlay) overlay.classList.add('hidden');
 }
@@ -1768,30 +2165,37 @@ function openHelpModal(postId) {
   openModal(`
     <div class="p-5 space-y-4 overflow-y-auto">
       <div class="flex items-center justify-between">
-        <span class="px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold">24H VALID THREAD</span>
-        <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">✕</button>
+        <span class="px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-200 text-[10px] font-extrabold">${escapeHTML(t('valid24hThread'))}</span>
+        <button type="button" data-action="close-modal" aria-label="Close" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-200">✕</button>
       </div>
 
       <div>
         <h3 class="text-base font-extrabold text-slate-900 dark:text-white">${escapeHTML(post.title)}</h3>
-        <p class="text-xs text-slate-500 mt-0.5">Posted by ${escapeHTML(post.author)} • ${distMeta}</p>
+        <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">${escapeHTML(t('byAuthor'))} ${escapeHTML(post.author)} • ${escapeHTML(distMeta)}</p>
       </div>
 
       <div class="max-h-48 overflow-y-auto space-y-2">
         ${
           post.replies.length === 0
             ? `
-          <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800 text-center text-xs text-slate-400">
-            ${t('emptyReplies')}
+          <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800 text-center text-xs text-slate-600 dark:text-slate-300">
+            ${escapeHTML(t('emptyReplies'))}
           </div>
         `
             : post.replies
                 .map(
                   (r) => `
           <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 space-y-1.5">
-            <div class="flex justify-between text-[11px] font-extrabold">
+            <div class="flex items-center justify-between gap-2 text-[11px] font-extrabold">
               <span>${escapeHTML(r.author)}</span>
-              <span class="text-slate-400">${escapeHTML(r.time)}</span>
+              <div class="flex items-center gap-2">
+                <span class="text-slate-600 dark:text-slate-300">${escapeHTML(r.time)}</span>
+                ${
+                  r.isOwner
+                    ? `<button type="button" data-action="delete-feed-reply" data-post-id="${escapeHTML(post.id)}" data-reply-id="${escapeHTML(r.id)}" aria-label="${escapeHTML(t('deleteBtn'))}" title="${escapeHTML(t('deleteBtn'))}" class="text-slate-600 dark:text-slate-300 hover:text-rose-700 dark:hover:text-rose-300 transition">🗑️</button>`
+                    : ''
+                }
+              </div>
             </div>
             <div class="text-xs text-slate-700 dark:text-slate-200">${r.isVoice ? `🎙️ <em>${escapeHTML(r.text)}</em>` : escapeHTML(r.text)}</div>
             ${r.audioUrl ? `<audio controls preload="none" src="${escapeHTML(r.audioUrl)}" class="w-full h-8"></audio>` : ''}
@@ -1803,20 +2207,39 @@ function openHelpModal(postId) {
       </div>
 
       <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 flex items-center justify-between gap-2">
-        <span id="voiceStatusLabel" class="text-xs font-bold text-slate-600 dark:text-slate-300">🎙️ Quick Voice Note</span>
-        <button id="voiceRecBtn" onclick="toggleVoiceNote('${escapeHTML(post.id)}')" class="px-3.5 py-1.5 rounded-full bg-slate-900 dark:bg-emerald-600 text-white text-xs font-extrabold">
-          Mic
+        <span id="voiceStatusLabel" class="text-xs font-bold text-slate-700 dark:text-slate-200">🎙️ ${escapeHTML(t('quickVoiceNote'))}</span>
+        <button id="voiceRecBtn" type="button" data-action="toggle-voice-note" data-id="${escapeHTML(post.id)}" class="px-3.5 py-1.5 rounded-full bg-slate-900 dark:bg-emerald-700 text-white text-xs font-extrabold">
+          ${escapeHTML(t('micBtn'))}
         </button>
       </div>
 
       <div class="flex gap-2">
-        <input id="helpReplyInput" type="text" placeholder="Write how you can help..." onkeydown="if(event.key==='Enter'){event.preventDefault();submitHelpReply('${escapeHTML(post.id)}');}" class="flex-1 px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold outline-none border border-slate-200 dark:border-slate-700" />
-        <button onclick="submitHelpReply('${escapeHTML(post.id)}')" class="px-4 py-2.5 rounded-2xl bg-emerald-600 text-white text-xs font-extrabold">
-          ${t('sendHelp')}
+        <input id="helpReplyInput" type="text" data-enter-action="submit-help-reply" data-id="${escapeHTML(post.id)}" placeholder="${escapeHTML(t('writeHelpPh'))}" class="flex-1 px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold outline-none border border-slate-200 dark:border-slate-700" />
+        <button type="button" data-action="submit-help-reply" data-id="${escapeHTML(post.id)}" class="px-4 py-2.5 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold">
+          ${escapeHTML(t('sendHelp'))}
         </button>
       </div>
     </div>
   `);
+}
+
+async function deleteFeedReply(postId, replyId) {
+  try {
+    const res = await apiRequest(
+      appendCoordsQuery(`/api/feed/${encodeURIComponent(postId)}/replies/${encodeURIComponent(replyId)}`),
+      { method: 'DELETE' }
+    );
+    state.feedPosts = res.feedPosts;
+    state.activityLog = res.activityLog;
+    render();
+    const overlay = document.getElementById('modalOverlay');
+    if (overlay && !overlay.classList.contains('hidden')) {
+      openHelpModal(postId);
+    }
+    showToast(t('replyDeletedToast'), 'info');
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
 }
 
 async function toggleVoiceNote(postId) {
@@ -1831,10 +2254,19 @@ async function toggleVoiceNote(postId) {
       return;
     }
 
+    const sessionAtStart = activeModalSession;
     isRequestingMic = true;
     if (btn) btn.disabled = true;
+    let stream = null;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (sessionAtStart !== activeModalSession) {
+        try {
+          stream.getTracks().forEach((tr) => tr.stop());
+        } catch {}
+        isRequestingMic = false;
+        return;
+      }
       const recorder = new MediaRecorder(stream);
       recordedChunks = [];
       activeMediaRecorder = recorder;
@@ -1844,6 +2276,11 @@ async function toggleVoiceNote(postId) {
       recorder._stream = stream;
       recorder.start();
     } catch {
+      if (stream) {
+        try {
+          stream.getTracks().forEach((tr) => tr.stop());
+        } catch {}
+      }
       activeMediaRecorder = null;
       recordedChunks = [];
       showToast(t('micUnavailable'), 'error');
@@ -1852,33 +2289,43 @@ async function toggleVoiceNote(postId) {
       return;
     }
 
+    if (sessionAtStart !== activeModalSession) {
+      stopActiveVoiceRecording();
+      return;
+    }
+
     isRequestingMic = false;
     if (btn) btn.disabled = false;
     voiceRecSecs = 1;
-    if (lbl) lbl.textContent = '🔴 Recording... 0:01';
+    if (lbl) lbl.textContent = `🔴 ${t('recordingLabel')} 0:01`;
     if (btn) {
-      btn.textContent = 'Stop & Send';
-      btn.classList.remove('bg-slate-900', 'dark:bg-emerald-600');
+      btn.textContent = t('stopSendBtn');
+      btn.classList.remove('bg-slate-900', 'dark:bg-emerald-700');
       btn.classList.add('bg-rose-600');
     }
 
     voiceRecTimer = setInterval(() => {
+      if (sessionAtStart !== activeModalSession) {
+        stopActiveVoiceRecording();
+        return;
+      }
       voiceRecSecs++;
-      if (lbl) lbl.textContent = `🔴 Recording... 0:${String(voiceRecSecs).padStart(2, '0')}`;
+      if (lbl) lbl.textContent = `🔴 ${t('recordingLabel')} 0:${String(voiceRecSecs).padStart(2, '0')}`;
     }, 1000);
     return;
   }
 
+  const stopSession = activeModalSession;
   const dur = voiceRecSecs;
   clearInterval(voiceRecTimer);
   voiceRecTimer = null;
   voiceRecSecs = 0;
 
-  if (lbl) lbl.textContent = '🎙️ Quick Voice Note';
+  if (lbl) lbl.textContent = `🎙️ ${t('quickVoiceNote')}`;
   if (btn) {
-    btn.textContent = 'Mic';
+    btn.textContent = t('micBtn');
     btn.classList.remove('bg-rose-600');
-    btn.classList.add('bg-slate-900', 'dark:bg-emerald-600');
+    btn.classList.add('bg-slate-900', 'dark:bg-emerald-700');
     btn.disabled = true;
   }
 
@@ -1891,10 +2338,22 @@ async function toggleVoiceNote(postId) {
         rec.onstop = resolve;
         rec.stop();
       });
-      if (rec._stream) rec._stream.getTracks().forEach((tr) => tr.stop());
+      if (rec._stream) {
+        try {
+          rec._stream.getTracks().forEach((tr) => tr.stop());
+        } catch {}
+      }
+      if (stopSession !== activeModalSession) {
+        recordedChunks = [];
+        return;
+      }
       if (recordedChunks.length > 0) {
         const blob = new Blob(recordedChunks, { type: rec.mimeType || 'audio/webm' });
         const dataUrl = await blobToDataUrl(blob);
+        if (stopSession !== activeModalSession) {
+          recordedChunks = [];
+          return;
+        }
         const up = await apiRequest('/api/uploads', { method: 'POST', body: { dataUrl } });
         audioUrl = up.url || '';
       }
@@ -1903,8 +2362,10 @@ async function toggleVoiceNote(postId) {
     audioUrl = '';
   } finally {
     recordedChunks = [];
-    if (btn) btn.disabled = false;
+    if (btn && stopSession === activeModalSession) btn.disabled = false;
   }
+
+  if (stopSession !== activeModalSession) return;
 
   if (!audioUrl) {
     showToast(t('micUploadFailed'), 'error');
@@ -1912,7 +2373,7 @@ async function toggleVoiceNote(postId) {
   }
 
   try {
-    const res = await apiRequest(`/api/feed/${encodeURIComponent(postId)}/replies`, {
+    const res = await apiRequest(appendCoordsQuery(`/api/feed/${encodeURIComponent(postId)}/replies`), {
       method: 'POST',
       body: {
         text: `Voice note (0:${String(dur).padStart(2, '0')})`,
@@ -1924,7 +2385,9 @@ async function toggleVoiceNote(postId) {
     state.feedPosts = res.feedPosts;
     state.activityLog = res.activityLog;
     render();
-    openHelpModal(postId);
+    if (stopSession === activeModalSession) {
+      openHelpModal(postId);
+    }
     showToast('Voice note sent! 💚');
   } catch (err) {
     showToast(err.message, 'error');
@@ -1939,7 +2402,7 @@ async function submitHelpReply(postId) {
     return;
   }
   try {
-    const res = await apiRequest(`/api/feed/${encodeURIComponent(postId)}/replies`, {
+    const res = await apiRequest(appendCoordsQuery(`/api/feed/${encodeURIComponent(postId)}/replies`), {
       method: 'POST',
       body: { text: val, isVoice: false }
     });
@@ -1956,8 +2419,6 @@ async function submitHelpReply(postId) {
 /* =========================================================================
    9. CREATE POST MODAL (+ FAB: Need Help / Give Help + 30-Word Limit + Photo)
    ========================================================================= */
-let draftPost = { type: 'NEED', category: 'Food', title: '', reason: '', image: '' };
-
 function blobToDataUrl(blob) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -2102,8 +2563,8 @@ function openCreatePostModal() {
   openModal(`
     <div class="flex flex-col max-h-full overflow-hidden">
       <div class="px-5 pt-5 pb-3 flex items-center justify-between shrink-0 border-b border-slate-100 dark:border-slate-800">
-        <h3 class="text-base font-extrabold text-slate-900 dark:text-white">${t('newPost')}</h3>
-        <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">✕</button>
+        <h3 class="text-base font-extrabold text-slate-900 dark:text-white">${escapeHTML(t('newPost'))}</h3>
+        <button type="button" data-action="close-modal" aria-label="Close" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-200">✕</button>
       </div>
 
       <div id="createPostModalBody" class="p-5 space-y-3.5 overflow-y-auto flex-1">
@@ -2112,8 +2573,8 @@ function openCreatePostModal() {
             .map((tp) => {
               const active = draftPost.type === tp;
               return `
-              <button onclick="draftPost.type='${tp}'; openCreatePostModal();" class="py-2.5 rounded-2xl text-xs font-extrabold border-2 transition ${active ? (tp === 'NEED' ? 'border-rose-500 bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300' : 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300') : 'border-slate-200 dark:border-slate-700 text-slate-500'}">
-                ${tp === 'NEED' ? '🆘 Need Help' : '💚 Give Help'}
+              <button type="button" data-action="set-draft-type" data-type="${tp}" class="py-2.5 rounded-2xl text-xs font-extrabold border-2 transition ${active ? (tp === 'NEED' ? 'border-rose-500 bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300' : 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300') : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'}">
+                ${tp === 'NEED' ? `🆘 ${escapeHTML(t('needHelpBtn'))}` : `💚 ${escapeHTML(t('giveHelpBtn'))}`}
               </button>
             `;
             })
@@ -2121,15 +2582,15 @@ function openCreatePostModal() {
         </div>
 
         <div>
-          <label class="text-[11px] font-extrabold text-slate-400 uppercase block mb-1.5">Category</label>
+          <label class="text-[11px] font-extrabold text-slate-600 dark:text-slate-300 uppercase block mb-1.5">${escapeHTML(t('categoryLabel'))}</label>
           <div class="grid grid-cols-4 gap-1.5">
             ${cats
               .map((c) => {
                 const active = draftPost.category === c;
                 return `
-                <button onclick="draftPost.category='${c}'; openCreatePostModal();" class="p-2 rounded-xl border text-[11px] font-extrabold text-center transition ${active ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300' : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'}">
+                <button type="button" data-action="set-draft-category" data-category="${c}" class="p-2 rounded-xl border text-[11px] font-extrabold text-center transition ${active ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300' : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'}">
                   <div class="text-base">${getCategoryBadge(c).icon}</div>
-                  <div class="truncate">${tCategory(c)}</div>
+                  <div class="truncate">${escapeHTML(tCategory(c))}</div>
                 </button>
               `;
               })
@@ -2137,31 +2598,31 @@ function openCreatePostModal() {
           </div>
         </div>
 
-        <input type="text" placeholder="Short title (e.g., Need 2 water cans)" value="${escapeHTML(draftPost.title)}" oninput="draftPost.title=this.value" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold outline-none border border-slate-200 dark:border-slate-700" />
+        <input id="draftTitleInp" type="text" data-input-action="draft-title" placeholder="${escapeHTML(t('postTitlePh'))}" value="${escapeHTML(draftPost.title)}" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold outline-none border border-slate-200 dark:border-slate-700" />
 
         <div>
           <div class="flex justify-between text-[11px] font-extrabold mb-1">
-            <span class="text-slate-400">Reason</span>
-            <span id="postWordCount" class="${words >= 30 ? 'text-rose-500' : 'text-emerald-600'}">${words} / 30 words max</span>
+            <label for="draftReasonInp" class="text-slate-600 dark:text-slate-300">${escapeHTML(t('postReasonLabel'))}</label>
+            <span id="postWordCount" class="${words >= 30 ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'}">${words} / ${escapeHTML(t('wordsMaxSuffix'))}</span>
           </div>
-          <textarea rows="2" placeholder="Explain clearly in 30 words or less..." oninput="handleDraftReason(this)" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold outline-none border border-slate-200 dark:border-slate-700">${escapeHTML(draftPost.reason)}</textarea>
+          <textarea id="draftReasonInp" rows="2" data-input-action="draft-reason" placeholder="${escapeHTML(t('postReasonPh'))}" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold outline-none border border-slate-200 dark:border-slate-700">${escapeHTML(draftPost.reason)}</textarea>
         </div>
 
         <div class="space-y-2">
           <div class="flex gap-2">
-            <label class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-center cursor-pointer border border-slate-200 dark:border-slate-700">
-              📷 + Add Photo
-              <input type="file" accept="image/*" class="hidden" onchange="handleDraftPhotoUpload(event)" />
+            <label class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-center cursor-pointer border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200">
+              📷 ${escapeHTML(t('addPhotoBtn'))}
+              <input id="draftPhotoInput" type="file" accept="image/*" data-change-action="draft-photo" class="hidden" />
             </label>
-            ${draftPost.image ? `<button onclick="draftPost.image=''; openCreatePostModal();" class="px-3 py-2.5 rounded-2xl bg-rose-100 text-rose-700 text-xs font-extrabold">✕</button>` : ''}
+            ${draftPost.image ? `<button type="button" data-action="clear-draft-photo" aria-label="Remove photo" class="px-3 py-2.5 rounded-2xl bg-rose-100 text-rose-700 text-xs font-extrabold">✕</button>` : ''}
           </div>
           ${draftPost.image ? `<img src="${escapeHTML(draftPost.image)}" alt="Preview" class="w-full h-24 object-cover rounded-2xl" />` : ''}
         </div>
       </div>
 
       <div class="p-4 pt-3 border-t border-slate-100 dark:border-slate-800 shrink-0 bg-white dark:bg-slate-900">
-        <button id="submitFeedBtn" onclick="submitNewFeedPost()" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold tracking-wide shadow-lg">
-          POST TO NEARBY FEED
+        <button id="submitFeedBtn" type="button" data-action="submit-feed-post" class="w-full py-3.5 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold tracking-wide shadow-lg">
+          ${escapeHTML(t('postToFeedBtn'))}
         </button>
       </div>
     </div>
@@ -2181,7 +2642,10 @@ function handleDraftReason(el) {
   draftPost.reason = el.value;
   const cnt = document.getElementById('postWordCount');
   const len = el.value.trim() ? el.value.trim().split(/\s+/).length : 0;
-  if (cnt) cnt.textContent = `${len} / 30 words max`;
+  if (cnt) {
+    cnt.textContent = `${len} / ${t('wordsMaxSuffix')}`;
+    cnt.className = len >= 30 ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400';
+  }
 }
 
 async function handleDraftPhotoUpload(ev) {
@@ -2207,7 +2671,12 @@ async function submitNewFeedPost() {
       reason: draftPost.reason.trim(),
       image: draftPost.image
     };
-    if (state.userCoords && Number.isFinite(state.userCoords.lat) && Number.isFinite(state.userCoords.lng)) {
+    if (
+      state.locationPrivacy !== false &&
+      state.userCoords &&
+      Number.isFinite(state.userCoords.lat) &&
+      Number.isFinite(state.userCoords.lng)
+    ) {
       body.lat = state.userCoords.lat;
       body.lng = state.userCoords.lng;
     }
@@ -2233,8 +2702,6 @@ async function submitNewFeedPost() {
 /* =========================================================================
    10. COMMUNITY TAB (Tips, Media Upload, Thanks, Comments & Repost)
    ========================================================================= */
-let draftCommunity = { title: '', text: '', category: 'Tips & Tricks (Grow Plants)', image: '' };
-
 function renderCommunityTab(container, isEmbedded = false) {
   const cats = ['All', 'Tips & Tricks (Grow Plants)', 'Knowledge & Experience'];
   const filtered = state.communityPosts.filter((c) => {
@@ -2246,26 +2713,26 @@ function renderCommunityTab(container, isEmbedded = false) {
   container.innerHTML = `
     <div class="${isEmbedded ? 'space-y-3' : 'p-4 space-y-4 animate-fade-in'}">
       <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 shadow-sm border border-slate-100 dark:border-slate-700 space-y-2.5">
-        <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100">${t('shareTipHeading')}</div>
-        <input id="commTitleInp" type="text" value="${escapeHTML(draftCommunity.title)}" oninput="draftCommunity.title=this.value" placeholder="${t('shareTipTitlePh')}" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 text-xs font-bold outline-none border border-slate-200 dark:border-slate-700" />
-        <textarea id="commTextInp" rows="2" oninput="draftCommunity.text=this.value" placeholder="${t('shareTipTextPh')}" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 text-xs font-semibold outline-none border border-slate-200 dark:border-slate-700">${escapeHTML(draftCommunity.text)}</textarea>
+        <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100">${escapeHTML(t('shareTipHeading'))}</div>
+        <input id="commTitleInp" type="text" data-input-action="comm-title" value="${escapeHTML(draftCommunity.title)}" placeholder="${escapeHTML(t('shareTipTitlePh'))}" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 text-xs font-bold outline-none border border-slate-200 dark:border-slate-700" />
+        <textarea id="commTextInp" rows="2" data-input-action="comm-text" placeholder="${escapeHTML(t('shareTipTextPh'))}" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 text-xs font-semibold outline-none border border-slate-200 dark:border-slate-700">${escapeHTML(draftCommunity.text)}</textarea>
 
         <div class="flex gap-2">
-          <label class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-[11px] font-extrabold cursor-pointer">
-            📷 + Add Photo
-            <input type="file" accept="image/*" class="hidden" onchange="handleCommPhotoUpload(event)" />
+          <label class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-[11px] font-extrabold text-slate-700 dark:text-slate-200 cursor-pointer">
+            📷 ${escapeHTML(t('addPhotoBtn'))}
+            <input id="commPhotoInput" type="file" accept="image/*" data-change-action="comm-photo" class="hidden" />
           </label>
-          ${draftCommunity.image ? `<button onclick="draftCommunity.image=''; render();" class="px-2.5 py-1.5 rounded-xl bg-rose-100 text-rose-700 text-[11px] font-extrabold">✕</button>` : ''}
+          ${draftCommunity.image ? `<button type="button" data-action="clear-comm-photo" aria-label="Remove photo" class="px-2.5 py-1.5 rounded-xl bg-rose-100 text-rose-700 text-[11px] font-extrabold">✕</button>` : ''}
         </div>
         ${draftCommunity.image ? `<img src="${escapeHTML(draftCommunity.image)}" alt="Preview" class="w-full h-28 object-cover rounded-2xl" />` : ''}
 
         <div class="flex gap-2">
-          <select id="commCatSel" onchange="draftCommunity.category=this.value" class="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 text-[11px] font-extrabold border border-slate-200 dark:border-slate-700">
-            <option value="Tips & Tricks (Grow Plants)" ${draftCommunity.category === 'Tips & Tricks (Grow Plants)' ? 'selected' : ''}>🌱 Tips & Tricks (Grow Plants)</option>
-            <option value="Knowledge & Experience" ${draftCommunity.category === 'Knowledge & Experience' ? 'selected' : ''}>💡 Knowledge & Experience</option>
+          <select id="commCatSel" data-change-action="comm-category" aria-label="${escapeHTML(t('categoryLabel'))}" class="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 text-[11px] font-extrabold border border-slate-200 dark:border-slate-700">
+            <option value="Tips & Tricks (Grow Plants)" ${draftCommunity.category === 'Tips & Tricks (Grow Plants)' ? 'selected' : ''}>🌱 ${escapeHTML(t('catTipPlants'))}</option>
+            <option value="Knowledge & Experience" ${draftCommunity.category === 'Knowledge & Experience' ? 'selected' : ''}>💡 ${escapeHTML(t('catKnowledgeExp'))}</option>
           </select>
-          <button onclick="publishCommunityTip()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">
-            ${t('sharePost')}
+          <button type="button" data-action="publish-comm-tip" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold">
+            ${escapeHTML(t('sharePost'))}
           </button>
         </div>
       </div>
@@ -2274,8 +2741,8 @@ function renderCommunityTab(container, isEmbedded = false) {
         ${cats
           .map(
             (c) => `
-          <button onclick="state.communityFilter='${c}'; render();" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap border ${state.communityFilter === c ? 'bg-slate-900 dark:bg-emerald-600 text-white border-transparent' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'}">
-            ${c === 'All' ? t('allTopics') : c}
+          <button type="button" data-action="set-comm-filter" data-filter="${escapeHTML(c)}" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap border ${state.communityFilter === c ? 'bg-slate-900 dark:bg-emerald-700 text-white border-transparent' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'}">
+            ${c === 'All' ? escapeHTML(t('allTopics')) : escapeHTML(tCommunityCategory(c))}
           </button>
         `
           )
@@ -2288,28 +2755,29 @@ function renderCommunityTab(container, isEmbedded = false) {
             ? `
           <div class="bg-white dark:bg-slate-800 rounded-3xl p-8 text-center border border-slate-100 dark:border-slate-700 space-y-2">
             <div class="text-3xl">🌱</div>
-            <p class="text-sm font-extrabold text-slate-800 dark:text-slate-100">${t('emptyCommunityTitle')}</p>
-            <p class="text-xs text-slate-400 leading-relaxed max-w-xs mx-auto">${t('emptyCommunityHint')}</p>
+            <p class="text-sm font-extrabold text-slate-800 dark:text-slate-100">${escapeHTML(t('emptyCommunityTitle'))}</p>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed max-w-xs mx-auto">${escapeHTML(t('emptyCommunityHint'))}</p>
           </div>
         `
             : filtered
-                .map(
-                  (post) => `
+                .map((post) => {
+                  const avatarCls = post.avatarColor === 'bg-emerald-600' ? 'bg-emerald-700' : post.avatarColor || 'bg-emerald-700';
+                  return `
           <article class="bg-white dark:bg-slate-800 rounded-3xl p-4 shadow-sm border border-slate-100 dark:border-slate-700 space-y-2.5">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-full ${post.avatarColor || 'bg-emerald-600'} text-white text-xs font-extrabold flex items-center justify-center">
+                <div class="w-8 h-8 rounded-full ${escapeHTML(avatarCls)} text-white text-xs font-extrabold flex items-center justify-center">
                   ${escapeHTML((post.author || '?').charAt(0))}
                 </div>
                 <div>
                   <div class="text-xs font-extrabold text-slate-900 dark:text-white">${escapeHTML(post.author)}</div>
-                  <div class="text-[10px] font-semibold text-slate-400">${escapeHTML(post.timeAgo)} • ${escapeHTML(post.category)}</div>
+                  <div class="text-[10px] font-semibold text-slate-600 dark:text-slate-300">${escapeHTML(post.timeAgo)} • ${escapeHTML(tCommunityCategory(post.category))}</div>
                 </div>
               </div>
               ${
                 post.isOwner
-                  ? `<button onclick="deleteCommunityPost('${escapeHTML(post.id)}')" class="text-[11px] font-bold text-slate-400 hover:text-rose-500">🗑️ Delete</button>`
-                  : `<button onclick="openReportConfirmModal('${escapeHTML(post.id)}')" class="text-[11px] font-bold text-slate-400 hover:text-rose-500">🚩 Report</button>`
+                  ? `<button type="button" data-action="delete-comm-post" data-id="${escapeHTML(post.id)}" class="text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-rose-700 dark:hover:text-rose-300">🗑️ ${escapeHTML(t('deleteBtn'))}</button>`
+                  : `<button type="button" data-action="open-report-comm" data-id="${escapeHTML(post.id)}" class="text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-rose-700 dark:hover:text-rose-300">🚩 ${escapeHTML(t('reportBtn'))}</button>`
               }
             </div>
 
@@ -2319,19 +2787,19 @@ function renderCommunityTab(container, isEmbedded = false) {
             ${post.image ? `<img src="${escapeHTML(post.image)}" alt="Community" class="w-full h-36 object-cover rounded-2xl" />` : ''}
 
             <div class="pt-2 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between gap-1.5">
-              <button onclick="toggleCommThanks('${escapeHTML(post.id)}')" class="px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-700 text-[11px] font-extrabold ${post.thanked ? 'text-rose-600' : ''}">
-                🙏 Thanks (${post.thanks})
+              <button type="button" data-action="toggle-comm-thanks" data-id="${escapeHTML(post.id)}" class="px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-700 text-[11px] font-extrabold ${post.thanked ? 'text-rose-700 dark:text-rose-300' : 'text-slate-700 dark:text-slate-200'}">
+                🙏 ${escapeHTML(t('thanksBtn'))} (${post.thanks})
               </button>
-              <button onclick="openCommCommentsModal('${escapeHTML(post.id)}')" class="px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-700 text-[11px] font-extrabold">
-                💬 Comment (${post.comments.length})
+              <button type="button" data-action="open-comm-comments" data-id="${escapeHTML(post.id)}" class="px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-700 text-[11px] font-extrabold text-slate-700 dark:text-slate-200">
+                💬 ${escapeHTML(t('commentBtn'))} (${post.comments.length})
               </button>
-              <button onclick="toggleCommRepost('${escapeHTML(post.id)}')" class="px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-700 text-[11px] font-extrabold ${post.reposted ? 'text-emerald-600' : ''}">
-                🔁 Repost (${post.reposts})
+              <button type="button" data-action="toggle-comm-repost" data-id="${escapeHTML(post.id)}" class="px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-700 text-[11px] font-extrabold ${post.reposted ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-700 dark:text-slate-200'}">
+                🔁 ${escapeHTML(t('repostBtn'))} (${post.reposts})
               </button>
             </div>
           </article>
-        `
-                )
+        `;
+                })
                 .join('')
         }
       </div>
@@ -2382,21 +2850,25 @@ async function deleteCommunityPost(id) {
   }
 }
 
-function openReportConfirmModal(id) {
-  const post = state.communityPosts.find((p) => p.id === id);
+function openReportConfirmModal(id, kind = 'community') {
+  const list = kind === 'feed' ? state.feedPosts : state.communityPosts;
+  const post = list.find((p) => p.id === id);
   if (!post) return;
+  const descTemplate = kind === 'feed' ? t('reportFeedConfirmDesc') : t('reportCommConfirmDesc');
+  const descHtml = escapeHTML(descTemplate).replace('{author}', `<strong>${escapeHTML(post.author)}</strong>`);
+
   openModal(`
     <div class="p-5 space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-slate-900 dark:text-white">🚩 Report & Block User?</h3>
-        <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">✕</button>
+        <h3 class="text-base font-extrabold text-slate-900 dark:text-white">🚩 ${escapeHTML(t('reportBlockTitle'))}</h3>
+        <button type="button" data-action="close-modal" aria-label="Close" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-200">✕</button>
       </div>
-      <p class="text-xs text-slate-500 dark:text-slate-300 leading-relaxed">
-        Reporting this post will block <strong>${escapeHTML(post.author)}</strong> and hide their posts from your Nearby Feed and Community. You can unblock them anytime from the Menu.
+      <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+        ${descHtml}
       </p>
       <div class="flex gap-2">
-        <button onclick="closeModal()" class="flex-1 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">Cancel</button>
-        <button onclick="reportCommunityPost('${escapeHTML(post.id)}')" class="flex-1 py-3 rounded-2xl bg-rose-600 text-white text-xs font-extrabold">Report & Block</button>
+        <button type="button" data-action="close-modal" class="flex-1 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-200">${escapeHTML(t('cancel'))}</button>
+        <button type="button" data-action="confirm-report-post" data-kind="${escapeHTML(kind)}" data-id="${escapeHTML(post.id)}" class="flex-1 py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold">${escapeHTML(t('reportBlockBtn'))}</button>
       </div>
     </div>
   `);
@@ -2422,15 +2894,19 @@ async function toggleCommRepost(id) {
   }
 }
 
-async function reportCommunityPost(id) {
+async function reportPostByKind(id, kind) {
+  const endpoint =
+    kind === 'feed'
+      ? appendCoordsQuery(`/api/feed/${encodeURIComponent(id)}/report`)
+      : appendCoordsQuery(`/api/community/${encodeURIComponent(id)}/report`);
   try {
-    const res = await apiRequest(`/api/community/${encodeURIComponent(id)}/report`, { method: 'POST' });
+    const res = await apiRequest(endpoint, { method: 'POST' });
     state.blockedUsers = res.blockedUsers;
     state.communityPosts = res.communityPosts;
     state.feedPosts = res.feedPosts;
     closeModal();
     render();
-    showToast('User reported and blocked', 'info');
+    showToast(t('reportBlockedToast'), 'info');
   } catch (err) {
     showToast(err.message, 'error');
   }
@@ -2442,22 +2918,29 @@ function openCommCommentsModal(id) {
   openModal(`
     <div class="p-5 space-y-3">
       <div class="flex items-center justify-between">
-        <h3 class="text-sm font-extrabold">${t('commentsTitle')} (${post.comments.length})</h3>
-        <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">✕</button>
+        <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">${escapeHTML(t('commentsTitle'))} (${post.comments.length})</h3>
+        <button type="button" data-action="close-modal" aria-label="Close" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-200">✕</button>
       </div>
       <div class="max-h-48 overflow-y-auto space-y-2">
         ${
           post.comments.length === 0
-            ? `<p class="text-xs text-slate-400 text-center py-3">${t('emptyComments')}</p>`
+            ? `<p class="text-xs text-slate-600 dark:text-slate-300 text-center py-3">${escapeHTML(t('emptyComments'))}</p>`
             : post.comments
                 .map(
                   (c) => `
           <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800">
-            <div class="flex justify-between text-[11px] font-extrabold">
+            <div class="flex items-center justify-between gap-2 text-[11px] font-extrabold">
               <span>${escapeHTML(c.author)}</span>
-              <span class="text-slate-400 font-semibold">${escapeHTML(c.time || '')}</span>
+              <div class="flex items-center gap-2">
+                <span class="text-slate-600 dark:text-slate-300 font-semibold">${escapeHTML(c.time || '')}</span>
+                ${
+                  c.isOwner
+                    ? `<button type="button" data-action="delete-comm-comment" data-post-id="${escapeHTML(post.id)}" data-comment-id="${escapeHTML(c.id)}" aria-label="${escapeHTML(t('deleteBtn'))}" title="${escapeHTML(t('deleteBtn'))}" class="text-slate-600 dark:text-slate-300 hover:text-rose-700 dark:hover:text-rose-300 transition">🗑️</button>`
+                    : ''
+                }
+              </div>
             </div>
-            <div class="text-xs text-slate-600 dark:text-slate-300">${escapeHTML(c.text)}</div>
+            <div class="text-xs text-slate-700 dark:text-slate-200">${escapeHTML(c.text)}</div>
           </div>
         `
                 )
@@ -2465,8 +2948,8 @@ function openCommCommentsModal(id) {
         }
       </div>
       <div class="flex gap-2">
-        <input id="commCommentInp" type="text" placeholder="Add a comment..." onkeydown="if(event.key==='Enter'){event.preventDefault();addCommComment('${escapeHTML(post.id)}');}" class="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold outline-none" />
-        <button onclick="addCommComment('${escapeHTML(post.id)}')" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">Post</button>
+        <input id="commCommentInp" type="text" data-enter-action="add-comm-comment" data-id="${escapeHTML(post.id)}" placeholder="${escapeHTML(t('addCommentPh'))}" class="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold outline-none border border-slate-200 dark:border-slate-700" />
+        <button type="button" data-action="add-comm-comment" data-id="${escapeHTML(post.id)}" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold">${escapeHTML(t('postBtn'))}</button>
       </div>
     </div>
   `);
@@ -2488,12 +2971,27 @@ async function addCommComment(id) {
   }
 }
 
+async function deleteCommComment(postId, commentId) {
+  try {
+    const res = await apiRequest(`/api/community/${encodeURIComponent(postId)}/comments/${encodeURIComponent(commentId)}`, {
+      method: 'DELETE'
+    });
+    state.communityPosts = res.communityPosts;
+    state.activityLog = res.activityLog;
+    render();
+    const overlay = document.getElementById('modalOverlay');
+    if (overlay && !overlay.classList.contains('hidden')) {
+      openCommCommentsModal(postId);
+    }
+    showToast(t('commentDeletedToast'), 'info');
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
 /* =========================================================================
    11. LEVELS TAB, INTERACTIVE FOCUS, SLIDER-ONLY CHECK-IN & PNG REPORT
    ========================================================================= */
-let activeWellnessMetricKey = null;
-let checkInDraftPillars = null;
-
 function focusWellnessMetric(key) {
   activeWellnessMetricKey = key;
   render();
@@ -2517,11 +3015,11 @@ function renderLevelsTab(container) {
       ? 'bg-emerald-50/90 dark:bg-emerald-950/40 ring-1 ring-emerald-400/60'
       : 'hover:bg-slate-50 dark:hover:bg-slate-900/50';
     return `
-      <div id="metric_row_${item.key}" onclick="focusWellnessMetric('${item.key}')"
+      <div id="metric_row_${item.key}" role="button" tabindex="0" data-action="focus-metric" data-key="${item.key}" aria-pressed="${isFocused ? 'true' : 'false'}"
            class="px-2 py-1 rounded-xl transition-all duration-200 cursor-pointer flex items-center gap-2.5 ${rowCls}">
         <div class="w-28 shrink-0 flex items-center gap-1.5">
           <span class="w-2 h-2 rounded-full shrink-0" style="background:${item.barHex};"></span>
-          <span class="text-[11px] font-bold text-slate-700 dark:text-slate-200 truncate">${item.label}</span>
+          <span class="text-[11px] font-bold text-slate-700 dark:text-slate-200 truncate">${escapeHTML(tPillarLabel(item.key))}</span>
         </div>
 
         <div class="flex-1 h-1.5 rounded-full bg-slate-200/90 dark:bg-slate-700 overflow-hidden">
@@ -2536,43 +3034,48 @@ function renderLevelsTab(container) {
   const periodButtonsHtml = periods
     .map((per) => {
       const btnCls =
-        period === per ? 'bg-white dark:bg-slate-600 text-emerald-600 dark:text-emerald-300 shadow-sm' : 'text-slate-500';
+        period === per
+          ? 'bg-white dark:bg-slate-600 text-emerald-700 dark:text-emerald-300 shadow-sm'
+          : 'text-slate-600 dark:text-slate-300';
       return `
-      <button onclick="changeChartPeriod('${per}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${btnCls}">
-        ${t(`period${per}`)}
+      <button type="button" data-action="change-chart-period" data-period="${per}" aria-pressed="${period === per ? 'true' : 'false'}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${btnCls}">
+        ${escapeHTML(t(`period${per}`))}
       </button>
     `;
     })
     .join('');
 
   const chartBarsHtml = chartData
-    .map(
-      (d) => `
+    .map((d) => {
+      const clampedVal = Math.max(0, Math.min(100, Number(d.val || 0)));
+      return `
     <div class="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
-      <span class="text-[10px] font-bold text-slate-500">${d.val}</span>
-      <div class="w-full max-w-[28px] rounded-t-xl bg-gradient-to-t from-emerald-600 to-teal-400 transition-all duration-500" style="height:${d.val}%"></div>
-      <span class="text-[10px] font-semibold text-slate-400">${escapeHTML(d.label)}</span>
+      <span class="text-[10px] font-bold text-slate-600 dark:text-slate-300">${clampedVal}</span>
+      <div class="flex-1 w-full flex items-end justify-center">
+        <div class="w-full max-w-[28px] rounded-t-xl bg-gradient-to-t from-emerald-700 to-teal-500 transition-all duration-500" style="height:${clampedVal}%"></div>
+      </div>
+      <span class="text-[10px] font-semibold text-slate-600 dark:text-slate-300">${escapeHTML(d.label)}</span>
     </div>
-  `
-    )
+  `;
+    })
     .join('');
 
   const scoreSubtitleHtml =
     score === 0
-      ? `<p class="text-[11px] font-semibold text-slate-400">${t('checkInToBegin')}</p>`
-      : `<p class="text-[11px] font-semibold text-slate-400">${t('overallBalance')}: <span class="text-emerald-600 dark:text-emerald-400 font-extrabold">${score}%</span></p>`;
+      ? `<p class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">${escapeHTML(t('checkInToBegin'))}</p>`
+      : `<p class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">${escapeHTML(t('overallBalance'))}: <span class="text-emerald-700 dark:text-emerald-400 font-extrabold">${score}%</span></p>`;
 
   const chartSectionHtml =
     chartData.length === 0
       ? `
         <div class="rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700 p-5 text-center space-y-1.5">
           <div class="text-2xl">📊</div>
-          <p class="text-xs font-extrabold text-slate-700 dark:text-slate-200">${t('noCheckinsYet')}</p>
-          <p class="text-[11px] text-slate-400 leading-relaxed">${t('noCheckinsHint')}</p>
+          <p class="text-xs font-extrabold text-slate-700 dark:text-slate-200">${escapeHTML(t('noCheckinsYet'))}</p>
+          <p class="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHTML(t('noCheckinsHint'))}</p>
         </div>
       `
       : `
-        <div class="h-36 flex items-end justify-around gap-2 pt-4 px-1">
+        <div class="h-36 flex items-end justify-around gap-2 pt-2 px-1">
           ${chartBarsHtml}
         </div>
       `;
@@ -2582,11 +3085,11 @@ function renderLevelsTab(container) {
       <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 shadow-sm border border-slate-100 dark:border-slate-700">
         <div class="flex items-center justify-between mb-2">
           <div>
-            <h2 class="text-sm font-extrabold tracking-wide text-slate-900 dark:text-white">${t('healthLevels')}</h2>
+            <h2 class="text-sm font-extrabold tracking-wide text-slate-900 dark:text-white">${escapeHTML(t('healthLevels'))}</h2>
             ${scoreSubtitleHtml}
           </div>
-          <button onclick="openCheckInModal()" class="px-3.5 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm active:scale-95 transition">
-            ✨ ${t('dailyCheckIn')}
+          <button type="button" data-action="open-checkin-modal" class="px-3.5 py-2 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-sm active:scale-95 transition">
+            ✨ ${escapeHTML(t('dailyCheckIn'))}
           </button>
         </div>
 
@@ -2595,11 +3098,11 @@ function renderLevelsTab(container) {
         <div class="mt-2 bg-white/95 dark:bg-slate-800/95 backdrop-blur rounded-2xl p-3 shadow-sm border border-slate-200/80 dark:border-slate-700 space-y-2">
           <div class="flex items-center justify-between pb-1 border-b border-slate-100 dark:border-slate-700/80">
             <div class="flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-slate-800 dark:text-slate-100 uppercase">
-              <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 20h16M7 16v-5m5 5V7m5 9v-8"/></svg>
-              <span>${t('dataMetrics')}</span>
+              <svg class="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M4 20h16M7 16v-5m5 5V7m5 9v-8"/></svg>
+              <span>${escapeHTML(t('dataMetrics'))}</span>
             </div>
-            <button onclick="openCheckInModal()" class="text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400 hover:underline">
-              Synced via Check-in ✎
+            <button type="button" data-action="open-checkin-modal" class="text-[10px] font-extrabold text-emerald-700 dark:text-emerald-400 hover:underline">
+              ${escapeHTML(t('syncedViaCheckin'))}
             </button>
           </div>
 
@@ -2611,7 +3114,7 @@ function renderLevelsTab(container) {
 
       <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 shadow-sm border border-slate-100 dark:border-slate-700 space-y-4">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-extrabold uppercase text-slate-500">${t('scoreLevelTrends')}</span>
+          <span class="text-xs font-extrabold uppercase text-slate-600 dark:text-slate-300">${escapeHTML(t('scoreLevelTrends'))}</span>
           <div class="flex bg-slate-100 dark:bg-slate-700 p-1 rounded-xl gap-1">
             ${periodButtonsHtml}
           </div>
@@ -2620,8 +3123,8 @@ function renderLevelsTab(container) {
         ${chartSectionHtml}
       </div>
 
-      <button onclick="downloadHealthReport()" class="w-full py-3.5 rounded-2xl bg-slate-900 dark:bg-emerald-600 text-white text-sm font-extrabold tracking-wide shadow-lg flex items-center justify-center gap-2 active:scale-[0.98] transition">
-        <span>⬇️</span><span>${t('downloadHealthReport')}</span>
+      <button type="button" data-action="download-health-report" class="w-full py-3.5 rounded-2xl bg-slate-900 dark:bg-emerald-700 hover:opacity-95 text-white text-sm font-extrabold tracking-wide shadow-lg flex items-center justify-center gap-2 active:scale-[0.98] transition">
+        <span>⬇️</span><span>${escapeHTML(t('downloadHealthReport'))}</span>
       </button>
     </div>
   `;
@@ -2644,10 +3147,10 @@ function openCheckInModal() {
     <div class="p-5 space-y-4 overflow-y-auto">
       <div class="flex items-center justify-between">
         <div>
-          <h3 class="text-base font-extrabold text-slate-900 dark:text-white">✨ Daily Wellness Check-in</h3>
-          <p class="text-[11px] text-slate-400 font-semibold">Adjust sliders to sync your Data Metrics</p>
+          <h3 class="text-base font-extrabold text-slate-900 dark:text-white">✨ ${escapeHTML(t('dailyCheckInTitle'))}</h3>
+          <p class="text-[11px] text-slate-600 dark:text-slate-300 font-semibold">${escapeHTML(t('dailyCheckInSub'))}</p>
         </div>
-        <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">✕</button>
+        <button type="button" data-action="close-modal" aria-label="Close" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-200">✕</button>
       </div>
 
       <div class="space-y-3">
@@ -2656,22 +3159,22 @@ function openCheckInModal() {
           return `
             <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 space-y-1.5">
               <div class="flex items-center justify-between text-xs font-extrabold">
-                <span class="flex items-center gap-1.5">
+                <label for="checkin_slider_${item.key}" class="flex items-center gap-1.5">
                   <span class="w-2.5 h-2.5 rounded-full" style="background:${item.barHex};"></span>
-                  <span>${item.label}</span>
-                </span>
+                  <span>${escapeHTML(tPillarLabel(item.key))}</span>
+                </label>
                 <span id="checkin_val_${item.key}" class="${item.textClass}">${val}%</span>
               </div>
-              <input type="range" min="0" max="100" value="${val}" style="accent-color:${item.barHex};"
-                     oninput="updateCheckInSlider('${item.key}', this.value)"
+              <input id="checkin_slider_${item.key}" type="range" min="0" max="100" value="${val}" style="accent-color:${item.barHex};"
+                     data-input-action="checkin-slider" data-key="${item.key}"
                      class="w-full h-2 rounded-lg cursor-pointer" />
             </div>
           `;
         }).join('')}
       </div>
 
-      <button id="saveCheckInBtn" onclick="saveCheckIn()" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold tracking-wide shadow-lg">
-        SAVE & SYNC DATA METRICS
+      <button id="saveCheckInBtn" type="button" data-action="save-checkin" class="w-full py-3.5 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold tracking-wide shadow-lg">
+        ${escapeHTML(t('saveSyncMetrics'))}
       </button>
     </div>
   `);
@@ -2718,9 +3221,9 @@ function downloadHealthReport() {
     ctx.font = 'bold 30px Inter, sans-serif';
     ctx.fillText('SAHWELL HEALTH LEVELS REPORT', 48, 64);
 
-    ctx.fillStyle = '#64748B';
+    ctx.fillStyle = '#475569';
     ctx.font = '600 16px Inter, sans-serif';
-    ctx.fillText(`${state.profile.name} • Overall Balance: ${score}% • ${new Date().toLocaleDateString()}`, 48, 94);
+    ctx.fillText(`${state.profile.name} • ${t('overallBalance')}: ${score}% • ${new Date().toLocaleDateString()}`, 48, 94);
 
     if (silhouetteImg) {
       ctx.drawImage(silhouetteImg, 180, 115, 440, 430);
@@ -2736,14 +3239,14 @@ function downloadHealthReport() {
 
     ctx.fillStyle = '#0F172A';
     ctx.font = 'bold 18px Inter, sans-serif';
-    ctx.fillText('DATA METRICS', 80, 608);
+    ctx.fillText(t('dataMetrics'), 80, 608);
 
     WELLNESS_PILLARS.forEach((item, idx) => {
       const y = 655 + idx * 48;
       const val = Number(p[item.key] || 0);
       ctx.fillStyle = '#334155';
       ctx.font = 'bold 16px Inter, sans-serif';
-      ctx.fillText(item.label, 80, y);
+      ctx.fillText(tPillarLabel(item.key), 80, y);
 
       ctx.fillStyle = '#E2E8F0';
       ctx.beginPath();
@@ -2755,7 +3258,7 @@ function downloadHealthReport() {
       ctx.roundRect(250, y - 13, (390 * val) / 100, 14, 7);
       ctx.fill();
 
-      ctx.fillStyle = item.barHex;
+      ctx.fillStyle = '#0F172A';
       ctx.font = 'bold 16px Inter, sans-serif';
       ctx.fillText(`${val}%`, 660, y);
     });
@@ -2785,35 +3288,37 @@ function downloadHealthReport() {
 }
 
 /* =========================================================================
-   12. SLIDE-OUT MENU DRAWER & PROFILE LOGOUT
+   12. SLIDE-OUT MENU DRAWER & PROFILE / PRIVACY / ACCOUNT ACTIONS
    ========================================================================= */
 function openDrawer() {
   const overlay = document.getElementById('drawerOverlay');
   const drawer = document.getElementById('menuDrawer');
   if (!overlay || !drawer) return;
 
+  const isGhostOn = state.locationPrivacy === false;
+
   drawer.innerHTML = `
     <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
+      <div class="flex items-center gap-2.5 min-w-0">
         ${getSahwellLogoSVG(34)}
-        <div>
-          <div class="text-sm font-extrabold text-slate-900 dark:text-white">${escapeHTML(state.profile.name)}</div>
-          <div class="text-[11px] font-semibold text-slate-400 truncate max-w-[165px]">${escapeHTML(state.profile.email)}</div>
+        <div class="min-w-0">
+          <div class="text-sm font-extrabold text-slate-900 dark:text-white truncate">${escapeHTML(state.profile.name)}</div>
+          <div class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 truncate max-w-[165px]">${escapeHTML(state.profile.email)}</div>
         </div>
       </div>
-      <button onclick="closeDrawer()" class="w-8 h-8 rounded-full bg-slate-200/70 dark:bg-slate-800 text-xs font-extrabold">✕</button>
+      <button type="button" data-action="close-drawer" aria-label="Close Menu" class="w-8 h-8 rounded-full bg-slate-200/70 dark:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-200">✕</button>
     </div>
 
     <div class="flex-1 overflow-y-auto no-scrollbar p-4 space-y-3">
       <div class="p-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between">
-        <span class="text-xs font-extrabold">🌓 ${t('darkMode')}</span>
-        <button onclick="toggleTheme(); openDrawer();" class="px-3 py-1 rounded-full text-[11px] font-extrabold ${state.theme === 'dark' ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'}">
-          ${state.theme === 'dark' ? 'ON' : 'OFF'}
+        <span class="text-xs font-extrabold">🌓 ${escapeHTML(t('darkMode'))}</span>
+        <button type="button" data-action="toggle-drawer-theme" aria-pressed="${state.theme === 'dark' ? 'true' : 'false'}" class="px-3 py-1 rounded-full text-[11px] font-extrabold ${state.theme === 'dark' ? 'bg-emerald-700 text-white' : 'bg-slate-200 text-slate-700'}">
+          ${state.theme === 'dark' ? escapeHTML(t('onLabel')) : escapeHTML(t('offLabel'))}
         </button>
       </div>
 
       <div class="p-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 space-y-2">
-        <div class="text-xs font-extrabold">🌐 ${t('language')}</div>
+        <div class="text-xs font-extrabold">🌐 ${escapeHTML(t('language'))}</div>
         <div class="grid grid-cols-3 gap-1.5">
           ${[
             { code: 'en', label: 'English' },
@@ -2822,7 +3327,7 @@ function openDrawer() {
           ]
             .map(
               (l) => `
-            <button onclick="setAppLanguage('${l.code}')" class="py-1.5 rounded-xl text-[11px] font-extrabold ${state.language === l.code ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">
+            <button type="button" data-action="set-language" data-lang="${l.code}" aria-pressed="${state.language === l.code ? 'true' : 'false'}" class="py-1.5 rounded-xl text-[11px] font-extrabold ${state.language === l.code ? 'bg-emerald-700 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200'}">
               ${l.label}
             </button>
           `
@@ -2833,43 +3338,64 @@ function openDrawer() {
 
       <div class="p-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 space-y-1.5">
         <div class="flex justify-between text-xs font-extrabold">
-          <span>📍 ${t('discoveryRadius')}</span>
-          <span id="drawerRadiusLbl" class="text-emerald-600">${state.radiusKm} ${t('km')}</span>
+          <label for="drawerRadiusSlider">📍 ${escapeHTML(t('discoveryRadius'))}</label>
+          <span id="drawerRadiusLbl" class="text-emerald-700 dark:text-emerald-400">${state.radiusKm} ${escapeHTML(t('km'))}</span>
         </div>
-        <input type="range" min="1" max="10" value="${state.radiusKm}"
-               oninput="state.radiusKm=Number(this.value); document.getElementById('drawerRadiusLbl').textContent=this.value+' '+t('km');"
-               onchange="updateRadiusKm(this.value)"
-               class="w-full accent-emerald-600" />
+        <input id="drawerRadiusSlider" type="range" min="1" max="10" value="${state.radiusKm}"
+               data-input-action="radius-input" data-change-action="radius-change"
+               class="w-full accent-emerald-700" />
       </div>
 
-      <button onclick="closeDrawer(); openProfileModal();" class="w-full p-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between text-xs font-extrabold">
-        <span>👤 ${t('profileData')}</span><span class="text-slate-400">›</span>
+      <div class="p-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-extrabold">👻 ${escapeHTML(t('ghostMode'))}</div>
+          <div class="text-[10px] font-semibold text-slate-600 dark:text-slate-300 leading-tight mt-0.5">${escapeHTML(t('ghostModeDesc'))}</div>
+        </div>
+        <button id="drawerGhostToggleBtn" type="button" data-action="toggle-ghost-mode" aria-pressed="${isGhostOn ? 'true' : 'false'}" class="shrink-0 px-3 py-1 rounded-full text-[11px] font-extrabold ${isGhostOn ? 'bg-emerald-700 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'}">
+          ${isGhostOn ? escapeHTML(t('onLabel')) : escapeHTML(t('offLabel'))}
+        </button>
+      </div>
+
+      <div class="p-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between gap-2">
+        <span class="text-xs font-extrabold">🔔 ${escapeHTML(t('notifications'))}</span>
+        <button id="drawerNotifToggleBtn" type="button" data-action="toggle-notifications" aria-pressed="${state.notificationsEnabled ? 'true' : 'false'}" class="px-3 py-1 rounded-full text-[11px] font-extrabold ${state.notificationsEnabled ? 'bg-emerald-700 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'}">
+          ${state.notificationsEnabled ? escapeHTML(t('onLabel')) : escapeHTML(t('offLabel'))}
+        </button>
+      </div>
+
+      <button type="button" data-action="drawer-open-profile" class="w-full p-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between text-xs font-extrabold">
+        <span>👤 ${escapeHTML(t('profileData'))}</span><span class="text-slate-600 dark:text-slate-300">›</span>
       </button>
 
-      <button onclick="closeDrawer(); openActivityModal();" class="w-full p-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between text-xs font-extrabold">
-        <span>📜 ${t('activityLog')}</span><span class="text-slate-400">›</span>
+      <button type="button" data-action="drawer-open-activity" class="w-full p-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between text-xs font-extrabold">
+        <span>📜 ${escapeHTML(t('activityLog'))}</span><span class="text-slate-600 dark:text-slate-300">›</span>
       </button>
 
-      <button onclick="closeDrawer(); openBlockedModal();" class="w-full p-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between text-xs font-extrabold">
-        <span>🚫 ${t('reportBlock')} (${state.blockedUsers.length})</span><span class="text-slate-400">›</span>
+      <button type="button" data-action="drawer-open-blocked" class="w-full p-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between text-xs font-extrabold">
+        <span>🚫 ${escapeHTML(t('reportBlock'))} (${state.blockedUsers.length})</span><span class="text-slate-600 dark:text-slate-300">›</span>
       </button>
+
+      <a href="/privacy" class="w-full p-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between text-xs font-extrabold text-slate-800 dark:text-slate-100">
+        <span>🔒 ${escapeHTML(t('privacyPolicy'))}</span><span class="text-slate-600 dark:text-slate-300">›</span>
+      </a>
 
       ${
         !isRunningStandalonePWA()
-          ? `<button onclick="triggerPWAInstall()" class="w-full p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 flex items-center justify-between text-xs font-extrabold">
-               <span>📲 ${deferredInstallPrompt ? 'Install Sahwell App' : 'Install as Mobile App'}</span><span>›</span>
+          ? `<button type="button" data-action="trigger-pwa-install" class="w-full p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 flex items-center justify-between text-xs font-extrabold">
+               <span>📲 ${escapeHTML(deferredInstallPrompt ? t('installAppBtn') : t('installMobileBtn'))}</span><span>›</span>
              </button>`
           : ''
       }
     </div>
 
     <div class="p-4 border-t border-slate-200 dark:border-slate-800">
-      <button onclick="logoutUser()" class="w-full py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm">
-        ${t('logOut')}
+      <button type="button" data-action="logout-user" class="w-full py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm">
+        ${escapeHTML(t('logOut'))}
       </button>
     </div>
   `;
 
+  drawer.setAttribute('aria-hidden', 'false');
   overlay.classList.remove('hidden');
   requestAnimationFrame(() => drawer.classList.remove('-translate-x-full'));
 }
@@ -2894,27 +3420,80 @@ async function updateRadiusKm(val) {
   render();
 }
 
+async function toggleGhostMode() {
+  const nextLocationPrivacy = state.locationPrivacy === false;
+  state.locationPrivacy = nextLocationPrivacy;
+  if (!nextLocationPrivacy) {
+    state.userCoords = { lat: null, lng: null };
+    geoRequested = false;
+  }
+  const ok = await syncServerPreferences({ locationPrivacy: nextLocationPrivacy });
+  if (ok && nextLocationPrivacy) {
+    requestBrowserLocation(syncResolvedCoords);
+  }
+  const drawerOverlay = document.getElementById('drawerOverlay');
+  if (drawerOverlay && !drawerOverlay.classList.contains('hidden')) {
+    openDrawer();
+  }
+  const profileGhostBtn = document.getElementById('profileGhostToggleBtn');
+  if (profileGhostBtn) {
+    const isGhostOn = state.locationPrivacy === false;
+    profileGhostBtn.setAttribute('aria-pressed', isGhostOn ? 'true' : 'false');
+    profileGhostBtn.textContent = isGhostOn ? t('onLabel') : t('offLabel');
+    profileGhostBtn.className = `shrink-0 px-3 py-1 rounded-full text-[11px] font-extrabold ${isGhostOn ? 'bg-emerald-700 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'}`;
+  }
+  render();
+}
+
+async function toggleNotifications() {
+  state.notificationsEnabled = !state.notificationsEnabled;
+  await syncServerPreferences({ notificationsEnabled: state.notificationsEnabled });
+  const drawerOverlay = document.getElementById('drawerOverlay');
+  if (drawerOverlay && !drawerOverlay.classList.contains('hidden')) {
+    openDrawer();
+  }
+}
+
 function closeDrawer() {
   const overlay = document.getElementById('drawerOverlay');
   const drawer = document.getElementById('menuDrawer');
-  if (drawer) drawer.classList.add('-translate-x-full');
+  if (drawer) {
+    drawer.classList.add('-translate-x-full');
+    drawer.setAttribute('aria-hidden', 'true');
+  }
   setTimeout(() => {
     if (overlay) overlay.classList.add('hidden');
   }, 260);
 }
 
 function openProfileModal() {
+  const isGhostOn = state.locationPrivacy === false;
   openModal(`
-    <div class="p-5 space-y-3">
+    <div class="p-5 space-y-3 overflow-y-auto">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold">👤 ${t('profileData')}</h3>
-        <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">✕</button>
+        <h3 class="text-base font-extrabold text-slate-900 dark:text-white">👤 ${escapeHTML(t('profileData'))}</h3>
+        <button type="button" data-action="close-modal" aria-label="Close" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-200">✕</button>
       </div>
-      <input id="profNameInp" type="text" value="${escapeHTML(state.profile.name)}" placeholder="Full Name" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold border border-slate-200 dark:border-slate-700" />
-      <input type="text" value="${escapeHTML(state.profile.email)}" readonly class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold opacity-70 border border-slate-200 dark:border-slate-700" />
-      <input id="profLocInp" type="text" value="${escapeHTML(state.profile.location)}" placeholder="City / Location" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold border border-slate-200 dark:border-slate-700" />
-      <button id="saveProfileBtn" onclick="saveProfileEdit()" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">${t('saveProfile')}</button>
-      <button onclick="logoutUser()" class="w-full py-3 rounded-2xl bg-rose-600 text-white text-xs font-extrabold">${t('logOutProfile')}</button>
+      <input id="profNameInp" type="text" value="${escapeHTML(state.profile.name)}" placeholder="${escapeHTML(t('fullNamePh'))}" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold border border-slate-200 dark:border-slate-700" />
+      <input type="text" value="${escapeHTML(state.profile.email)}" readonly class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold opacity-75 border border-slate-200 dark:border-slate-700" />
+      <input id="profLocInp" type="text" value="${escapeHTML(state.profile.location)}" placeholder="${escapeHTML(t('cityLocationPh'))}" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold border border-slate-200 dark:border-slate-700" />
+      <div>
+        <label for="profBioInp" class="text-[11px] font-extrabold text-slate-600 dark:text-slate-300 block mb-1">${escapeHTML(t('bioLabel'))}</label>
+        <textarea id="profBioInp" rows="2" maxlength="200" placeholder="${escapeHTML(t('bioPlaceholder'))}" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold border border-slate-200 dark:border-slate-700">${escapeHTML(state.profile.bio || '')}</textarea>
+      </div>
+      <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-extrabold text-slate-900 dark:text-white">👻 ${escapeHTML(t('ghostMode'))}</div>
+          <div class="text-[10px] font-semibold text-slate-600 dark:text-slate-300 leading-tight mt-0.5">${escapeHTML(t('ghostModeDesc'))}</div>
+        </div>
+        <button id="profileGhostToggleBtn" type="button" data-action="toggle-ghost-mode" aria-pressed="${isGhostOn ? 'true' : 'false'}" class="shrink-0 px-3 py-1 rounded-full text-[11px] font-extrabold ${isGhostOn ? 'bg-emerald-700 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'}">
+          ${isGhostOn ? escapeHTML(t('onLabel')) : escapeHTML(t('offLabel'))}
+        </button>
+      </div>
+      <button id="saveProfileBtn" type="button" data-action="save-profile" class="w-full py-3 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold">${escapeHTML(t('saveProfile'))}</button>
+      <button type="button" data-action="logout-all" class="w-full py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-extrabold border border-slate-200 dark:border-slate-700">${escapeHTML(t('signOutAllDevices'))}</button>
+      <button type="button" data-action="logout-user" class="w-full py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold">${escapeHTML(t('logOutProfile'))}</button>
+      <button type="button" data-action="open-delete-account-confirm" class="w-full py-2.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-950/70 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-xs font-extrabold">${escapeHTML(t('deleteAccount'))}</button>
     </div>
   `);
 }
@@ -2922,6 +3501,7 @@ function openProfileModal() {
 async function saveProfileEdit() {
   const name = (document.getElementById('profNameInp')?.value || '').trim();
   const location = (document.getElementById('profLocInp')?.value || '').trim();
+  const bio = (document.getElementById('profBioInp')?.value || '').trim().slice(0, 200);
   if (!name) {
     showToast('Name cannot be empty', 'error');
     return;
@@ -2929,7 +3509,7 @@ async function saveProfileEdit() {
   const btn = document.getElementById('saveProfileBtn');
   if (btn) btn.disabled = true;
   try {
-    const ok = await syncServerPreferences({ name, location });
+    const ok = await syncServerPreferences({ name, location, bio });
     if (ok) {
       closeModal();
       render();
@@ -2940,24 +3520,59 @@ async function saveProfileEdit() {
   }
 }
 
+function openDeleteAccountConfirmModal() {
+  openModal(`
+    <div class="p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-rose-700 dark:text-rose-300">⚠️ ${escapeHTML(t('deleteAccountConfirmTitle'))}</h3>
+        <button type="button" data-action="close-modal" aria-label="Close" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-200">✕</button>
+      </div>
+      <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+        ${escapeHTML(t('deleteAccountConfirmDesc'))}
+      </p>
+      <div class="flex gap-2">
+        <button type="button" data-action="close-modal" class="flex-1 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-200">${escapeHTML(t('cancel'))}</button>
+        <button id="confirmDeleteAccountBtn" type="button" data-action="confirm-delete-account" class="flex-1 py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold">${escapeHTML(t('deleteAccountConfirmBtn'))}</button>
+      </div>
+    </div>
+  `);
+}
+
+async function deleteUserAccount() {
+  const btn = document.getElementById('confirmDeleteAccountBtn');
+  if (btn) btn.disabled = true;
+  try {
+    await apiRequest('/api/profile', { method: 'DELETE' });
+    try {
+      window.google?.accounts?.id?.disableAutoSelect?.();
+    } catch {}
+    resetSessionState();
+    render();
+    showToast(t('accountDeletedToast'), 'info');
+  } catch (err) {
+    if (btn) btn.disabled = false;
+    showToast(err.message, 'error');
+  }
+}
+
 function openActivityModal() {
   openModal(`
     <div class="p-5 space-y-3">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold">📜 ${t('recentActivity')}</h3>
-        <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">✕</button>
+        <h3 class="text-base font-extrabold text-slate-900 dark:text-white">📜 ${escapeHTML(t('recentActivity'))}</h3>
+        <button type="button" data-action="close-modal" aria-label="Close" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-200">✕</button>
       </div>
       <div class="max-h-60 overflow-y-auto space-y-2">
         ${
           state.activityLog.length === 0
-            ? `<p class="text-xs text-slate-400 text-center py-3">${t('emptyActivity')}</p>`
+            ? `<p class="text-xs text-slate-600 dark:text-slate-300 text-center py-3">${escapeHTML(t('emptyActivity'))}</p>`
             : state.activityLog
                 .slice(0, 15)
                 .map(
                   (a) => `
           <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 flex justify-between gap-2 text-xs">
             <span class="font-semibold">${escapeHTML(a.text)}</span>
-            <span class="text-slate-400 text-[10px] shrink-0">${escapeHTML(a.time)}</span>
+            <span class="text-slate-600 dark:text-slate-300 text-[10px] shrink-0">${escapeHTML(a.time)}</span>
           </div>
         `
                 )
@@ -2972,19 +3587,19 @@ function openBlockedModal() {
   openModal(`
     <div class="p-5 space-y-3">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold">🚫 ${t('blockedUsers')}</h3>
-        <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">✕</button>
+        <h3 class="text-base font-extrabold text-slate-900 dark:text-white">🚫 ${escapeHTML(t('blockedUsers'))}</h3>
+        <button type="button" data-action="close-modal" aria-label="Close" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-200">✕</button>
       </div>
       <div class="space-y-2">
         ${
           state.blockedUsers.length === 0
-            ? `<p class="text-xs text-slate-400 text-center py-3">${t('emptyBlocked')}</p>`
+            ? `<p class="text-xs text-slate-600 dark:text-slate-300 text-center py-3">${escapeHTML(t('emptyBlocked'))}</p>`
             : state.blockedUsers
                 .map(
                   (u, idx) => `
           <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 flex items-center justify-between text-xs font-bold">
             <span>${escapeHTML(u)}</span>
-            <button onclick="unblockUserByIndex(${idx})" class="text-emerald-600 font-extrabold">Unblock</button>
+            <button type="button" data-action="unblock-user" data-index="${idx}" class="text-emerald-700 dark:text-emerald-400 font-extrabold">${escapeHTML(t('unblockBtn'))}</button>
           </div>
         `
                 )
@@ -2999,7 +3614,7 @@ async function unblockUserByIndex(idx) {
   const name = state.blockedUsers[idx];
   if (!name) return;
   try {
-    const res = await apiRequest(`/api/blocks/${encodeURIComponent(name)}`, { method: 'DELETE' });
+    const res = await apiRequest(appendCoordsQuery(`/api/blocks/${encodeURIComponent(name)}`), { method: 'DELETE' });
     state.blockedUsers = res.blockedUsers;
     state.feedPosts = res.feedPosts;
     state.communityPosts = res.communityPosts;
@@ -3018,38 +3633,28 @@ async function logoutUser() {
   try {
     window.google?.accounts?.id?.disableAutoSelect?.();
   } catch {}
-  clearInterval(liveSyncTimer);
-  liveSyncTimer = null;
-  closeDrawer();
-  closeModal();
-  state.isLoggedIn = false;
-  state.isSigningIn = false;
-  state.loginError = '';
-  state.onboardingStep = 0;
-  state.screen = 'login';
-  state.profile = { id: '', name: '', email: '', location: '', bio: '' };
-  state.feedPosts = [];
-  state.communityPosts = [];
-  state.health = {
-    chartPeriod: 'Weekly',
-    pillars: {
-      nothingness: 0,
-      pureness: 0,
-      gratitude: 0,
-      balanceEnergy: 0,
-      kindness: 0,
-      physicalActivity: 0
-    },
-    history: { Weekly: [], Monthly: [], Yearly: [] }
-  };
-  state.activityLog = [];
-  state.blockedUsers = [];
+  resetSessionState();
   render();
   showToast(t('loggedOutToast'), 'info');
 }
 
+async function logoutAllDevices() {
+  try {
+    await apiRequest('/api/auth/logout-all', { method: 'POST' });
+  } catch (err) {
+    showToast(err.message, 'error');
+    return;
+  }
+  try {
+    window.google?.accounts?.id?.disableAutoSelect?.();
+  } catch {}
+  resetSessionState();
+  render();
+  showToast(t('loggedOutAllToast'), 'info');
+}
+
 /* =========================================================================
-   13. PWA SERVICE WORKER, INSTALL PROMPT & BOOT APPLICATION
+   13. PWA SERVICE WORKER, INSTALL PROMPT, DELEGATED EVENTS & BOOT APPLICATION
    ========================================================================= */
 let deferredInstallPrompt = null;
 
@@ -3086,14 +3691,14 @@ async function triggerPWAInstall() {
   openModal(`
     <div class="p-5 space-y-3">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold">📲 Install Sahwell App</h3>
-        <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">✕</button>
+        <h3 class="text-base font-extrabold text-slate-900 dark:text-white">📲 ${escapeHTML(t('installAppBtn'))}</h3>
+        <button type="button" data-action="close-modal" aria-label="Close" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-200">✕</button>
       </div>
-      <p class="text-xs text-slate-500 dark:text-slate-300 leading-relaxed">
+      <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
         <strong>Android / Chrome / Edge:</strong> Open browser menu (⋮) → tap <em>Install app</em> or <em>Add to Home screen</em>.<br/><br/>
         <strong>iPhone / Safari:</strong> Tap the Share button → select <em>Add to Home Screen</em>.
       </p>
-      <button onclick="closeModal()" class="w-full py-3 rounded-2xl bg-emerald-600 text-white text-xs font-extrabold">Got it</button>
+      <button type="button" data-action="close-modal" class="w-full py-3 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold">${escapeHTML(t('gotIt'))}</button>
     </div>
   `);
 }
@@ -3143,7 +3748,331 @@ async function retryAuthConfigLoad() {
   }
 }
 
+function dispatchActionElement(el) {
+  const action = el.dataset.action;
+  if (!action) return;
+
+  switch (action) {
+    case 'toggle-frame':
+      toggleFrameMode();
+      break;
+    case 'close-drawer':
+      closeDrawer();
+      break;
+    case 'close-modal':
+      closeModal();
+      break;
+    case 'finish-splash':
+      finishSplash();
+      break;
+    case 'set-language':
+      setAppLanguage(el.dataset.lang);
+      break;
+    case 'toggle-theme':
+      toggleTheme();
+      break;
+    case 'toggle-drawer-theme':
+      toggleTheme().then(() => {
+        const overlay = document.getElementById('drawerOverlay');
+        if (overlay && !overlay.classList.contains('hidden')) {
+          openDrawer();
+        }
+      });
+      break;
+    case 'skip-onboarding':
+      skipOnboarding();
+      break;
+    case 'set-onboarding-step':
+      state.onboardingStep = Number(el.dataset.step || 0);
+      render();
+      break;
+    case 'onboarding-prev':
+      state.onboardingStep = Math.max(0, state.onboardingStep - 1);
+      render();
+      break;
+    case 'onboarding-next':
+      state.onboardingStep = Math.min(2, state.onboardingStep + 1);
+      render();
+      break;
+    case 'open-tour':
+      openOnboardingTour();
+      break;
+    case 'dismiss-login-error':
+      state.loginError = '';
+      render();
+      break;
+    case 'retry-auth-config':
+      retryAuthConfigLoad();
+      break;
+    case 'retry-gsi':
+      retryGoogleScriptLoad();
+      break;
+    case 'open-drawer':
+      openDrawer();
+      break;
+    case 'go-home-feed':
+      state.activeTab = 'home';
+      state.homeSubTab = 'feed';
+      render();
+      break;
+    case 'go-home-map':
+      state.activeTab = 'home';
+      state.homeSubTab = 'map';
+      render();
+      break;
+    case 'sync-now':
+      refreshDataFromServer(false);
+      break;
+    case 'set-tab':
+      state.activeTab = el.dataset.tab || 'home';
+      render();
+      break;
+    case 'set-subtab':
+      state.homeSubTab = el.dataset.subtab || 'feed';
+      render();
+      break;
+    case 'open-create-post':
+      openCreatePostModal();
+      break;
+    case 'set-feed-filter':
+      state.feedFilter = el.dataset.filter || 'All';
+      render();
+      break;
+    case 'set-map-filter':
+      state.mapFilter = el.dataset.filter || 'All';
+      render();
+      break;
+    case 'set-comm-filter':
+      state.communityFilter = el.dataset.filter || 'All';
+      render();
+      break;
+    case 'select-map-pin':
+      state.selectedMapPinId = el.dataset.id || null;
+      render();
+      break;
+    case 'delete-feed-post':
+      deleteFeedPost(el.dataset.id);
+      break;
+    case 'open-report-feed':
+      openReportConfirmModal(el.dataset.id, 'feed');
+      break;
+    case 'open-report-comm':
+      openReportConfirmModal(el.dataset.id, 'community');
+      break;
+    case 'confirm-report-post':
+      reportPostByKind(el.dataset.id, el.dataset.kind || 'community');
+      break;
+    case 'open-help-modal':
+      openHelpModal(el.dataset.id);
+      break;
+    case 'delete-feed-reply':
+      deleteFeedReply(el.dataset.postId, el.dataset.replyId);
+      break;
+    case 'toggle-voice-note':
+      toggleVoiceNote(el.dataset.id);
+      break;
+    case 'submit-help-reply':
+      submitHelpReply(el.dataset.id);
+      break;
+    case 'set-draft-type':
+      draftPost.type = el.dataset.type || 'NEED';
+      openCreatePostModal();
+      break;
+    case 'set-draft-category':
+      draftPost.category = el.dataset.category || 'Food';
+      openCreatePostModal();
+      break;
+    case 'clear-draft-photo':
+      draftPost.image = '';
+      openCreatePostModal();
+      break;
+    case 'submit-feed-post':
+      submitNewFeedPost();
+      break;
+    case 'clear-comm-photo':
+      draftCommunity.image = '';
+      render();
+      break;
+    case 'publish-comm-tip':
+      publishCommunityTip();
+      break;
+    case 'delete-comm-post':
+      deleteCommunityPost(el.dataset.id);
+      break;
+    case 'toggle-comm-thanks':
+      toggleCommThanks(el.dataset.id);
+      break;
+    case 'toggle-comm-repost':
+      toggleCommRepost(el.dataset.id);
+      break;
+    case 'open-comm-comments':
+      openCommCommentsModal(el.dataset.id);
+      break;
+    case 'add-comm-comment':
+      addCommComment(el.dataset.id);
+      break;
+    case 'delete-comm-comment':
+      deleteCommComment(el.dataset.postId, el.dataset.commentId);
+      break;
+    case 'focus-metric':
+      focusWellnessMetric(el.dataset.key);
+      break;
+    case 'change-chart-period':
+      changeChartPeriod(el.dataset.period);
+      break;
+    case 'open-checkin-modal':
+      openCheckInModal();
+      break;
+    case 'save-checkin':
+      saveCheckIn();
+      break;
+    case 'download-health-report':
+      downloadHealthReport();
+      break;
+    case 'toggle-ghost-mode':
+      toggleGhostMode();
+      break;
+    case 'toggle-notifications':
+      toggleNotifications();
+      break;
+    case 'drawer-open-profile':
+      closeDrawer();
+      openProfileModal();
+      break;
+    case 'drawer-open-activity':
+      closeDrawer();
+      openActivityModal();
+      break;
+    case 'drawer-open-blocked':
+      closeDrawer();
+      openBlockedModal();
+      break;
+    case 'trigger-pwa-install':
+      triggerPWAInstall();
+      break;
+    case 'save-profile':
+      saveProfileEdit();
+      break;
+    case 'logout-user':
+      logoutUser();
+      break;
+    case 'logout-all':
+      logoutAllDevices();
+      break;
+    case 'open-delete-account-confirm':
+      openDeleteAccountConfirmModal();
+      break;
+    case 'confirm-delete-account':
+      deleteUserAccount();
+      break;
+    case 'unblock-user':
+      unblockUserByIndex(Number(el.dataset.index));
+      break;
+    default:
+      break;
+  }
+}
+
+let delegatedListenersBound = false;
+
+function setupDelegatedEventListeners() {
+  if (delegatedListenersBound) return;
+  delegatedListenersBound = true;
+
+  document.addEventListener('click', (ev) => {
+    const target = ev.target;
+    if (!target) return;
+    if (target.id === 'modalOverlay') {
+      closeModal();
+      return;
+    }
+    const actionEl = target.closest('[data-action]');
+    if (actionEl) {
+      dispatchActionElement(actionEl);
+    }
+  });
+
+  document.addEventListener('change', (ev) => {
+    const target = ev.target;
+    if (!target || !target.dataset) return;
+    const action = target.dataset.changeAction;
+    if (!action) return;
+
+    if (action === 'draft-photo') {
+      handleDraftPhotoUpload(ev);
+    } else if (action === 'comm-photo') {
+      handleCommPhotoUpload(ev);
+    } else if (action === 'comm-category') {
+      draftCommunity.category = target.value;
+    } else if (action === 'radius-change') {
+      updateRadiusKm(target.value);
+    }
+  });
+
+  document.addEventListener('input', (ev) => {
+    const target = ev.target;
+    if (!target || !target.dataset) return;
+    const action = target.dataset.inputAction;
+    if (!action) return;
+
+    if (action === 'draft-title') {
+      draftPost.title = target.value;
+    } else if (action === 'draft-reason') {
+      handleDraftReason(target);
+    } else if (action === 'comm-title') {
+      draftCommunity.title = target.value;
+    } else if (action === 'comm-text') {
+      draftCommunity.text = target.value;
+    } else if (action === 'checkin-slider') {
+      updateCheckInSlider(target.dataset.key, target.value);
+    } else if (action === 'radius-input') {
+      state.radiusKm = Number(target.value);
+      const lbl = document.getElementById('drawerRadiusLbl');
+      if (lbl) lbl.textContent = `${target.value} ${t('km')}`;
+    }
+  });
+
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') {
+      const modalOverlay = document.getElementById('modalOverlay');
+      if (modalOverlay && !modalOverlay.classList.contains('hidden')) {
+        closeModal();
+        return;
+      }
+      const drawerOverlay = document.getElementById('drawerOverlay');
+      if (drawerOverlay && !drawerOverlay.classList.contains('hidden')) {
+        closeDrawer();
+      }
+      return;
+    }
+
+    const target = ev.target;
+    if (!target) return;
+
+    if (ev.key === 'Enter' && target.dataset && target.dataset.enterAction) {
+      ev.preventDefault();
+      const enterAction = target.dataset.enterAction;
+      if (enterAction === 'submit-help-reply') {
+        submitHelpReply(target.dataset.id);
+      } else if (enterAction === 'add-comm-comment') {
+        addCommComment(target.dataset.id);
+      }
+      return;
+    }
+
+    if (ev.key === 'Enter' || ev.key === ' ') {
+      const roleBtn = target.closest('[role="button"][data-action]');
+      if (roleBtn && roleBtn.tagName !== 'BUTTON' && roleBtn.tagName !== 'A') {
+        ev.preventDefault();
+        dispatchActionElement(roleBtn);
+      }
+    }
+  });
+}
+
 async function bootSahwellApp() {
+  setupDelegatedEventListeners();
+
   const savedTheme = readStorage(THEME_PREF_KEY);
   if (savedTheme === 'light' || savedTheme === 'dark') {
     state.theme = savedTheme;
@@ -3155,31 +4084,28 @@ async function bootSahwellApp() {
 
   registerServiceWorker();
   applyTheme();
+  applyFrameModeFromState();
   render();
-  requestBrowserLocation(syncResolvedCoords);
 
-  await loadAuthConfig();
+  const [, sessionResult] = await Promise.all([
+    loadAuthConfig(),
+    apiRequest('/api/auth/session').catch(() => null)
+  ]);
+
   if (state.authConfig.googleClientId) {
     preloadGoogleIdentityScript();
   }
 
-  try {
-    const payload = await apiRequest(appendCoordsQuery('/api/auth/session'));
-    if (payload && payload.authenticated) {
-      hydrateFromServer(payload);
-      state.isLoggedIn = true;
-      state.isBooting = false;
-      state.screen = 'main';
-      startLiveSync();
-      if (state.userCoords.lat !== null && state.userCoords.lng !== null) {
-        syncResolvedCoords(state.userCoords.lat, state.userCoords.lng);
-      }
-    } else {
-      state.isLoggedIn = false;
-      state.isBooting = false;
-      state.screen = 'splash';
+  if (sessionResult && sessionResult.authenticated) {
+    hydrateFromServer(sessionResult);
+    state.isLoggedIn = true;
+    state.isBooting = false;
+    state.screen = 'main';
+    startLiveSync();
+    if (state.locationPrivacy !== false) {
+      requestBrowserLocation(syncResolvedCoords);
     }
-  } catch {
+  } else {
     state.isLoggedIn = false;
     state.isBooting = false;
     state.screen = 'splash';

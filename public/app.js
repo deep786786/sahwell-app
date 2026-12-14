@@ -1103,18 +1103,32 @@ function getSahwellLogoSVG(size = 84) {
 
 function getWellnessSilhouetteSVG(pillars, interactive = false, activeKey = null) {
   const p = pillars || state.health.pillars;
-  const op = (val) => (0.22 + (Number(val || 0) / 100) * 0.78).toFixed(2);
+  const op = (val) => (0.24 + (Number(val || 0) / 100) * 0.76).toFixed(2);
   const rad = (val, base, span) => (base + (Number(val || 0) / 100) * span).toFixed(1);
+  const avgVal = Math.round(
+    (Number(p.nothingness || 0) +
+      Number(p.pureness || 0) +
+      Number(p.gratitude || 0) +
+      Number(p.balanceEnergy || 0) +
+      Number(p.kindness || 0) +
+      Number(p.physicalActivity || 0)) /
+      6
+  );
   const calloutAttrs = (key) =>
     interactive
       ? `role="button" tabindex="0" aria-label="${escapeHTML(tPillarLabel(key))}" data-action="focus-metric" data-key="${key}" class="cursor-pointer transition-transform focus:outline-none"`
       : '';
   const isAct = (key) => activeKey === key;
-  const fontSz = state.language === 'en' ? '10.5' : '9';
+  const fontSz = state.language === 'en' ? '10' : '9';
 
   return `
-    <svg id="wellnessBodySVG" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 350" class="w-full max-w-[335px] mx-auto select-none overflow-visible">
+    <svg id="wellnessBodySVG" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 350" class="w-full max-w-[340px] mx-auto select-none overflow-visible">
       <defs>
+        <radialGradient id="ambientHaloGrad" cx="50%" cy="48%" r="50%">
+          <stop offset="0%" stop-color="#10B981" stop-opacity="${(0.10 + (avgVal / 100) * 0.16).toFixed(2)}"/>
+          <stop offset="55%" stop-color="#38BDF8" stop-opacity="0.06"/>
+          <stop offset="100%" stop-color="#A855F7" stop-opacity="0"/>
+        </radialGradient>
         <radialGradient id="auraNothingness" cx="50%" cy="50%" r="50%">
           <stop offset="0%" stop-color="#A855F7" stop-opacity="${op(p.nothingness)}"/>
           <stop offset="55%" stop-color="#C084FC" stop-opacity="${(op(p.nothingness) * 0.45).toFixed(2)}"/>
@@ -1128,7 +1142,7 @@ function getWellnessSilhouetteSVG(pillars, interactive = false, activeKey = null
         <radialGradient id="auraGratitude" cx="50%" cy="50%" r="50%">
           <stop offset="0%" stop-color="#F43F5E" stop-opacity="${op(p.gratitude)}"/>
           <stop offset="60%" stop-color="#FDA4AF" stop-opacity="${(op(p.gratitude) * 0.4).toFixed(2)}"/>
-          <stop offset="100%" stop-color="#2DD4BF" stop-opacity="0"/>
+          <stop offset="100%" stop-color="#F43F5E" stop-opacity="0"/>
         </radialGradient>
         <radialGradient id="auraBalance" cx="50%" cy="50%" r="50%">
           <stop offset="0%" stop-color="#FACC15" stop-opacity="${op(p.balanceEnergy)}"/>
@@ -1141,139 +1155,117 @@ function getWellnessSilhouetteSVG(pillars, interactive = false, activeKey = null
           <stop offset="100%" stop-color="#FB923C" stop-opacity="0"/>
         </radialGradient>
         <radialGradient id="auraActivity" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#4ADE80" stop-opacity="${op(p.physicalActivity)}"/>
+          <stop offset="0%" stop-color="#22C55E" stop-opacity="${op(p.physicalActivity)}"/>
           <stop offset="60%" stop-color="#86EFAC" stop-opacity="${(op(p.physicalActivity) * 0.4).toFixed(2)}"/>
-          <stop offset="100%" stop-color="#4ADE80" stop-opacity="0"/>
+          <stop offset="100%" stop-color="#22C55E" stop-opacity="0"/>
         </radialGradient>
-        <linearGradient id="jinwooHairGrad" x1="0.2" y1="0" x2="0.8" y2="1">
-          <stop offset="0%" stop-color="#1E1B4B"/>
-          <stop offset="50%" stop-color="#0F172A"/>
-          <stop offset="100%" stop-color="#020617"/>
+        <linearGradient id="serenityBodyGrad" x1="0.2" y1="0" x2="0.8" y2="1">
+          <stop offset="0%" stop-color="#0F766E"/>
+          <stop offset="48%" stop-color="#115E59"/>
+          <stop offset="100%" stop-color="#1E293B"/>
         </linearGradient>
-        <linearGradient id="jinwooSkinGrad" x1="0.15" y1="0" x2="0.85" y2="1">
-          <stop offset="0%" stop-color="#FDE8DC"/>
-          <stop offset="55%" stop-color="#F5D0BC"/>
-          <stop offset="100%" stop-color="#E7B89E"/>
-        </linearGradient>
-        <linearGradient id="jinwooPantsGrad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#1E293B"/>
-          <stop offset="55%" stop-color="#0F172A"/>
-          <stop offset="100%" stop-color="#020617"/>
-        </linearGradient>
-        <linearGradient id="jinwooStrokeGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#A855F7" stop-opacity="0.9"/>
-          <stop offset="38%" stop-color="#38BDF8" stop-opacity="0.9"/>
-          <stop offset="72%" stop-color="#FB923C" stop-opacity="0.85"/>
-          <stop offset="100%" stop-color="#34D399" stop-opacity="0.9"/>
+        <linearGradient id="serenityEdgeGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#C084FC" stop-opacity="0.9"/>
+          <stop offset="35%" stop-color="#38BDF8" stop-opacity="0.9"/>
+          <stop offset="68%" stop-color="#FB7185" stop-opacity="0.85"/>
+          <stop offset="100%" stop-color="#34D399" stop-opacity="0.95"/>
         </linearGradient>
         <linearGradient id="meridianLine" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#A855F7" stop-opacity="0.75"/>
-          <stop offset="30%" stop-color="#38BDF8" stop-opacity="0.7"/>
-          <stop offset="55%" stop-color="#F43F5E" stop-opacity="0.7"/>
-          <stop offset="80%" stop-color="#FACC15" stop-opacity="0.7"/>
-          <stop offset="100%" stop-color="#4ADE80" stop-opacity="0.75"/>
+          <stop offset="0%" stop-color="#A855F7" stop-opacity="0.85"/>
+          <stop offset="28%" stop-color="#38BDF8" stop-opacity="0.8"/>
+          <stop offset="52%" stop-color="#F43F5E" stop-opacity="0.8"/>
+          <stop offset="76%" stop-color="#FACC15" stop-opacity="0.8"/>
+          <stop offset="100%" stop-color="#22C55E" stop-opacity="0.85"/>
         </linearGradient>
-        <clipPath id="jinwooTorsoClip">
-          <path d="M171 83 L189 83 L192 93 C206 96, 218 102, 224 111 C229 119, 231 134, 233 156 L234 188 L239 198 C241 201, 238 203, 236 200 L232 194 L235 208 C236 211, 233 212, 231 209 L229 198 L230 212 C230 215, 227 215, 226 212 L225 198 L224 210 C223 212, 221 211, 221 208 L220 188 L218 156 L213 123 L204 194 L156 194 L147 123 L142 156 L140 188 L139 208 C139 211, 137 212, 136 210 L135 198 L134 212 C133 215, 130 215, 130 212 L131 198 L129 209 C127 212, 124 211, 125 208 L128 194 L124 200 C122 203, 119 201, 121 198 L126 188 L127 156 C129 134, 131 119, 136 111 C142 102, 154 96, 168 93 Z"/>
-        </clipPath>
-        <clipPath id="jinwooPantsClip">
-          <path d="M156 194 L204 194 L208 258 L201 324 L185 324 L181 224 L179 224 L175 324 L159 324 L152 258 Z"/>
+        <clipPath id="serenityFigureClip">
+          <path d="M180 41 C191.5 41, 200 50, 200 62 C200 72.5, 192.5 81, 183 82.8 L183 89 C199 91.5, 212 100, 219 113 L236 154 C242 169, 239 186, 228 197 L214 209 C229 216, 241 229, 244 245 C247 262, 234 277, 215 278 L145 278 C126 277, 113 262, 116 245 C119 229, 131 216, 146 209 L132 197 C121 186, 118 169, 124 154 L141 113 C148 100, 161 91.5, 177 89 L177 82.8 C167.5 81, 160 72.5, 160 62 C160 50, 168.5 41, 180 41 Z"/>
         </clipPath>
       </defs>
 
-      <ellipse cx="180" cy="341" rx="44" ry="5.5" fill="#312E81" opacity="0.26"/>
-      <ellipse cx="180" cy="184" rx="74" ry="142" fill="url(#auraNothingness)" opacity="0.22" class="aura-breathe"/>
+      <!-- Serene Mandala Backdrop & Grounding Shadow -->
+      <circle cx="180" cy="176" r="118" fill="url(#ambientHaloGrad)"/>
+      <circle cx="180" cy="176" r="106" fill="none" stroke="#10B981" stroke-width="1" stroke-dasharray="4 6" opacity="0.28"/>
+      <circle cx="180" cy="176" r="78" fill="none" stroke="#38BDF8" stroke-width="1" opacity="0.22"/>
+      <ellipse cx="180" cy="300" rx="68" ry="8" fill="#0F766E" opacity="0.16"/>
+      <ellipse cx="180" cy="296" rx="46" ry="5" fill="#10B981" opacity="0.18"/>
 
       <g class="figure-float">
-        <circle id="glow_nothingness" cx="180" cy="20" r="${rad(p.nothingness, 10, 12)}" fill="url(#auraNothingness)" class="smooth-svg-node aura-breathe"/>
-        <circle cx="180" cy="20" r="3.6" fill="#A855F7" opacity="0.95"/>
+        <!-- Crown Halo & Orb (Nothingness) -->
+        <circle cx="180" cy="24" r="13" fill="none" stroke="#C084FC" stroke-width="1" stroke-dasharray="2.5 3" opacity="0.55"/>
+        <circle id="glow_nothingness" cx="180" cy="24" r="${rad(p.nothingness, 11, 13)}" fill="url(#auraNothingness)" class="smooth-svg-node aura-breathe"/>
 
-        <path d="M159 324 L155 336 C153 340, 160 341, 168 340 C173 339, 175 333, 175 324 Z" fill="#020617" stroke="#6366F1" stroke-width="1.2"/>
-        <path d="M201 324 L205 336 C207 340, 200 341, 192 340 C187 339, 185 333, 185 324 Z" fill="#020617" stroke="#6366F1" stroke-width="1.2"/>
+        <!-- Meditative Seated Figure: Head, Flowing Torso, Calm Arms & Crossed Base -->
+        <path d="M180 41 C191.5 41, 200 50, 200 62 C200 72.5, 192.5 81, 183 82.8 L183 89 C199 91.5, 212 100, 219 113 L236 154 C242 169, 239 186, 228 197 L214 209 C229 216, 241 229, 244 245 C247 262, 234 277, 215 278 L145 278 C126 277, 113 262, 116 245 C119 229, 131 216, 146 209 L132 197 C121 186, 118 169, 124 154 L141 113 C148 100, 161 91.5, 177 89 L177 82.8 C167.5 81, 160 72.5, 160 62 C160 50, 168.5 41, 180 41 Z"
+              fill="url(#serenityBodyGrad)" stroke="url(#serenityEdgeGrad)" stroke-width="1.8" stroke-linejoin="round"/>
 
-        <path d="M156 194 L204 194 L208 258 L201 324 L185 324 L181 224 L179 224 L175 324 L159 324 L152 258 Z"
-              fill="url(#jinwooPantsGrad)" stroke="url(#jinwooStrokeGrad)" stroke-width="1.5" stroke-linejoin="round"/>
-        <path d="M164 210 L161 262 L165 316 M196 210 L199 262 L195 316"
-              stroke="#475569" stroke-width="0.95" stroke-linecap="round" opacity="0.55" fill="none"/>
+        <!-- Subtle Inner Posture Contours (Arms, Poised Hands & Crossed Legs) -->
+        <path d="M150 124 C143 145, 137 166, 142 180 C147 192, 161 198, 175 198"
+              fill="none" stroke="#99F6E4" stroke-width="1.2" stroke-linecap="round" opacity="0.42"/>
+        <path d="M210 124 C217 145, 223 166, 218 180 C213 192, 199 198, 185 198"
+              fill="none" stroke="#99F6E4" stroke-width="1.2" stroke-linecap="round" opacity="0.42"/>
+        <path d="M133 252 C148 242, 166 244, 180 256 C194 244, 212 242, 227 252"
+              fill="none" stroke="#5EEAD4" stroke-width="1.3" stroke-linecap="round" opacity="0.45"/>
 
-        <rect x="155" y="190" width="50" height="5.5" rx="2.75" fill="#020617" stroke="#6366F1" stroke-width="1"/>
-
-        <path d="M171 83 L189 83 L192 93 C206 96, 218 102, 224 111 C229 119, 231 134, 233 156 L234 188 L239 198 C241 201, 238 203, 236 200 L232 194 L235 208 C236 211, 233 212, 231 209 L229 198 L230 212 C230 215, 227 215, 226 212 L225 198 L224 210 C223 212, 221 211, 221 208 L220 188 L218 156 L213 123 L204 194 L156 194 L147 123 L142 156 L140 188 L139 208 C139 211, 137 212, 136 210 L135 198 L134 212 C133 215, 130 215, 130 212 L131 198 L129 209 C127 212, 124 211, 125 208 L128 194 L124 200 C122 203, 119 201, 121 198 L126 188 L127 156 C129 134, 131 119, 136 111 C142 102, 154 96, 168 93 Z"
-              fill="url(#jinwooSkinGrad)" stroke="url(#jinwooStrokeGrad)" stroke-width="1.6" stroke-linejoin="round"/>
-
-        <path d="M166 97 Q174 100 178 99 M194 97 Q186 100 182 99" stroke="#C08A6E" stroke-width="1.1" stroke-linecap="round" fill="none"/>
-        <path d="M156 123 Q168 130 178 126 M204 123 Q192 130 182 126" stroke="#C08A6E" stroke-width="1.15" stroke-linecap="round" fill="none"/>
-        <path d="M180 128 L180 184 M170 142 L171 183 M190 142 L189 183 M172 154 L188 154 M172 166 L188 166 M174 178 L186 178"
-              stroke="#C08A6E" stroke-width="0.95" stroke-linecap="round" fill="none" opacity="0.65"/>
-
-        <g clip-path="url(#jinwooTorsoClip)">
-          <circle id="glow_pureness" cx="180" cy="95" r="${rad(p.pureness, 15, 15)}" fill="url(#auraPureness)" class="smooth-svg-node aura-breathe"/>
-          <circle id="glow_gratitude" cx="180" cy="135" r="${rad(p.gratitude, 18, 19)}" fill="url(#auraGratitude)" class="smooth-svg-node aura-breathe"/>
-          <circle id="glow_balanceEnergy" cx="180" cy="176" r="${rad(p.balanceEnergy, 18, 19)}" fill="url(#auraBalance)" class="smooth-svg-node aura-breathe"/>
-          <circle id="glow_kindness" cx="132" cy="195" r="${rad(p.kindness, 11, 12)}" fill="url(#auraKindness)" class="smooth-svg-node aura-breathe"/>
-        </g>
-        <g clip-path="url(#jinwooPantsClip)">
-          <circle id="glow_physicalActivity" cx="193" cy="256" r="${rad(p.physicalActivity, 20, 21)}" fill="url(#auraActivity)" class="smooth-svg-node aura-breathe"/>
+        <!-- Clipped Inner Pillar Radiance -->
+        <g clip-path="url(#serenityFigureClip)">
+          <circle id="glow_pureness" cx="180" cy="98" r="${rad(p.pureness, 15, 16)}" fill="url(#auraPureness)" class="smooth-svg-node aura-breathe"/>
+          <circle id="glow_gratitude" cx="180" cy="140" r="${rad(p.gratitude, 18, 20)}" fill="url(#auraGratitude)" class="smooth-svg-node aura-breathe"/>
+          <circle id="glow_balanceEnergy" cx="180" cy="184" r="${rad(p.balanceEnergy, 18, 20)}" fill="url(#auraBalance)" class="smooth-svg-node aura-breathe"/>
+          <circle id="glow_kindness" cx="136" cy="204" r="${rad(p.kindness, 14, 15)}" fill="url(#auraKindness)" class="smooth-svg-node aura-breathe"/>
+          <circle id="glow_physicalActivity" cx="196" cy="256" r="${rad(p.physicalActivity, 19, 21)}" fill="url(#auraActivity)" class="smooth-svg-node aura-breathe"/>
         </g>
 
-        <path d="M172 74 L188 74 L190 86 L170 86 Z" fill="url(#jinwooSkinGrad)"/>
-        <path d="M164 50 C164 41, 196 41, 196 50 L195 65 C193 74, 185 80, 180 81 C175 80, 167 74, 165 65 Z"
-              fill="url(#jinwooSkinGrad)" stroke="#C08A6E" stroke-width="1.1"/>
-        <path d="M167 56 L176 58 M193 56 L184 58" stroke="#0F172A" stroke-width="1.5" stroke-linecap="round"/>
-        <ellipse cx="172" cy="60.5" rx="2.4" ry="1.4" fill="#38BDF8"/>
-        <ellipse cx="188" cy="60.5" rx="2.4" ry="1.4" fill="#38BDF8"/>
-        <circle cx="172" cy="60.5" r="0.9" fill="#FFFFFF"/>
-        <circle cx="188" cy="60.5" r="0.9" fill="#FFFFFF"/>
-        <path d="M175 72 Q180 73 185 72" stroke="#9A6B56" stroke-width="1.2" stroke-linecap="round" fill="none"/>
-
-        <path d="M163 60 C160 51, 161 42, 166 36 C170 30, 176 28, 182 28 C189 28, 195 31, 198 37 C201 43, 200 52, 197 60 L195 51 C192 48, 189 53, 186 58 L184 48 C181 49, 179 56, 177 60 L175 48 C172 50, 169 55, 167 59 L165 51 Z"
-              fill="url(#jinwooHairGrad)" stroke="#1E1B4B" stroke-width="1.2" stroke-linejoin="round"/>
-        <path d="M173 35 Q179 33 187 36 M170 43 L168 54 M181 42 L180 55 M190 43 L192 53"
-              stroke="#4338CA" stroke-width="1.1" stroke-linecap="round" opacity="0.7" fill="none"/>
-
-        <line x1="180" y1="24" x2="180" y2="208" stroke="url(#meridianLine)" stroke-width="1.3" stroke-dasharray="2.5 3"/>
-
-        <circle cx="180" cy="95" r="3.4" fill="#38BDF8" stroke="#FFFFFF" stroke-width="1"/>
-        <circle cx="180" cy="135" r="3.8" fill="#F43F5E" stroke="#FFFFFF" stroke-width="1"/>
-        <circle cx="180" cy="176" r="3.5" fill="#EAB308" stroke="#FFFFFF" stroke-width="1"/>
-        <circle cx="132" cy="195" r="3.6" fill="#FB923C" stroke="#FFFFFF" stroke-width="1"/>
-        <circle cx="193" cy="256" r="3.5" fill="#22C55E" stroke="#FFFFFF" stroke-width="1"/>
+        <!-- Central Energy Channel & Node Cores -->
+        <line x1="180" y1="28" x2="180" y2="256" stroke="url(#meridianLine)" stroke-width="1.5" stroke-dasharray="2.5 3.5" opacity="0.85"/>
+        <circle cx="180" cy="24" r="4.5" fill="#A855F7" stroke="#FFFFFF" stroke-width="1.3"/>
+        <circle cx="180" cy="98" r="4.2" fill="#38BDF8" stroke="#FFFFFF" stroke-width="1.3"/>
+        <circle cx="180" cy="140" r="4.8" fill="#F43F5E" stroke="#FFFFFF" stroke-width="1.3"/>
+        <circle cx="180" cy="184" r="4.4" fill="#EAB308" stroke="#FFFFFF" stroke-width="1.3"/>
+        <circle cx="136" cy="204" r="4.2" fill="#FB923C" stroke="#FFFFFF" stroke-width="1.3"/>
+        <circle cx="196" cy="256" r="4.4" fill="#22C55E" stroke="#FFFFFF" stroke-width="1.3"/>
       </g>
 
+      <!-- Rounded Interactive Callout Pills (WCAG AA Contrast & EN/HI/PA Safe Widths) -->
       <g id="callout_nothingness" ${calloutAttrs('nothingness')}>
-        <polyline points="104,42 122,42 138,24 166,24" fill="none" stroke="#A855F7" stroke-width="${isAct('nothingness') ? '2.2' : '1.3'}"/>
-        <polygon points="20,30 98,30 107,42 98,54 20,54" fill="#F3E8FF" stroke="#A855F7" stroke-width="${isAct('nothingness') ? '2.2' : '1.3'}"/>
-        <text x="60" y="46" text-anchor="middle" fill="#6B21A8" font-size="${fontSz}" font-weight="800">${escapeHTML(tPillarLabel('nothingness'))}</text>
+        <polyline points="110,36 128,36 146,24 171,24" fill="none" stroke="#A855F7" stroke-width="${isAct('nothingness') ? '2.2' : '1.4'}" stroke-linecap="round"/>
+        <circle cx="171" cy="24" r="2.2" fill="#A855F7"/>
+        <rect x="8" y="23" width="102" height="26" rx="13" fill="#FAF5FF" stroke="#A855F7" stroke-width="${isAct('nothingness') ? '2.2' : '1.4'}"/>
+        <text x="59" y="39.5" text-anchor="middle" fill="#6B21A8" font-size="${fontSz}" font-weight="800">${escapeHTML(tPillarLabel('nothingness'))}</text>
       </g>
 
       <g id="callout_pureness" ${calloutAttrs('pureness')}>
-        <line x1="106" y1="95" x2="164" y2="95" stroke="#38BDF8" stroke-width="${isAct('pureness') ? '2.2' : '1.3'}"/>
-        <polygon points="34,83 100,83 109,95 100,107 34,107" fill="#E0F2FE" stroke="#38BDF8" stroke-width="${isAct('pureness') ? '2.2' : '1.3'}"/>
-        <text x="68" y="99" text-anchor="middle" fill="#0369A1" font-size="${fontSz}" font-weight="800">${escapeHTML(tPillarLabel('pureness'))}</text>
+        <line x1="106" y1="98" x2="171" y2="98" stroke="#0EA5E9" stroke-width="${isAct('pureness') ? '2.2' : '1.4'}" stroke-linecap="round"/>
+        <circle cx="171" cy="98" r="2.2" fill="#0EA5E9"/>
+        <rect x="10" y="85" width="96" height="26" rx="13" fill="#F0F9FF" stroke="#38BDF8" stroke-width="${isAct('pureness') ? '2.2' : '1.4'}"/>
+        <text x="58" y="101.5" text-anchor="middle" fill="#0369A1" font-size="${fontSz}" font-weight="800">${escapeHTML(tPillarLabel('pureness'))}</text>
       </g>
 
       <g id="callout_gratitude" ${calloutAttrs('gratitude')}>
-        <line x1="196" y1="132" x2="254" y2="132" stroke="#F43F5E" stroke-width="${isAct('gratitude') ? '2.2' : '1.3'}"/>
-        <polygon points="260,120 325,120 334,132 325,144 260,144 251,132" fill="#FFE4E6" stroke="#F43F5E" stroke-width="${isAct('gratitude') ? '2.2' : '1.3'}"/>
-        <text x="292" y="136" text-anchor="middle" fill="#9F1239" font-size="${fontSz}" font-weight="800">${escapeHTML(tPillarLabel('gratitude'))}</text>
+        <line x1="189" y1="140" x2="252" y2="140" stroke="#F43F5E" stroke-width="${isAct('gratitude') ? '2.2' : '1.4'}" stroke-linecap="round"/>
+        <circle cx="189" cy="140" r="2.2" fill="#F43F5E"/>
+        <rect x="252" y="127" width="98" height="26" rx="13" fill="#FFF1F2" stroke="#F43F5E" stroke-width="${isAct('gratitude') ? '2.2' : '1.4'}"/>
+        <text x="301" y="143.5" text-anchor="middle" fill="#9F1239" font-size="${fontSz}" font-weight="800">${escapeHTML(tPillarLabel('gratitude'))}</text>
       </g>
 
       <g id="callout_balanceEnergy" ${calloutAttrs('balanceEnergy')}>
-        <line x1="196" y1="176" x2="254" y2="176" stroke="#EAB308" stroke-width="${isAct('balanceEnergy') ? '2.2' : '1.3'}"/>
-        <polygon points="260,164 345,164 354,176 345,188 260,188 251,176" fill="#FEF9C3" stroke="#EAB308" stroke-width="${isAct('balanceEnergy') ? '2.2' : '1.3'}"/>
-        <text x="302" y="180" text-anchor="middle" fill="#854D0E" font-size="${fontSz}" font-weight="800">${escapeHTML(tPillarLabel('balanceEnergy'))}</text>
+        <line x1="189" y1="184" x2="244" y2="184" stroke="#EAB308" stroke-width="${isAct('balanceEnergy') ? '2.2' : '1.4'}" stroke-linecap="round"/>
+        <circle cx="189" cy="184" r="2.2" fill="#EAB308"/>
+        <rect x="244" y="171" width="108" height="26" rx="13" fill="#FEFCE8" stroke="#EAB308" stroke-width="${isAct('balanceEnergy') ? '2.2' : '1.4'}"/>
+        <text x="298" y="187.5" text-anchor="middle" fill="#854D0E" font-size="${fontSz}" font-weight="800">${escapeHTML(tPillarLabel('balanceEnergy'))}</text>
       </g>
 
       <g id="callout_kindness" ${calloutAttrs('kindness')}>
-        <line x1="84" y1="195" x2="126" y2="195" stroke="#FB923C" stroke-width="${isAct('kindness') ? '2.2' : '1.3'}"/>
-        <polygon points="16,183 78,183 87,195 78,207 16,207" fill="#FFEDD5" stroke="#FB923C" stroke-width="${isAct('kindness') ? '2.2' : '1.3'}"/>
-        <text x="48" y="199" text-anchor="middle" fill="#9A3412" font-size="${fontSz}" font-weight="800">${escapeHTML(tPillarLabel('kindness'))}</text>
+        <line x1="104" y1="204" x2="128" y2="204" stroke="#FB923C" stroke-width="${isAct('kindness') ? '2.2' : '1.4'}" stroke-linecap="round"/>
+        <circle cx="128" cy="204" r="2.2" fill="#FB923C"/>
+        <rect x="8" y="191" width="96" height="26" rx="13" fill="#FFF7ED" stroke="#FB923C" stroke-width="${isAct('kindness') ? '2.2' : '1.4'}"/>
+        <text x="56" y="207.5" text-anchor="middle" fill="#9A3412" font-size="${fontSz}" font-weight="800">${escapeHTML(tPillarLabel('kindness'))}</text>
       </g>
 
       <g id="callout_physicalActivity" ${calloutAttrs('physicalActivity')}>
-        <line x1="198" y1="254" x2="252" y2="254" stroke="#22C55E" stroke-width="${isAct('physicalActivity') ? '2.2' : '1.3'}"/>
-        <polygon points="258,242 347,242 356,254 347,266 258,266 249,254" fill="#DCFCE7" stroke="#22C55E" stroke-width="${isAct('physicalActivity') ? '2.2' : '1.3'}"/>
-        <text x="302" y="258" text-anchor="middle" fill="#166534" font-size="${fontSz}" font-weight="800">${escapeHTML(tPillarLabel('physicalActivity'))}</text>
+        <line x1="205" y1="256" x2="240" y2="256" stroke="#22C55E" stroke-width="${isAct('physicalActivity') ? '2.2' : '1.4'}" stroke-linecap="round"/>
+        <circle cx="205" cy="256" r="2.2" fill="#22C55E"/>
+        <rect x="240" y="243" width="112" height="26" rx="13" fill="#F0FDF4" stroke="#22C55E" stroke-width="${isAct('physicalActivity') ? '2.2' : '1.4'}"/>
+        <text x="296" y="259.5" text-anchor="middle" fill="#166534" font-size="${fontSz}" font-weight="800">${escapeHTML(tPillarLabel('physicalActivity'))}</text>
       </g>
     </svg>
   `;
@@ -3290,10 +3282,17 @@ function downloadHealthReport() {
 /* =========================================================================
    12. SLIDE-OUT MENU DRAWER & PROFILE / PRIVACY / ACCOUNT ACTIONS
    ========================================================================= */
+let drawerCloseTimer = null;
+let drawerOpenRaf = null;
+
 function openDrawer() {
   const overlay = document.getElementById('drawerOverlay');
   const drawer = document.getElementById('menuDrawer');
   if (!overlay || !drawer) return;
+  clearTimeout(drawerCloseTimer);
+  drawerCloseTimer = null;
+  cancelAnimationFrame(drawerOpenRaf);
+  drawerOpenRaf = null;
 
   const isGhostOn = state.locationPrivacy === false;
 
@@ -3397,7 +3396,12 @@ function openDrawer() {
 
   drawer.setAttribute('aria-hidden', 'false');
   overlay.classList.remove('hidden');
-  requestAnimationFrame(() => drawer.classList.remove('-translate-x-full'));
+  drawerOpenRaf = requestAnimationFrame(() => {
+    drawerOpenRaf = null;
+    if (drawer.getAttribute('aria-hidden') === 'false') {
+      drawer.classList.remove('-translate-x-full');
+    }
+  });
 }
 
 async function setAppLanguage(code) {
@@ -3455,14 +3459,21 @@ async function toggleNotifications() {
 }
 
 function closeDrawer() {
+  cancelAnimationFrame(drawerOpenRaf);
+  drawerOpenRaf = null;
+  clearTimeout(drawerCloseTimer);
+  drawerCloseTimer = null;
   const overlay = document.getElementById('drawerOverlay');
   const drawer = document.getElementById('menuDrawer');
   if (drawer) {
     drawer.classList.add('-translate-x-full');
     drawer.setAttribute('aria-hidden', 'true');
   }
-  setTimeout(() => {
-    if (overlay) overlay.classList.add('hidden');
+  drawerCloseTimer = setTimeout(() => {
+    drawerCloseTimer = null;
+    if (overlay && (!drawer || drawer.getAttribute('aria-hidden') === 'true')) {
+      overlay.classList.add('hidden');
+    }
   }, 260);
 }
 

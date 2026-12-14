@@ -1,9 +1,11 @@
-const CACHE_NAME = 'sahwell-pwa-v4';
+const CACHE_NAME = 'sahwell-pwa-v5';
 const APP_SHELL_ASSETS = [
   '/',
   '/index.html',
   '/app.js',
+  '/styles.css',
   '/manifest.webmanifest',
+  '/privacy.html',
   '/offline.html',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
@@ -66,8 +68,13 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // App shell JS/HTML: network-first falling back to cache offline
-  if (url.pathname === '/app.js' || url.pathname === '/index.html') {
+  // App shell JS/HTML/CSS/Privacy: network-first falling back to cache offline
+  if (
+    url.pathname === '/app.js' ||
+    url.pathname === '/index.html' ||
+    url.pathname === '/styles.css' ||
+    url.pathname === '/privacy.html'
+  ) {
     event.respondWith(
       fetch(req)
         .then((res) => {

@@ -6,9 +6,12 @@ const { initDatabase, ensureUserWellness } = require('./db');
 const {
   COOKIE_NAME,
   SESSION_TTL_MS,
+  parseCookies,
   extractToken,
+  getSessionSecret,
   createSession,
   deleteSession,
+  deleteUserSessions,
   resolveSessionUser,
   verifyGoogleCredential,
   findOrCreateUser,
@@ -16,6 +19,7 @@ const {
 } = require('./auth');
 const {
   normalizeCoords,
+  snapCoordsToGrid,
   resolveViewerCoords,
   serializeUser,
   getBlockedNames,
@@ -37,6 +41,13 @@ const ALLOWED_CATEGORIES = new Set([
   'Others'
 ]);
 
+const ALLOWED_COMMUNITY_CATEGORIES = new Set([
+  'Tips & Tricks (Grow Plants)',
+  'Knowledge & Experience'
+]);
+
+const ALLOWED_AUDIO_EXTENSIONS = new Set(['webm', 'ogg', 'm4a', 'mp3']);
+
 const ALLOWED_UPLOAD_MIMES = {
   'image/png': 'png',
   'image/jpeg': 'jpg',
@@ -50,6 +61,24 @@ const ALLOWED_UPLOAD_MIMES = {
 };
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+const FALLBACK_PRIVACY_HTML = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sahwell Privacy Policy</title>
+</head>
+<body style="font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; color: #0f172a;">
+  <h1>Sahwell Privacy Policy</h1>
+  <p>Sahwell collects only the minimum information required to provide local mutual aid, community sharing, and personal wellness tracking.</p>
+  <ul>
+    <li><strong>Account Information:</strong> Google Sign-In email, display name, and Google subject identifier for authentication.</li>
+    <li><strong>Location Privacy:</strong> Nearby coordinates are snapped to an approximate ~0.3 km grid to prevent exact pinpointing, and Ghost Mode disables post and profile coordinates.</li>
+    <li><strong>User Controls &amp; Deletion:</strong> You can delete your account and all associated posts, comments, replies, wellness history, and uploaded media at any time using Account Deletion in Settings.</li>
+  </ul>
+</body>
+</html>`;
 
 function safeString(val) {
   if (typeof val === 'string') return val;
@@ -92,16 +121,278 @@ function sanitizeImageUrl(rawUrl) {
   }
   const trimmed = rawUrl.trim();
   if (!trimmed) return { ok: true, url: '' };
-  if (/^\/uploads\/[a-zA-Z0-9._-]+$/.test(trimmed)) {
-    return { ok: true, url: trimmed };
-  }
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+  if (/^\/uploads\/[a-zA-Z0-9._-]+$/.test(trimmed) && !trimmed.includes('..')) {
+    const filename = trimmed.slice('/uploads/'.length);
+    if (filename !== '.' && filename !== '..') {
       return { ok: true, url: trimmed };
     }
-  } catch {}
-  return { ok: false, error: 'Image URL must use http(s) or /uploads/.' };
+  }
+  return { ok: false, error: 'Image URL must reference a valid /uploads/ file.' };
+}
+
+function extractUploadFilename(rawUrl) {
+  if (typeof rawUrl !== 'string') return null;
+  const trimmed = rawUrl.trim();
+  const match = trimmed.match(/^\/uploads\/([a-zA-Z0-9._-]+)$/);
+  if (!match || trimmed.includes('..')) return null;
+  const filename = match[1];
+  if (!filename || filename === '.' || filename === '..') return null;
+  return filename;
+}
+
+function sanitizeAudioUrl(rawUrl, uploadsDir) {
+  const filename = extractUploadFilename(rawUrl);
+  if (!filename) {
+    return { ok: false, error: 'A valid uploaded audioUrl (/uploads/...) is required.' };
+  }
+  const extMatch = filename.match(/\.([a-zA-Z0-9]+)$/);
+  const ext = extMatch ? extMatch[1].toLowerCase() : '';
+  if (!ALLOWED_AUDIO_EXTENSIONS.has(ext)) {
+    return { ok: false, error: 'Audio URL must reference a supported audio file (.webm, .ogg, .m4a, .mp3).' };
+  }
+  const resolvedDir = path.resolve(uploadsDir);
+  const resolvedFile = path.resolve(resolvedDir, filename);
+  if (!resolvedFile.startsWith(resolvedDir + path.sep) || !fs.existsSync(resolvedFile)) {
+    return { ok: false, error: 'Uploaded audio file does not exist on server.' };
+  }
+  return { ok: true, url: `/uploads/${filename}` };
+}
+
+function verifyUploadMagicBytes(buffer, ext) {
+  if (!Buffer.isBuffer(buffer) || buffer.length === 0) return false;
+  switch (ext) {
+    case 'png':
+      return (
+        buffer.length >= 8 &&
+        buffer[0] === 0x89 &&
+        buffer[1] === 0x50 &&
+        buffer[2] === 0x4e &&
+        buffer[3] === 0x47 &&
+        buffer[4] === 0x0d &&
+        buffer[5] === 0x0a &&
+        buffer[6] === 0x1a &&
+        buffer[7] === 0x0a
+      );
+    case 'jpg':
+      return buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+    case 'gif': {
+      if (buffer.length < 6) return false;
+      const sig = buffer.subarray(0, 6).toString('ascii');
+      return sig === 'GIF87a' || sig === 'GIF89a';
+    }
+    case 'webp':
+      return (
+        buffer.length >= 12 &&
+        buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+        buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+      );
+    case 'webm':
+      return (
+        buffer.length >= 4 &&
+        buffer[0] === 0x1a &&
+        buffer[1] === 0x45 &&
+        buffer[2] === 0xdf &&
+        buffer[3] === 0xa3
+      );
+    case 'ogg':
+      return buffer.length >= 4 && buffer.subarray(0, 4).toString('ascii') === 'OggS';
+    case 'm4a':
+      return buffer.length >= 12 && buffer.subarray(4, 8).toString('ascii') === 'ftyp';
+    case 'mp3': {
+      if (buffer.length >= 3 && buffer.subarray(0, 3).toString('ascii') === 'ID3') {
+        return true;
+      }
+      return (
+        buffer.length >= 2 &&
+        buffer[0] === 0xff &&
+        (buffer[1] & 0xe0) === 0xe0 &&
+        (buffer[1] & 0x18) !== 0x08 &&
+        (buffer[1] & 0x06) !== 0x00
+      );
+    }
+    default:
+      return false;
+  }
+}
+
+function deleteUnreferencedUploads(db, uploadsDir, candidateUrls) {
+  if (!Array.isArray(candidateUrls) || candidateUrls.length === 0) return;
+  const seen = new Set();
+  const resolvedDir = path.resolve(uploadsDir);
+  const refStmt = db.prepare(`
+    SELECT (
+      EXISTS(SELECT 1 FROM feed_posts WHERE image_url = ?) OR
+      EXISTS(SELECT 1 FROM community_posts WHERE image_url = ?) OR
+      EXISTS(SELECT 1 FROM feed_replies WHERE audio_url = ?)
+    ) AS in_use
+  `);
+
+  for (const rawUrl of candidateUrls) {
+    const filename = extractUploadFilename(rawUrl);
+    if (!filename) continue;
+    const normalizedUrl = `/uploads/${filename}`;
+    if (seen.has(normalizedUrl)) continue;
+    seen.add(normalizedUrl);
+
+    const row = refStmt.get(normalizedUrl, normalizedUrl, normalizedUrl);
+    if (row && row.in_use) continue;
+
+    const resolvedFile = path.resolve(resolvedDir, filename);
+    if (!resolvedFile.startsWith(resolvedDir + path.sep)) continue;
+    try {
+      fs.unlinkSync(resolvedFile);
+    } catch (err) {
+      if (err && err.code !== 'ENOENT') {
+        console.error('[Uploads] Failed to delete unreferenced file:', filename, err.code || err.message);
+      }
+    }
+  }
+}
+
+function pruneExpiredData(db, uploadsDir) {
+  const now = Date.now();
+  const { prunedSessions, prunedPosts, candidateUrls } = runInTransaction(db, () => {
+    const sessRes = db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(now);
+    const expiredPosts = db.prepare('SELECT id, image_url FROM feed_posts WHERE expires_at <= ?').all(now);
+    const urls = [];
+    for (const p of expiredPosts) {
+      if (p.image_url) urls.push(p.image_url);
+    }
+    if (expiredPosts.length > 0) {
+      const replyAudioRows = db
+        .prepare(
+          `SELECT audio_url FROM feed_replies
+           WHERE post_id IN (SELECT id FROM feed_posts WHERE expires_at <= ?)
+             AND audio_url != ''`
+        )
+        .all(now);
+      for (const r of replyAudioRows) {
+        if (r.audio_url) urls.push(r.audio_url);
+      }
+    }
+    const postRes = db.prepare('DELETE FROM feed_posts WHERE expires_at <= ?').run(now);
+    return {
+      prunedSessions: Number(sessRes && sessRes.changes) || 0,
+      prunedPosts: Number(postRes && postRes.changes) || 0,
+      candidateUrls: urls
+    };
+  });
+
+  deleteUnreferencedUploads(db, uploadsDir, candidateUrls);
+  return { prunedSessions, prunedPosts };
+}
+
+function hasBlockRelationship(db, currentUser, targetUserId, targetAuthorName) {
+  if (!currentUser || !targetUserId || currentUser.id === targetUserId) return false;
+  const row = db
+    .prepare(
+      `SELECT 1 FROM blocked_users
+       WHERE (user_id = ? AND (blocked_user_id = ? OR blocked_name = ?))
+          OR (user_id = ? AND (blocked_user_id = ? OR blocked_name = ?))
+       LIMIT 1`
+    )
+    .get(
+      targetUserId,
+      currentUser.id,
+      currentUser.name || '',
+      currentUser.id,
+      targetUserId,
+      targetAuthorName || ''
+    );
+  return Boolean(row);
+}
+
+function isRequestHttps(req) {
+  const fwdProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  return Boolean(req.secure || fwdProto === 'https');
+}
+
+function getCookieOptions(req, includeMaxAge = true) {
+  const opts = {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: isRequestHttps(req),
+    path: '/'
+  };
+  if (includeMaxAge) {
+    opts.maxAge = SESSION_TTL_MS;
+  }
+  return opts;
+}
+
+function buildCspHeader() {
+  return [
+    "default-src 'self'",
+    "script-src 'self' https://accounts.google.com/gsi/client",
+    "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com data:",
+    "img-src 'self' data: blob: https://*.googleusercontent.com https://accounts.google.com",
+    "media-src 'self' data: blob:",
+    "connect-src 'self' https://accounts.google.com https://oauth2.googleapis.com",
+    'frame-src https://accounts.google.com',
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "object-src 'none'"
+  ].join('; ');
+}
+
+function createRateLimiter({ windowMs, max }) {
+  const store = new Map();
+  return {
+    check(key) {
+      const now = Date.now();
+      if (store.size > 2000) {
+        for (const [k, v] of store.entries()) {
+          if (v.resetAt <= now) store.delete(k);
+        }
+      }
+      let entry = store.get(key);
+      if (!entry || entry.resetAt <= now) {
+        entry = { count: 0, resetAt: now + windowMs };
+        store.set(key, entry);
+      }
+      entry.count += 1;
+      if (entry.count > max) {
+        return {
+          allowed: false,
+          retryAfterSec: Math.max(1, Math.ceil((entry.resetAt - now) / 1000))
+        };
+      }
+      return { allowed: true, retryAfterSec: 0 };
+    }
+  };
+}
+
+function isSameOriginUrl(rawUrl, expectedProto, expectedHost) {
+  if (typeof rawUrl !== 'string' || !rawUrl || rawUrl === 'null' || !expectedHost) return false;
+  try {
+    const parsed = new URL(rawUrl);
+    return parsed.host.toLowerCase() === expectedHost && parsed.protocol === `${expectedProto}:`;
+  } catch {
+    return false;
+  }
+}
+
+function isJsonMutationRoute(method, reqPath) {
+  if (method === 'POST') {
+    return (
+      reqPath === '/api/auth/google' ||
+      reqPath === '/api/uploads' ||
+      reqPath === '/api/feed' ||
+      /^\/api\/feed\/[^/]+\/replies$/.test(reqPath) ||
+      reqPath === '/api/community' ||
+      /^\/api\/community\/[^/]+\/comments$/.test(reqPath) ||
+      reqPath === '/api/blocks'
+    );
+  }
+  if (method === 'PATCH') {
+    return reqPath === '/api/profile' || reqPath === '/api/wellness/period';
+  }
+  if (method === 'PUT') {
+    return reqPath === '/api/wellness/checkin';
+  }
+  return false;
 }
 
 function getQueryViewerCoords(req, userRow) {
@@ -130,6 +421,7 @@ function runInTransaction(db, fn) {
 }
 
 function createApp(options = {}) {
+  getSessionSecret();
   const db = options.db || initDatabase(options.dbPath);
   const uploadsDir = options.uploadsDir || process.env.UPLOADS_DIR || path.join(__dirname, '..', 'uploads');
   const publicDir = options.publicDir || path.join(__dirname, '..', 'public');
@@ -141,8 +433,21 @@ function createApp(options = {}) {
   }
 
   const app = express();
+  app.disable('x-powered-by');
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '6mb' }));
+
+  const cspHeader = buildCspHeader();
+  app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'geolocation=(self), microphone=(self), camera=(), payment=(), usb=()');
+    res.setHeader('Content-Security-Policy', cspHeader);
+    if (isRequestHttps(req)) {
+      res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
+    next();
+  });
 
   // Ensure PWA service worker is never aggressively cached
   app.get('/sw.js', (req, res, next) => {
@@ -150,9 +455,144 @@ function createApp(options = {}) {
     next();
   });
 
-  // Serve uploaded media and static frontend
-  app.use('/uploads', express.static(uploadsDir, { maxAge: '1d' }));
+  // Play Store Privacy Policy (serves public/privacy.html if present, or safe fallback)
+  app.get('/privacy', (req, res) => {
+    const privacyPath = path.join(publicDir, 'privacy.html');
+    if (fs.existsSync(privacyPath)) {
+      return res.sendFile(privacyPath);
+    }
+    return res.status(200).type('html').send(FALLBACK_PRIVACY_HTML);
+  });
+
+  // Android Digital Asset Links for Play Store TWA verification
+  app.get('/.well-known/assetlinks.json', (req, res) => {
+    const packageName = (process.env.ANDROID_PACKAGE_NAME || '').trim();
+    const fingerprintsRaw = (process.env.ANDROID_SHA256_FINGERPRINTS || '').trim();
+    const fingerprints = fingerprintsRaw
+      ? fingerprintsRaw.split(',').map((s) => s.trim()).filter(Boolean)
+      : [];
+
+    if (packageName && fingerprints.length > 0) {
+      return res.json([
+        {
+          relation: ['delegate_permission/common.handle_all_urls'],
+          target: {
+            namespace: 'android_app',
+            package_name: packageName,
+            sha256_cert_fingerprints: fingerprints
+          }
+        }
+      ]);
+    }
+
+    const staticPath = path.join(publicDir, '.well-known', 'assetlinks.json');
+    if (fs.existsSync(staticPath)) {
+      return res.sendFile(staticPath);
+    }
+    return res.status(404).json({ error: 'Digital Asset Links not configured.' });
+  });
+
   app.use(express.static(publicDir));
+
+  const auth = requireAuth(db);
+
+  // Serve uploaded media only to authenticated users with nosniff
+  app.use(
+    '/uploads',
+    auth,
+    (req, res, next) => {
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Content-Security-Policy', "default-src 'none'");
+      res.setHeader('Cache-Control', 'private, max-age=86400');
+      next();
+    },
+    express.static(uploadsDir, { maxAge: '1d' })
+  );
+
+  // CSRF + JSON Content-Type enforcement on API mutation routes
+  app.use('/api', (req, res, next) => {
+    if (!['POST', 'PATCH', 'PUT', 'DELETE'].includes(req.method)) {
+      return next();
+    }
+
+    const authHeader = req.headers.authorization || '';
+    const isBearer = authHeader.startsWith('Bearer ') && Boolean(authHeader.slice(7).trim());
+    const cookies = parseCookies(req.headers.cookie);
+    const hasCookieAuth = Boolean(cookies[COOKIE_NAME]);
+
+    if (!isBearer) {
+      const secFetchSite = String(req.headers['sec-fetch-site'] || '').trim().toLowerCase();
+      if (secFetchSite === 'cross-site') {
+        return res.status(403).json({ error: 'Cross-site request blocked.' });
+      }
+
+      const expectedHost = (req.get('x-forwarded-host') || req.get('host') || '').split(',')[0].trim().toLowerCase();
+      const expectedProto = (req.get('x-forwarded-proto') || req.protocol || 'http').split(',')[0].trim().toLowerCase();
+      if (req.headers.origin !== undefined) {
+        if (!isSameOriginUrl(req.headers.origin, expectedProto, expectedHost)) {
+          return res.status(403).json({ error: 'Cross-origin request blocked.' });
+        }
+      } else if (req.headers.referer !== undefined) {
+        if (!isSameOriginUrl(req.headers.referer, expectedProto, expectedHost)) {
+          return res.status(403).json({ error: 'Cross-origin referer blocked.' });
+        }
+      } else if (hasCookieAuth && secFetchSite && secFetchSite !== 'same-origin' && secFetchSite !== 'none') {
+        return res.status(403).json({ error: 'Cross-site cookie request blocked.' });
+      }
+    }
+
+    const contentType = req.headers['content-type'];
+    const isJsonContent = typeof contentType === 'string' && /^application\/json\b/i.test(contentType);
+    const fullApiPath = `/api${req.path}`;
+    const hasBody = Number(req.headers['content-length']) > 0 || Boolean(req.headers['transfer-encoding']);
+
+    if (isJsonMutationRoute(req.method, fullApiPath)) {
+      if (!isJsonContent) {
+        return res.status(415).json({ error: 'Content-Type must be application/json.' });
+      }
+    } else if ((contentType !== undefined || hasBody) && !isJsonContent) {
+      return res.status(415).json({ error: 'Content-Type must be application/json.' });
+    }
+
+    return next();
+  });
+
+  // In-memory rate limiting for auth, uploads, and write mutations
+  const authLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 30 });
+  const uploadLimiter = createRateLimiter({ windowMs: 10 * 60 * 1000, max: 30 });
+  const writeLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 120 });
+
+  app.use('/api', (req, res, next) => {
+    if (options.rateLimit === false) return next();
+    if (!['POST', 'PATCH', 'PUT', 'DELETE'].includes(req.method)) return next();
+
+    const ip = req.ip || 'unknown';
+    const fullApiPath = `/api${req.path}`;
+    let result;
+    if (req.method === 'POST' && fullApiPath === '/api/auth/google') {
+      result = authLimiter.check(`auth:${ip}`);
+    } else if (req.method === 'POST' && fullApiPath === '/api/uploads') {
+      result = uploadLimiter.check(`upload:${ip}`);
+    } else {
+      result = writeLimiter.check(`write:${ip}`);
+    }
+
+    if (!result.allowed) {
+      res.setHeader('Retry-After', String(result.retryAfterSec));
+      return res.status(429).json({ error: 'Too many requests. Please try again later.' });
+    }
+    return next();
+  });
+
+  // Scope 6mb JSON limit strictly to /api/uploads; 100kb elsewhere
+  const uploadJsonParser = express.json({ limit: '6mb' });
+  const defaultJsonParser = express.json({ limit: '100kb' });
+  app.use((req, res, next) => {
+    if (req.path === '/api/uploads') {
+      return uploadJsonParser(req, res, next);
+    }
+    return defaultJsonParser(req, res, next);
+  });
 
   // Health check
   app.get('/api/health', (req, res) => {
@@ -228,14 +668,7 @@ function createApp(options = {}) {
           return { user: u, token: session.token };
         });
 
-        const isHttps = Boolean(req.secure || req.headers['x-forwarded-proto'] === 'https');
-        res.cookie(COOKIE_NAME, token, {
-          httpOnly: true,
-          sameSite: 'lax',
-          secure: isHttps,
-          maxAge: SESSION_TTL_MS,
-          path: '/'
-        });
+        res.cookie(COOKIE_NAME, token, getCookieOptions(req, true));
 
         return res.json({
           token,
@@ -247,18 +680,22 @@ function createApp(options = {}) {
     })
   );
 
-  // Logout
+  // Logout (current session)
   app.post('/api/auth/logout', (req, res) => {
     const token = extractToken(req);
     if (token) {
       deleteSession(db, token);
     }
-    const isHttps = Boolean(req.secure || req.headers['x-forwarded-proto'] === 'https');
-    res.clearCookie(COOKIE_NAME, { path: '/', secure: isHttps, sameSite: 'lax' });
+    res.clearCookie(COOKIE_NAME, getCookieOptions(req, false));
     res.json({ ok: true });
   });
 
-  const auth = requireAuth(db);
+  // Logout all active sessions for current user
+  app.post('/api/auth/logout-all', auth, (req, res) => {
+    deleteUserSessions(db, req.user.id);
+    res.clearCookie(COOKIE_NAME, getCookieOptions(req, false));
+    res.json({ ok: true });
+  });
 
   // Full bootstrap state for authenticated user
   app.get('/api/bootstrap', auth, (req, res) => {
@@ -266,11 +703,18 @@ function createApp(options = {}) {
     res.json(buildBootstrapPayload(db, req.user, queryCoords));
   });
 
+  // Get authenticated user's profile
+  app.get('/api/profile', auth, (req, res) => {
+    res.json({ user: serializeUser(req.user) });
+  });
+
   // Update profile & app preferences
   app.patch('/api/profile', auth, (req, res) => {
     const body = plainBody(req);
     const updates = [];
     const params = [];
+    const hasLat = Object.prototype.hasOwnProperty.call(body, 'lat');
+    const hasLng = Object.prototype.hasOwnProperty.call(body, 'lng');
 
     if (typeof body.name === 'string') {
       const cleanName = body.name.trim();
@@ -288,7 +732,7 @@ function createApp(options = {}) {
       updates.push('bio = ?');
       params.push(body.bio.trim().slice(0, 200));
     }
-    if (Object.prototype.hasOwnProperty.call(body, 'lat') || Object.prototype.hasOwnProperty.call(body, 'lng')) {
+    if (hasLat || hasLng) {
       if (body.lat === null && body.lng === null) {
         updates.push('lat = NULL', 'lng = NULL');
       } else {
@@ -300,29 +744,49 @@ function createApp(options = {}) {
         params.push(coords.lat, coords.lng);
       }
     }
-    if (body.theme === 'light' || body.theme === 'dark') {
+    if (body.theme !== undefined) {
+      if (body.theme !== 'light' && body.theme !== 'dark') {
+        return res.status(400).json({ error: 'Theme must be light or dark.' });
+      }
       updates.push('theme = ?');
       params.push(body.theme);
     }
-    if (['en', 'hi', 'pa'].includes(body.language)) {
+    if (body.language !== undefined) {
+      if (!['en', 'hi', 'pa'].includes(body.language)) {
+        return res.status(400).json({ error: 'Language must be en, hi, or pa.' });
+      }
       updates.push('language = ?');
       params.push(body.language);
     }
     if (body.radiusKm !== undefined) {
       const parsedRadius = safeFiniteNumber(body.radiusKm);
-      const r = Math.max(1, Math.min(10, Math.round(parsedRadius || 10)));
+      if (parsedRadius === null || parsedRadius < 1 || parsedRadius > 10) {
+        return res.status(400).json({ error: 'Radius must be between 1 and 10 km.' });
+      }
       updates.push('radius_km = ?');
-      params.push(r);
+      params.push(Math.round(parsedRadius));
     }
-    if (typeof body.locationPrivacy === 'boolean') {
+    if (body.locationPrivacy !== undefined) {
+      if (typeof body.locationPrivacy !== 'boolean') {
+        return res.status(400).json({ error: 'locationPrivacy must be a boolean.' });
+      }
       updates.push('location_privacy = ?');
       params.push(body.locationPrivacy ? 1 : 0);
+      if (!body.locationPrivacy && !hasLat && !hasLng) {
+        updates.push('lat = NULL', 'lng = NULL');
+      }
     }
-    if (typeof body.notificationsEnabled === 'boolean') {
+    if (body.notificationsEnabled !== undefined) {
+      if (typeof body.notificationsEnabled !== 'boolean') {
+        return res.status(400).json({ error: 'notificationsEnabled must be a boolean.' });
+      }
       updates.push('notifications_enabled = ?');
       params.push(body.notificationsEnabled ? 1 : 0);
     }
-    if (typeof body.fullWidthDesktop === 'boolean') {
+    if (body.fullWidthDesktop !== undefined) {
+      if (typeof body.fullWidthDesktop !== 'boolean') {
+        return res.status(400).json({ error: 'fullWidthDesktop must be a boolean.' });
+      }
       updates.push('full_width_desktop = ?');
       params.push(body.fullWidthDesktop ? 1 : 0);
     }
@@ -369,7 +833,40 @@ function createApp(options = {}) {
     });
   });
 
-  // Media upload (images & voice audio) via base64 data URL
+  // Delete account & cascade all user data and unreferenced uploaded media
+  app.delete('/api/profile', auth, (req, res) => {
+    const candidateUrls = runInTransaction(db, () => {
+      const urls = [];
+      const feedImgs = db
+        .prepare("SELECT image_url FROM feed_posts WHERE user_id = ? AND image_url != ''")
+        .all(req.user.id);
+      for (const row of feedImgs) urls.push(row.image_url);
+
+      const commImgs = db
+        .prepare("SELECT image_url FROM community_posts WHERE user_id = ? AND image_url != ''")
+        .all(req.user.id);
+      for (const row of commImgs) urls.push(row.image_url);
+
+      const replyAudios = db
+        .prepare(
+          `SELECT audio_url FROM feed_replies
+           WHERE (user_id = ? OR post_id IN (SELECT id FROM feed_posts WHERE user_id = ?))
+             AND audio_url != ''`
+        )
+        .all(req.user.id, req.user.id);
+      for (const row of replyAudios) urls.push(row.audio_url);
+
+      db.prepare('DELETE FROM blocked_users WHERE blocked_user_id = ?').run(req.user.id);
+      db.prepare('DELETE FROM users WHERE id = ?').run(req.user.id);
+      return urls;
+    });
+
+    deleteUnreferencedUploads(db, uploadsDir, candidateUrls);
+    res.clearCookie(COOKIE_NAME, getCookieOptions(req, false));
+    res.json({ ok: true });
+  });
+
+  // Media upload (images & voice audio) via strict base64 data URL + magic-byte validation
   app.post(
     '/api/uploads',
     auth,
@@ -387,9 +884,16 @@ function createApp(options = {}) {
       if (!ext) {
         return res.status(400).json({ error: `Unsupported media type: ${mime}` });
       }
-      const buffer = Buffer.from(match[2], 'base64');
+      const rawBase64 = match[2].trim();
+      if (!rawBase64 || rawBase64.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(rawBase64)) {
+        return res.status(400).json({ error: 'Invalid base64 encoding.' });
+      }
+      const buffer = Buffer.from(rawBase64, 'base64');
       if (buffer.length === 0 || buffer.length > 4 * 1024 * 1024) {
         return res.status(400).json({ error: 'File must be between 1 byte and 4 MB.' });
+      }
+      if (!verifyUploadMagicBytes(buffer, ext)) {
+        return res.status(400).json({ error: `Uploaded file signature does not match ${mime}.` });
       }
 
       const filename = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
@@ -447,36 +951,40 @@ function createApp(options = {}) {
       return res.status(400).json({ error: imgCheck.error });
     }
     const cleanImage = imgCheck.url;
-    const postCoords = normalizeCoords(lat, lng);
+    const isGhostMode = Number(req.user.location_privacy) === 0;
+    const rawCoords = isGhostMode ? null : normalizeCoords(lat, lng);
+    const postCoords = rawCoords ? snapCoordsToGrid(rawCoords) : null;
     const now = Date.now();
     const expiresAt = now + 24 * 3600 * 1000;
     const id = 'p_' + crypto.randomUUID().slice(0, 10);
 
-    db.prepare(`
-      INSERT INTO feed_posts (
-        id, user_id, type, category, title, reason, author_name, lat, lng, distance_km, map_x, map_y, image_url, created_at, expires_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL, ?, ?, ?)
-    `).run(
-      id,
-      req.user.id,
-      cleanType,
-      cleanCat,
-      cleanTitle,
-      cleanReason,
-      req.user.name,
-      postCoords ? postCoords.lat : null,
-      postCoords ? postCoords.lng : null,
-      cleanImage,
-      now,
-      expiresAt
-    );
+    runInTransaction(db, () => {
+      db.prepare(`
+        INSERT INTO feed_posts (
+          id, user_id, type, category, title, reason, author_name, lat, lng, distance_km, map_x, map_y, image_url, created_at, expires_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL, ?, ?, ?)
+      `).run(
+        id,
+        req.user.id,
+        cleanType,
+        cleanCat,
+        cleanTitle,
+        cleanReason,
+        req.user.name,
+        postCoords ? postCoords.lat : null,
+        postCoords ? postCoords.lng : null,
+        cleanImage,
+        now,
+        expiresAt
+      );
 
-    db.prepare('INSERT INTO activity_logs (user_id, type, text, created_at) VALUES (?, ?, ?, ?)').run(
-      req.user.id,
-      'post',
-      `Posted "${cleanTitle}"`,
-      now
-    );
+      db.prepare('INSERT INTO activity_logs (user_id, type, text, created_at) VALUES (?, ?, ?, ?)').run(
+        req.user.id,
+        'post',
+        `Posted "${cleanTitle}"`,
+        now
+      );
+    });
 
     const viewerCoords = getQueryViewerCoords(req, req.user);
     res.status(201).json({
@@ -495,19 +1003,61 @@ function createApp(options = {}) {
       return res.status(403).json({ error: 'You can only remove your own posts.' });
     }
 
-    db.prepare('DELETE FROM feed_posts WHERE id = ?').run(post.id);
-    db.prepare('INSERT INTO activity_logs (user_id, type, text, created_at) VALUES (?, ?, ?, ?)').run(
-      req.user.id,
-      'post',
-      `Resolved & closed "${post.title}"`,
-      Date.now()
-    );
+    const candidateUrls = runInTransaction(db, () => {
+      const urls = [];
+      if (post.image_url) urls.push(post.image_url);
+      const replyAudios = db
+        .prepare("SELECT audio_url FROM feed_replies WHERE post_id = ? AND audio_url != ''")
+        .all(post.id);
+      for (const r of replyAudios) urls.push(r.audio_url);
+
+      db.prepare('DELETE FROM feed_posts WHERE id = ?').run(post.id);
+      db.prepare('INSERT INTO activity_logs (user_id, type, text, created_at) VALUES (?, ?, ?, ?)').run(
+        req.user.id,
+        'post',
+        `Resolved & closed "${post.title}"`,
+        Date.now()
+      );
+      return urls;
+    });
+
+    deleteUnreferencedUploads(db, uploadsDir, candidateUrls);
 
     const viewerCoords = getQueryViewerCoords(req, req.user);
     res.json({
       ok: true,
       feedPosts: getFeedPostsForUser(db, req.user.id, req.user.radius_km, viewerCoords),
       activityLog: getActivityLogForUser(db, req.user.id)
+    });
+  });
+
+  // Nearby Feed: Report & block post author
+  app.post('/api/feed/:id/report', auth, (req, res) => {
+    const post = db.prepare('SELECT id, user_id, author_name FROM feed_posts WHERE id = ?').get(req.params.id);
+    if (!post) return res.status(404).json({ error: 'Post not found.' });
+    if (post.user_id === req.user.id || post.author_name === req.user.name) {
+      return res.status(400).json({ error: 'Cannot block yourself.' });
+    }
+    const reason = safeString(plainBody(req).reason).trim().slice(0, 200) || 'Reported feed post';
+
+    runInTransaction(db, () => {
+      db.prepare(
+        'INSERT OR IGNORE INTO blocked_users (user_id, blocked_name, blocked_user_id, reason, created_at) VALUES (?, ?, ?, ?, ?)'
+      ).run(
+        req.user.id,
+        post.author_name,
+        post.user_id || '',
+        reason,
+        Date.now()
+      );
+    });
+
+    const viewerCoords = getQueryViewerCoords(req, req.user);
+    res.json({
+      ok: true,
+      blockedUsers: getBlockedNames(db, req.user.id),
+      feedPosts: getFeedPostsForUser(db, req.user.id, req.user.radius_km, viewerCoords),
+      communityPosts: getCommunityPostsForUser(db, req.user.id)
     });
   });
 
@@ -520,17 +1070,26 @@ function createApp(options = {}) {
     if (post.expires_at <= Date.now()) {
       return res.status(410).json({ error: 'This post has expired after 24 hours.' });
     }
+    if (hasBlockRelationship(db, req.user, post.user_id, post.author_name)) {
+      return res.status(403).json({ error: 'Cannot reply to a blocked user.' });
+    }
 
     const { text, isVoice, audioUrl, durationSec } = plainBody(req);
     const cleanText = safeString(text).trim();
-    const trimmedAudio = typeof audioUrl === 'string' ? audioUrl.trim() : '';
-    const hasValidAudio = /^\/uploads\/[a-zA-Z0-9._-]+$/.test(trimmedAudio);
-
-    if (isVoice && !hasValidAudio) {
-      return res.status(400).json({ error: 'A valid uploaded audioUrl (/uploads/...) is required for voice replies.' });
+    if (cleanText.length > 500) {
+      return res.status(400).json({ error: 'Reply text cannot exceed 500 characters.' });
     }
 
-    const cleanAudio = hasValidAudio ? trimmedAudio : '';
+    const trimmedAudio = typeof audioUrl === 'string' ? audioUrl.trim() : '';
+    let cleanAudio = '';
+    if (isVoice || trimmedAudio) {
+      const audioCheck = sanitizeAudioUrl(trimmedAudio, uploadsDir);
+      if (!audioCheck.ok) {
+        return res.status(400).json({ error: audioCheck.error });
+      }
+      cleanAudio = audioCheck.url;
+    }
+
     if (!cleanText && !cleanAudio) {
       return res.status(400).json({ error: 'Reply text or audio is required.' });
     }
@@ -540,30 +1099,66 @@ function createApp(options = {}) {
     const parsedDuration = safeFiniteNumber(durationSec);
     const dur = Math.max(0, Math.min(300, Math.round(parsedDuration || 0)));
 
-    db.prepare(`
-      INSERT INTO feed_replies (id, post_id, user_id, author_name, text, is_voice, audio_url, duration_sec, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(
-      replyId,
-      post.id,
-      req.user.id,
-      req.user.name,
-      cleanText || `Voice note (0:${String(dur).padStart(2, '0')})`,
-      isVoice ? 1 : 0,
-      cleanAudio,
-      dur,
-      now
-    );
+    runInTransaction(db, () => {
+      db.prepare(`
+        INSERT INTO feed_replies (id, post_id, user_id, author_name, text, is_voice, audio_url, duration_sec, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        replyId,
+        post.id,
+        req.user.id,
+        req.user.name,
+        cleanText || `Voice note (0:${String(dur).padStart(2, '0')})`,
+        isVoice ? 1 : 0,
+        cleanAudio,
+        dur,
+        now
+      );
 
-    db.prepare('INSERT INTO activity_logs (user_id, type, text, created_at) VALUES (?, ?, ?, ?)').run(
-      req.user.id,
-      'help',
-      `${isVoice ? 'Sent voice help on' : 'Replied to'} "${post.title}"`,
-      now
-    );
+      db.prepare('INSERT INTO activity_logs (user_id, type, text, created_at) VALUES (?, ?, ?, ?)').run(
+        req.user.id,
+        'help',
+        `${isVoice ? 'Sent voice help on' : 'Replied to'} "${post.title}"`,
+        now
+      );
+    });
 
     const viewerCoords = getQueryViewerCoords(req, req.user);
     res.status(201).json({
+      feedPosts: getFeedPostsForUser(db, req.user.id, req.user.radius_km, viewerCoords),
+      activityLog: getActivityLogForUser(db, req.user.id)
+    });
+  });
+
+  // Nearby Feed: Delete own reply
+  app.delete('/api/feed/:id/replies/:replyId', auth, (req, res) => {
+    const reply = db
+      .prepare('SELECT * FROM feed_replies WHERE id = ? AND post_id = ?')
+      .get(req.params.replyId, req.params.id);
+    if (!reply) {
+      return res.status(404).json({ error: 'Reply not found.' });
+    }
+    if (reply.user_id !== req.user.id) {
+      return res.status(403).json({ error: 'You can only delete your own replies.' });
+    }
+
+    runInTransaction(db, () => {
+      db.prepare('DELETE FROM feed_replies WHERE id = ? AND post_id = ?').run(reply.id, reply.post_id);
+      db.prepare('INSERT INTO activity_logs (user_id, type, text, created_at) VALUES (?, ?, ?, ?)').run(
+        req.user.id,
+        'help',
+        'Deleted feed reply',
+        Date.now()
+      );
+    });
+
+    if (reply.audio_url) {
+      deleteUnreferencedUploads(db, uploadsDir, [reply.audio_url]);
+    }
+
+    const viewerCoords = getQueryViewerCoords(req, req.user);
+    res.json({
+      ok: true,
       feedPosts: getFeedPostsForUser(db, req.user.id, req.user.radius_km, viewerCoords),
       activityLog: getActivityLogForUser(db, req.user.id)
     });
@@ -581,11 +1176,20 @@ function createApp(options = {}) {
     const { title, text, category, image } = plainBody(req);
     const cleanTitle = safeString(title).trim();
     const cleanText = safeString(text).trim();
-    const cleanCat =
-      category === 'Knowledge & Experience' ? 'Knowledge & Experience' : 'Tips & Tricks (Grow Plants)';
+    const rawCat = category === undefined || category === null ? '' : safeString(category).trim();
+    if (rawCat && !ALLOWED_COMMUNITY_CATEGORIES.has(rawCat)) {
+      return res.status(400).json({ error: 'Invalid community category.' });
+    }
+    const cleanCat = rawCat || 'Tips & Tricks (Grow Plants)';
 
     if (!cleanTitle || !cleanText) {
       return res.status(400).json({ error: 'Both title and experience text are required.' });
+    }
+    if (cleanTitle.length > 140) {
+      return res.status(400).json({ error: 'Title cannot exceed 140 characters.' });
+    }
+    if (cleanText.length > 1500) {
+      return res.status(400).json({ error: 'Experience text cannot exceed 1500 characters.' });
     }
 
     const imgCheck = sanitizeImageUrl(image);
@@ -596,27 +1200,29 @@ function createApp(options = {}) {
     const id = 'c_' + crypto.randomUUID().slice(0, 10);
     const cleanImage = imgCheck.url;
 
-    db.prepare(`
-      INSERT INTO community_posts (id, user_id, author_name, avatar_color, category, title, text, image_url, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(
-      id,
-      req.user.id,
-      req.user.name,
-      req.user.avatar_color || 'bg-emerald-600',
-      cleanCat,
-      cleanTitle.slice(0, 140),
-      cleanText.slice(0, 1500),
-      cleanImage,
-      now
-    );
+    runInTransaction(db, () => {
+      db.prepare(`
+        INSERT INTO community_posts (id, user_id, author_name, avatar_color, category, title, text, image_url, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        id,
+        req.user.id,
+        req.user.name,
+        req.user.avatar_color || 'bg-emerald-600',
+        cleanCat,
+        cleanTitle,
+        cleanText,
+        cleanImage,
+        now
+      );
 
-    db.prepare('INSERT INTO activity_logs (user_id, type, text, created_at) VALUES (?, ?, ?, ?)').run(
-      req.user.id,
-      'community',
-      `Shared community post "${cleanTitle.slice(0, 60)}"`,
-      now
-    );
+      db.prepare('INSERT INTO activity_logs (user_id, type, text, created_at) VALUES (?, ?, ?, ?)').run(
+        req.user.id,
+        'community',
+        `Shared community post "${cleanTitle.slice(0, 60)}"`,
+        now
+      );
+    });
 
     res.status(201).json({
       communityPosts: getCommunityPostsForUser(db, req.user.id),
@@ -634,13 +1240,19 @@ function createApp(options = {}) {
       return res.status(403).json({ error: 'You can only delete your own community posts.' });
     }
 
-    db.prepare('DELETE FROM community_posts WHERE id = ?').run(post.id);
-    db.prepare('INSERT INTO activity_logs (user_id, type, text, created_at) VALUES (?, ?, ?, ?)').run(
-      req.user.id,
-      'community',
-      `Deleted community post "${post.title.slice(0, 60)}"`,
-      Date.now()
-    );
+    runInTransaction(db, () => {
+      db.prepare('DELETE FROM community_posts WHERE id = ?').run(post.id);
+      db.prepare('INSERT INTO activity_logs (user_id, type, text, created_at) VALUES (?, ?, ?, ?)').run(
+        req.user.id,
+        'community',
+        `Deleted community post "${post.title.slice(0, 60)}"`,
+        Date.now()
+      );
+    });
+
+    if (post.image_url) {
+      deleteUnreferencedUploads(db, uploadsDir, [post.image_url]);
+    }
 
     res.json({
       ok: true,
@@ -651,8 +1263,11 @@ function createApp(options = {}) {
 
   // Community: Toggle Thanks
   app.post('/api/community/:id/thanks', auth, (req, res) => {
-    const post = db.prepare('SELECT id FROM community_posts WHERE id = ?').get(req.params.id);
+    const post = db.prepare('SELECT id, user_id, author_name FROM community_posts WHERE id = ?').get(req.params.id);
     if (!post) return res.status(404).json({ error: 'Community post not found.' });
+    if (hasBlockRelationship(db, req.user, post.user_id, post.author_name)) {
+      return res.status(403).json({ error: 'Cannot interact with a blocked user.' });
+    }
 
     runInTransaction(db, () => {
       const existing = db
@@ -677,8 +1292,11 @@ function createApp(options = {}) {
 
   // Community: Toggle Repost
   app.post('/api/community/:id/repost', auth, (req, res) => {
-    const post = db.prepare('SELECT id FROM community_posts WHERE id = ?').get(req.params.id);
+    const post = db.prepare('SELECT id, user_id, author_name FROM community_posts WHERE id = ?').get(req.params.id);
     if (!post) return res.status(404).json({ error: 'Community post not found.' });
+    if (hasBlockRelationship(db, req.user, post.user_id, post.author_name)) {
+      return res.status(403).json({ error: 'Cannot interact with a blocked user.' });
+    }
 
     runInTransaction(db, () => {
       const existing = db
@@ -703,20 +1321,56 @@ function createApp(options = {}) {
 
   // Community: Add comment
   app.post('/api/community/:id/comments', auth, (req, res) => {
-    const post = db.prepare('SELECT id FROM community_posts WHERE id = ?').get(req.params.id);
+    const post = db.prepare('SELECT id, user_id, author_name FROM community_posts WHERE id = ?').get(req.params.id);
     if (!post) return res.status(404).json({ error: 'Community post not found.' });
+    if (hasBlockRelationship(db, req.user, post.user_id, post.author_name)) {
+      return res.status(403).json({ error: 'Cannot comment on a blocked user post.' });
+    }
 
     const text = safeString(plainBody(req).text).trim();
-    if (!text) return res.status(400).json({ error: 'Comment text is required.' });
+    if (!text || text.length > 500) {
+      return res.status(400).json({ error: 'Comment must be 1-500 characters.' });
+    }
 
     const id = 'cc_' + crypto.randomUUID().slice(0, 10);
-    db.prepare(`
-      INSERT INTO community_comments (id, post_id, user_id, author_name, text, created_at)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `).run(id, post.id, req.user.id, req.user.name, text.slice(0, 500), Date.now());
+    runInTransaction(db, () => {
+      db.prepare(`
+        INSERT INTO community_comments (id, post_id, user_id, author_name, text, created_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `).run(id, post.id, req.user.id, req.user.name, text, Date.now());
+    });
 
     res.status(201).json({
       communityPosts: getCommunityPostsForUser(db, req.user.id)
+    });
+  });
+
+  // Community: Delete own comment
+  app.delete('/api/community/:id/comments/:commentId', auth, (req, res) => {
+    const comment = db
+      .prepare('SELECT * FROM community_comments WHERE id = ? AND post_id = ?')
+      .get(req.params.commentId, req.params.id);
+    if (!comment) {
+      return res.status(404).json({ error: 'Comment not found.' });
+    }
+    if (comment.user_id !== req.user.id) {
+      return res.status(403).json({ error: 'You can only delete your own comments.' });
+    }
+
+    runInTransaction(db, () => {
+      db.prepare('DELETE FROM community_comments WHERE id = ? AND post_id = ?').run(comment.id, comment.post_id);
+      db.prepare('INSERT INTO activity_logs (user_id, type, text, created_at) VALUES (?, ?, ?, ?)').run(
+        req.user.id,
+        'community',
+        'Deleted community comment',
+        Date.now()
+      );
+    });
+
+    res.json({
+      ok: true,
+      communityPosts: getCommunityPostsForUser(db, req.user.id),
+      activityLog: getActivityLogForUser(db, req.user.id)
     });
   });
 
@@ -728,15 +1382,17 @@ function createApp(options = {}) {
       return res.status(400).json({ error: 'Cannot block yourself.' });
     }
 
-    db.prepare(
-      'INSERT OR IGNORE INTO blocked_users (user_id, blocked_name, blocked_user_id, reason, created_at) VALUES (?, ?, ?, ?, ?)'
-    ).run(
-      req.user.id,
-      post.author_name,
-      post.user_id || '',
-      'Reported community post',
-      Date.now()
-    );
+    runInTransaction(db, () => {
+      db.prepare(
+        'INSERT OR IGNORE INTO blocked_users (user_id, blocked_name, blocked_user_id, reason, created_at) VALUES (?, ?, ?, ?, ?)'
+      ).run(
+        req.user.id,
+        post.author_name,
+        post.user_id || '',
+        'Reported community post',
+        Date.now()
+      );
+    });
 
     const viewerCoords = getQueryViewerCoords(req, req.user);
     res.json({
@@ -788,30 +1444,42 @@ function createApp(options = {}) {
       );
 
       const nowDate = new Date(now);
+      const yyyy = nowDate.getFullYear();
+      const mm = String(nowDate.getMonth() + 1).padStart(2, '0');
+      const dd = String(nowDate.getDate()).padStart(2, '0');
       const weekLabel = WEEKDAYS[nowDate.getDay()];
-      const monthLabel = `W${Math.min(4, Math.floor((nowDate.getDate() - 1) / 7) + 1)}`;
-      const yearLabel = `Q${Math.floor(nowDate.getMonth() / 3) + 1}`;
+      const monthBucketNum = Math.min(4, Math.floor((nowDate.getDate() - 1) / 7) + 1);
+      const monthLabel = `W${monthBucketNum}`;
+      const yearBucketNum = Math.floor(nowDate.getMonth() / 3) + 1;
+      const yearLabel = `Q${yearBucketNum}`;
 
       const periodTargets = [
-        { period: 'Weekly', label: weekLabel },
-        { period: 'Monthly', label: monthLabel },
-        { period: 'Yearly', label: yearLabel }
+        { period: 'Weekly', label: weekLabel, bucketKey: `${yyyy}-${mm}-${dd}` },
+        { period: 'Monthly', label: monthLabel, bucketKey: `${yyyy}-${mm}-W${monthBucketNum}` },
+        { period: 'Yearly', label: yearLabel, bucketKey: `${yyyy}-Q${yearBucketNum}` }
       ];
 
-      for (const { period, label } of periodTargets) {
+      for (const { period, label, bucketKey } of periodTargets) {
         const existing = db
-          .prepare('SELECT id FROM health_history WHERE user_id = ? AND period = ? AND label = ? ORDER BY sort_order DESC LIMIT 1')
-          .get(req.user.id, period, label);
+          .prepare(
+            'SELECT id FROM health_history WHERE user_id = ? AND period = ? AND bucket_key = ? ORDER BY sort_order DESC LIMIT 1'
+          )
+          .get(req.user.id, period, bucketKey);
         if (existing) {
-          db.prepare('UPDATE health_history SET score = ?, updated_at = ? WHERE id = ?').run(avg, now, existing.id);
+          db.prepare('UPDATE health_history SET label = ?, score = ?, updated_at = ? WHERE id = ?').run(
+            label,
+            avg,
+            now,
+            existing.id
+          );
         } else {
           const maxRow = db
             .prepare('SELECT COALESCE(MAX(sort_order), -1) AS max_order FROM health_history WHERE user_id = ? AND period = ?')
             .get(req.user.id, period);
           const nextOrder = Number(maxRow.max_order) + 1;
           db.prepare(
-            'INSERT INTO health_history (user_id, period, label, score, sort_order, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
-          ).run(req.user.id, period, label, avg, nextOrder, now);
+            'INSERT INTO health_history (user_id, period, label, bucket_key, score, sort_order, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+          ).run(req.user.id, period, label, bucketKey, avg, nextOrder, now);
         }
       }
 
@@ -919,9 +1587,14 @@ function createApp(options = {}) {
     });
   });
 
-  return { app, db };
+  return {
+    app,
+    db,
+    pruneExpired: () => pruneExpiredData(db, uploadsDir)
+  };
 }
 
 module.exports = {
-  createApp
+  createApp,
+  pruneExpiredData
 };

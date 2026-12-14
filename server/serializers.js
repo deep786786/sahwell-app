@@ -1,3 +1,9 @@
+const COORD_GRID_STEP = 0.0025; // ~0.28 km grid to prevent exact GPS pinpointing/trilateration
+const FEED_POSTS_QUERY_LIMIT = 150;
+const FEED_POSTS_RESULT_LIMIT = 100;
+const COMMUNITY_POSTS_QUERY_LIMIT = 100;
+const CHILD_BATCH_LIMIT = 1500;
+
 function formatRelativeTime(timestampMs) {
   const diffSec = Math.max(0, Math.floor((Date.now() - Number(timestampMs)) / 1000));
   if (diffSec < 45) return 'Just now';
@@ -19,6 +25,19 @@ function normalizeCoords(rawLat, rawLng) {
   const lng = parseValidCoord(rawLng, -180, 180);
   if (lat === null || lng === null) return null;
   return { lat, lng };
+}
+
+function snapCoordToGrid(val, min, max) {
+  const snapped = Number((Math.round(val / COORD_GRID_STEP) * COORD_GRID_STEP).toFixed(6));
+  return Math.max(min, Math.min(max, snapped));
+}
+
+function snapCoordsToGrid(coords) {
+  if (!coords) return null;
+  return {
+    lat: snapCoordToGrid(coords.lat, -90, 90),
+    lng: snapCoordToGrid(coords.lng, -180, 180)
+  };
 }
 
 function haversineKm(lat1, lng1, lat2, lng2) {
@@ -120,24 +139,23 @@ function getFeedPostsForUser(db, userId, radiusKm, viewerCoords = null) {
   const now = Date.now();
   const blockMatchers = getBlockMatchers(db, userId);
   const maxDist = Number(radiusKm || 10);
-  const validViewer = viewerCoords ? normalizeCoords(viewerCoords.lat, viewerCoords.lng) : null;
+  const rawViewer = viewerCoords ? normalizeCoords(viewerCoords.lat, viewerCoords.lng) : null;
+  const validViewer = rawViewer ? snapCoordsToGrid(rawViewer) : null;
 
   const posts = db
     .prepare(
       `SELECT * FROM feed_posts
        WHERE expires_at > ?
-       ORDER BY created_at DESC`
+       ORDER BY created_at DESC
+       LIMIT ?`
     )
-    .all(now)
+    .all(now, FEED_POSTS_QUERY_LIMIT)
     .filter((p) => !isBlockedAuthor(blockMatchers, p.user_id, p.author_name));
 
-  const replyStmt = db.prepare(
-    `SELECT * FROM feed_replies WHERE post_id = ? ORDER BY created_at ASC`
-  );
-
-  const results = [];
+  const visiblePosts = [];
   for (const p of posts) {
-    const postCoords = normalizeCoords(p.lat, p.lng);
+    const rawPostCoords = normalizeCoords(p.lat, p.lng);
+    const postCoords = rawPostCoords ? snapCoordsToGrid(rawPostCoords) : null;
     let distance = null;
     let x = null;
     let y = null;
@@ -153,78 +171,140 @@ function getFeedPostsForUser(db, userId, radiusKm, viewerCoords = null) {
       continue;
     }
 
-    results.push({
-      id: p.id,
-      userId: p.user_id,
-      isOwner: p.user_id === userId,
-      type: p.type,
-      category: p.category,
-      title: p.title,
-      reason: p.reason,
-      author: p.author_name,
-      distance,
-      createdAt: Number(p.created_at),
-      expiresAt: Number(p.expires_at),
-      image: p.image_url,
-      x,
-      y,
-      replies: replyStmt
-        .all(p.id)
-        .filter((r) => !isBlockedAuthor(blockMatchers, r.user_id, r.author_name))
-        .map((r) => ({
-          id: r.id,
-          author: r.author_name,
-          text: r.text,
-          time: formatRelativeTime(r.created_at),
-          isVoice: Boolean(r.is_voice),
-          audioUrl: r.audio_url || '',
-          durationSec: Number(r.duration_sec || 0)
-        }))
-    });
+    visiblePosts.push({ p, distance, x, y });
+    if (visiblePosts.length >= FEED_POSTS_RESULT_LIMIT) break;
   }
 
-  return results;
+  const repliesByPost = new Map();
+  if (visiblePosts.length > 0) {
+    const postIds = visiblePosts.map((entry) => entry.p.id);
+    const placeholders = postIds.map(() => '?').join(', ');
+    const replyRows = db
+      .prepare(
+        `SELECT * FROM feed_replies
+         WHERE post_id IN (${placeholders})
+         ORDER BY created_at ASC
+         LIMIT ?`
+      )
+      .all(...postIds, CHILD_BATCH_LIMIT);
+
+    for (const r of replyRows) {
+      if (isBlockedAuthor(blockMatchers, r.user_id, r.author_name)) continue;
+      let list = repliesByPost.get(r.post_id);
+      if (!list) {
+        list = [];
+        repliesByPost.set(r.post_id, list);
+      }
+      list.push({
+        id: r.id,
+        isOwner: r.user_id === userId,
+        author: r.author_name,
+        text: r.text,
+        time: formatRelativeTime(r.created_at),
+        isVoice: Boolean(r.is_voice),
+        audioUrl: r.audio_url || '',
+        durationSec: Number(r.duration_sec || 0)
+      });
+    }
+  }
+
+  return visiblePosts.map(({ p, distance, x, y }) => ({
+    id: p.id,
+    isOwner: p.user_id === userId,
+    type: p.type,
+    category: p.category,
+    title: p.title,
+    reason: p.reason,
+    author: p.author_name,
+    distance,
+    createdAt: Number(p.created_at),
+    expiresAt: Number(p.expires_at),
+    image: p.image_url,
+    x,
+    y,
+    replies: repliesByPost.get(p.id) || []
+  }));
 }
 
 function getCommunityPostsForUser(db, userId) {
   const blockMatchers = getBlockMatchers(db, userId);
   const posts = db
-    .prepare('SELECT * FROM community_posts ORDER BY created_at DESC')
-    .all()
+    .prepare('SELECT * FROM community_posts ORDER BY created_at DESC LIMIT ?')
+    .all(COMMUNITY_POSTS_QUERY_LIMIT)
     .filter((p) => !isBlockedAuthor(blockMatchers, p.user_id, p.author_name));
 
-  const thanksCountStmt = db.prepare('SELECT COUNT(*) AS cnt FROM community_thanks WHERE post_id = ?');
-  const thankedStmt = db.prepare('SELECT 1 FROM community_thanks WHERE post_id = ? AND user_id = ?');
-  const repostCountStmt = db.prepare('SELECT COUNT(*) AS cnt FROM community_reposts WHERE post_id = ?');
-  const repostedStmt = db.prepare('SELECT 1 FROM community_reposts WHERE post_id = ? AND user_id = ?');
-  const commentsStmt = db.prepare('SELECT * FROM community_comments WHERE post_id = ? ORDER BY created_at ASC');
+  if (posts.length === 0) return [];
 
-  return posts.map((p) => ({
-    id: p.id,
-    userId: p.user_id,
-    isOwner: p.user_id === userId,
-    author: p.author_name,
-    avatarColor: p.avatar_color,
-    timeAgo: formatRelativeTime(p.created_at),
-    createdAt: Number(p.created_at),
-    category: p.category,
-    title: p.title,
-    text: p.text,
-    image: p.image_url,
-    thanks: Number(thanksCountStmt.get(p.id).cnt),
-    thanked: Boolean(thankedStmt.get(p.id, userId)),
-    reposts: Number(repostCountStmt.get(p.id).cnt),
-    reposted: Boolean(repostedStmt.get(p.id, userId)),
-    comments: commentsStmt
-      .all(p.id)
-      .filter((c) => !isBlockedAuthor(blockMatchers, c.user_id, c.author_name))
-      .map((c) => ({
-        id: c.id,
-        author: c.author_name,
-        text: c.text,
-        time: formatRelativeTime(c.created_at)
-      }))
-  }));
+  const postIds = posts.map((p) => p.id);
+  const placeholders = postIds.map(() => '?').join(', ');
+
+  const thanksRows = db
+    .prepare(
+      `SELECT post_id, COUNT(*) AS cnt, MAX(CASE WHEN user_id = ? THEN 1 ELSE 0 END) AS thanked
+       FROM community_thanks
+       WHERE post_id IN (${placeholders})
+       GROUP BY post_id`
+    )
+    .all(userId, ...postIds);
+  const thanksMap = new Map(thanksRows.map((r) => [r.post_id, r]));
+
+  const repostRows = db
+    .prepare(
+      `SELECT post_id, COUNT(*) AS cnt, MAX(CASE WHEN user_id = ? THEN 1 ELSE 0 END) AS reposted
+       FROM community_reposts
+       WHERE post_id IN (${placeholders})
+       GROUP BY post_id`
+    )
+    .all(userId, ...postIds);
+  const repostMap = new Map(repostRows.map((r) => [r.post_id, r]));
+
+  const commentRows = db
+    .prepare(
+      `SELECT * FROM community_comments
+       WHERE post_id IN (${placeholders})
+       ORDER BY created_at ASC
+       LIMIT ?`
+    )
+    .all(...postIds, CHILD_BATCH_LIMIT);
+
+  const commentsByPost = new Map();
+  for (const c of commentRows) {
+    if (isBlockedAuthor(blockMatchers, c.user_id, c.author_name)) continue;
+    let list = commentsByPost.get(c.post_id);
+    if (!list) {
+      list = [];
+      commentsByPost.set(c.post_id, list);
+    }
+    list.push({
+      id: c.id,
+      isOwner: c.user_id === userId,
+      author: c.author_name,
+      text: c.text,
+      time: formatRelativeTime(c.created_at)
+    });
+  }
+
+  return posts.map((p) => {
+    const tInfo = thanksMap.get(p.id);
+    const rInfo = repostMap.get(p.id);
+    return {
+      id: p.id,
+      isOwner: p.user_id === userId,
+      author: p.author_name,
+      avatarColor: p.avatar_color,
+      timeAgo: formatRelativeTime(p.created_at),
+      createdAt: Number(p.created_at),
+      category: p.category,
+      title: p.title,
+      text: p.text,
+      image: p.image_url,
+      thanks: tInfo ? Number(tInfo.cnt) : 0,
+      thanked: tInfo ? Boolean(tInfo.thanked) : false,
+      reposts: rInfo ? Number(rInfo.cnt) : 0,
+      reposted: rInfo ? Boolean(rInfo.reposted) : false,
+      comments: commentsByPost.get(p.id) || []
+    };
+  });
 }
 
 function getWellnessForUser(db, userId) {
@@ -239,6 +319,9 @@ function getWellnessForUser(db, userId) {
       history[row.period].push({ label: row.label, val: Number(row.score) });
     }
   }
+  history.Weekly = history.Weekly.slice(-7);
+  history.Monthly = history.Monthly.slice(-12);
+  history.Yearly = history.Yearly.slice(-8);
 
   return {
     chartPeriod: p ? p.chart_period : 'Weekly',
@@ -280,8 +363,11 @@ function buildBootstrapPayload(db, userRow, viewerCoords = null) {
 }
 
 module.exports = {
+  COORD_GRID_STEP,
   formatRelativeTime,
   normalizeCoords,
+  snapCoordToGrid,
+  snapCoordsToGrid,
   haversineKm,
   computePolarFromCoords,
   resolveViewerCoords,

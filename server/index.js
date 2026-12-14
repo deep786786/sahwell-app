@@ -27,7 +27,23 @@ if (fs.existsSync(envPath)) {
 }
 
 const PORT = Number(process.env.PORT || 3000);
-const { app, db } = createApp();
+const PRUNE_INTERVAL_MS = 15 * 60 * 1000;
+const { app, db, pruneExpired } = createApp();
+
+try {
+  pruneExpired();
+} catch (err) {
+  console.error('[Prune] Initial expired data cleanup failed:', err);
+}
+
+const pruneTimer = setInterval(() => {
+  try {
+    pruneExpired();
+  } catch (err) {
+    console.error('[Prune] Periodic expired data cleanup failed:', err);
+  }
+}, PRUNE_INTERVAL_MS);
+pruneTimer.unref();
 
 const server = app.listen(PORT, () => {
   console.log(`Sahwell full-stack server running at http://localhost:${PORT}`);
@@ -37,6 +53,7 @@ let shuttingDown = false;
 function gracefulShutdown(signal, exitCode = 0) {
   if (shuttingDown) return;
   shuttingDown = true;
+  clearInterval(pruneTimer);
   console.log(`Received ${signal}, closing HTTP server and SQLite WAL...`);
   server.close(() => {
     try {

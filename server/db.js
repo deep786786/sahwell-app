@@ -17,6 +17,7 @@ function initDatabase(dbPath) {
     CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY,
       email TEXT UNIQUE NOT NULL,
+      google_sub TEXT NOT NULL DEFAULT '',
       name TEXT NOT NULL,
       location TEXT NOT NULL DEFAULT '',
       bio TEXT NOT NULL DEFAULT '',
@@ -121,6 +122,7 @@ function initDatabase(dbPath) {
       user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       period TEXT NOT NULL CHECK(period IN ('Weekly', 'Monthly', 'Yearly')),
       label TEXT NOT NULL,
+      bucket_key TEXT NOT NULL DEFAULT '',
       score INTEGER NOT NULL,
       sort_order INTEGER NOT NULL,
       updated_at INTEGER NOT NULL
@@ -157,6 +159,7 @@ function initDatabase(dbPath) {
   }
 
   ensureColumns('users', [
+    ['google_sub', "TEXT NOT NULL DEFAULT ''"],
     ['location', "TEXT NOT NULL DEFAULT ''"],
     ['bio', "TEXT NOT NULL DEFAULT ''"],
     ['lat', 'REAL'],
@@ -197,6 +200,7 @@ function initDatabase(dbPath) {
   ]);
 
   ensureColumns('health_history', [
+    ['bucket_key', "TEXT NOT NULL DEFAULT ''"],
     ['sort_order', 'INTEGER NOT NULL DEFAULT 0'],
     ['updated_at', 'INTEGER NOT NULL DEFAULT 0']
   ]);
@@ -210,6 +214,24 @@ function initDatabase(dbPath) {
     UPDATE blocked_users
     SET blocked_user_id = COALESCE((SELECT id FROM users WHERE name = blocked_users.blocked_name LIMIT 1), '')
     WHERE blocked_user_id = ''
+  `);
+
+  db.exec(`
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub_unique ON users(google_sub) WHERE google_sub != '';
+    CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
+    CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at);
+    CREATE INDEX IF NOT EXISTS idx_feed_posts_expires_created ON feed_posts(expires_at, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_feed_posts_user_id ON feed_posts(user_id);
+    CREATE INDEX IF NOT EXISTS idx_feed_replies_post_created ON feed_replies(post_id, created_at ASC);
+    CREATE INDEX IF NOT EXISTS idx_feed_replies_user_id ON feed_replies(user_id);
+    CREATE INDEX IF NOT EXISTS idx_community_posts_created ON community_posts(created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_community_posts_user_id ON community_posts(user_id);
+    CREATE INDEX IF NOT EXISTS idx_community_comments_post_created ON community_comments(post_id, created_at ASC);
+    CREATE INDEX IF NOT EXISTS idx_community_comments_user_id ON community_comments(user_id);
+    CREATE INDEX IF NOT EXISTS idx_health_history_user_period ON health_history(user_id, period, sort_order ASC);
+    CREATE INDEX IF NOT EXISTS idx_health_history_bucket ON health_history(user_id, period, bucket_key);
+    CREATE INDEX IF NOT EXISTS idx_activity_logs_user_created ON activity_logs(user_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_blocked_users_blocked_user_id ON blocked_users(blocked_user_id);
   `);
 
   return db;

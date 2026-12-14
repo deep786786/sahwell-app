@@ -35,6 +35,9 @@ function extractToken(req) {
 function getSessionSecret() {
   const envSecret = (process.env.SESSION_SECRET || '').trim();
   if (envSecret) return envSecret;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('SESSION_SECRET environment variable must be set when NODE_ENV=production');
+  }
   if (!ephemeralSessionSecret) {
     ephemeralSessionSecret = crypto.randomBytes(32).toString('hex');
   }
@@ -65,6 +68,11 @@ function createSession(db, userId) {
 function deleteSession(db, rawToken) {
   if (!rawToken) return;
   db.prepare('DELETE FROM sessions WHERE token = ?').run(hashSessionToken(rawToken));
+}
+
+function deleteUserSessions(db, userId) {
+  if (!userId) return;
+  db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
 }
 
 function resolveSessionUser(db, rawToken) {
@@ -154,26 +162,50 @@ async function verifyGoogleCredential(idToken) {
     throw createAuthError('Google account email missing', 401);
   }
   return {
+    sub: payload.sub ? String(payload.sub).trim() : '',
     email: String(payload.email).toLowerCase(),
     name: String(payload.name || payload.email.split('@')[0] || 'User')
   };
 }
 
-function findOrCreateUser(db, { email, name }) {
+function findOrCreateUser(db, { email, name, sub }) {
   const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanSub = String(sub || '').trim();
   const cleanName = String(name || '').trim() || cleanEmail.split('@')[0] || 'User';
-  const now = Date.now();
-  const id = 'u_' + crypto.randomUUID().slice(0, 12);
-  const colors = ['bg-emerald-600', 'bg-sky-600', 'bg-rose-600', 'bg-indigo-600', 'bg-amber-600'];
-  const avatarColor = colors[Math.floor(Math.random() * colors.length)];
 
-  db.prepare(`
-    INSERT INTO users (id, email, name, avatar_color, created_at)
-    VALUES (?, ?, ?, ?, ?)
-    ON CONFLICT(email) DO NOTHING
-  `).run(id, cleanEmail, cleanName, avatarColor, now);
+  let user = cleanSub
+    ? db.prepare('SELECT * FROM users WHERE google_sub = ?').get(cleanSub)
+    : null;
 
-  const user = db.prepare('SELECT * FROM users WHERE email = ?').get(cleanEmail);
+  if (!user) {
+    user = db.prepare('SELECT * FROM users WHERE email = ?').get(cleanEmail);
+    if (user && cleanSub && !user.google_sub) {
+      db.prepare('UPDATE users SET google_sub = ? WHERE id = ?').run(cleanSub, user.id);
+      user = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
+    }
+  } else if (cleanEmail && user.email !== cleanEmail) {
+    const emailOwner = db.prepare('SELECT id FROM users WHERE email = ?').get(cleanEmail);
+    if (!emailOwner) {
+      db.prepare('UPDATE users SET email = ? WHERE id = ?').run(cleanEmail, user.id);
+      user = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
+    }
+  }
+
+  if (!user) {
+    const now = Date.now();
+    const id = 'u_' + crypto.randomUUID().slice(0, 12);
+    const colors = ['bg-emerald-600', 'bg-sky-600', 'bg-rose-600', 'bg-indigo-600', 'bg-amber-600'];
+    const avatarColor = colors[Math.floor(Math.random() * colors.length)];
+
+    db.prepare(`
+      INSERT INTO users (id, email, google_sub, name, avatar_color, created_at)
+      VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT(email) DO NOTHING
+    `).run(id, cleanEmail, cleanSub, cleanName, avatarColor, now);
+
+    user = db.prepare('SELECT * FROM users WHERE email = ?').get(cleanEmail);
+  }
+
   ensureUserWellness(db, user.id);
   return user;
 }
@@ -198,10 +230,13 @@ function requireAuth(db) {
 module.exports = {
   COOKIE_NAME,
   SESSION_TTL_MS,
+  parseCookies,
   extractToken,
+  getSessionSecret,
   hashSessionToken,
   createSession,
   deleteSession,
+  deleteUserSessions,
   resolveSessionUser,
   verifyGoogleCredential,
   findOrCreateUser,

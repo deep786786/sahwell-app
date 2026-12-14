@@ -381,6 +381,9 @@ async function apiRequest(path, options = {}) {
     }
 
     if (!res.ok) {
+      if (res.status >= 500) {
+        console.error('[Sahwell API]', fetchOptions.method || 'GET', path, res.status, parsedJson ? data : rawText);
+      }
       if (
         res.status === 401 &&
         path !== '/api/bootstrap' &&

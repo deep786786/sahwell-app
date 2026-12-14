@@ -1089,4 +1089,204 @@ test('Sahwell full-stack API flow', async (t) => {
       global.fetch = origFetch;
     }
   });
+
+  await t.test('HTTP 500 regressions: profile rename blocked_users PK collision, ToPrimitive payloads, and non-object JSON bodies', async () => {
+    const mock = installMockGoogleTokenInfo(TEST_CLIENT_ID);
+    let blockerToken = '';
+    let observerToken = '';
+    let targetToken = '';
+    try {
+      const blocker = await reqJson(srv.baseUrl, '/api/auth/google', {
+        method: 'POST',
+        body: { idToken: 'valid:blocker.collide@gmail.com:Blocker A' }
+      });
+      const observer = await reqJson(srv.baseUrl, '/api/auth/google', {
+        method: 'POST',
+        body: { idToken: 'valid:observer.collide@gmail.com:Observer D' }
+      });
+      const target = await reqJson(srv.baseUrl, '/api/auth/google', {
+        method: 'POST',
+        body: { idToken: 'valid:target.collide@gmail.com:Charlie Original' }
+      });
+      assert.equal(blocker.status, 200);
+      assert.equal(observer.status, 200);
+      assert.equal(target.status, 200);
+      blockerToken = blocker.data.token;
+      observerToken = observer.data.token;
+      targetToken = target.data.token;
+    } finally {
+      mock.restore();
+    }
+
+    // (a) Blocker A blocks both 'Bob Collide' (manual/other block) and 'Charlie Original' (target user).
+    // Observer D only blocks 'Charlie Original'.
+    const blkBob = await reqJson(srv.baseUrl, '/api/blocks', {
+      method: 'POST',
+      token: blockerToken,
+      body: { name: 'Bob Collide' }
+    });
+    assert.equal(blkBob.status, 200);
+    const blkCharlie = await reqJson(srv.baseUrl, '/api/blocks', {
+      method: 'POST',
+      token: blockerToken,
+      body: { name: 'Charlie Original' }
+    });
+    assert.equal(blkCharlie.status, 200);
+    const obsCharlie = await reqJson(srv.baseUrl, '/api/blocks', {
+      method: 'POST',
+      token: observerToken,
+      body: { name: 'Charlie Original' }
+    });
+    assert.equal(obsCharlie.status, 200);
+
+    // Target user renames to 'Bob Collide' -> must succeed 200 without UNIQUE constraint 500
+    const renamed = await reqJson(srv.baseUrl, '/api/profile', {
+      method: 'PATCH',
+      token: targetToken,
+      body: { name: 'Bob Collide' }
+    });
+    assert.equal(renamed.status, 200);
+    assert.equal(renamed.data.user.name, 'Bob Collide');
+
+    const blockerBoot = await reqJson(srv.baseUrl, '/api/bootstrap', { token: blockerToken });
+    assert.equal(blockerBoot.status, 200);
+    assert.ok(blockerBoot.data.blockedUsers.includes('Bob Collide'));
+    assert.equal(blockerBoot.data.blockedUsers.includes('Charlie Original'), false);
+
+    const observerBoot = await reqJson(srv.baseUrl, '/api/bootstrap', { token: observerToken });
+    assert.equal(observerBoot.status, 200);
+    assert.ok(observerBoot.data.blockedUsers.includes('Bob Collide'));
+    assert.equal(observerBoot.data.blockedUsers.includes('Charlie Original'), false);
+
+    // (b) ToPrimitive poison payloads ({ toString: 1, valueOf: 1 } / ?lat[toString]=1&lat[valueOf]=1) must never return 500
+    const poison = { toString: 1, valueOf: 1 };
+
+    const sessPoison = await reqJson(
+      srv.baseUrl,
+      '/api/auth/session?lat[toString]=1&lat[valueOf]=1&lng[toString]=1&lng[valueOf]=1',
+      { token: targetToken }
+    );
+    assert.equal(sessPoison.status, 200);
+
+    const bootPoison = await reqJson(
+      srv.baseUrl,
+      '/api/bootstrap?lat[toString]=1&lat[valueOf]=1&lng[toString]=1&lng[valueOf]=1',
+      { token: targetToken }
+    );
+    assert.equal(bootPoison.status, 200);
+
+    const feedQueryPoison = await reqJson(
+      srv.baseUrl,
+      '/api/feed?lat[toString]=1&lat[valueOf]=1&lng[toString]=1&lng[valueOf]=1&radiusKm[toString]=1&radiusKm[valueOf]=1',
+      { token: targetToken }
+    );
+    assert.equal(feedQueryPoison.status, 200);
+
+    const feedBodyPoison = await reqJson(srv.baseUrl, '/api/feed', {
+      method: 'POST',
+      token: targetToken,
+      body: { type: 'NEED', category: 'Food', title: poison, reason: poison, lat: poison, lng: poison }
+    });
+    assert.equal(feedBodyPoison.status, 400);
+
+    const validFeed = await reqJson(srv.baseUrl, '/api/feed', {
+      method: 'POST',
+      token: targetToken,
+      body: { type: 'NEED', category: 'Food', title: 'Poison Reply Host', reason: 'Testing reply poison' }
+    });
+    assert.equal(validFeed.status, 201);
+    const validFeedId = validFeed.data.feedPosts.find((p) => p.title === 'Poison Reply Host').id;
+
+    const replyPoison = await reqJson(srv.baseUrl, `/api/feed/${validFeedId}/replies`, {
+      method: 'POST',
+      token: targetToken,
+      body: { text: poison, durationSec: poison }
+    });
+    assert.equal(replyPoison.status, 400);
+
+    const profRadiusPoison = await reqJson(srv.baseUrl, '/api/profile', {
+      method: 'PATCH',
+      token: targetToken,
+      body: { radiusKm: poison }
+    });
+    assert.equal(profRadiusPoison.status, 200);
+
+    const profCoordPoison = await reqJson(srv.baseUrl, '/api/profile', {
+      method: 'PATCH',
+      token: targetToken,
+      body: { lat: poison, lng: poison }
+    });
+    assert.equal(profCoordPoison.status, 400);
+
+    const commPoison = await reqJson(srv.baseUrl, '/api/community', {
+      method: 'POST',
+      token: targetToken,
+      body: { title: poison, text: poison }
+    });
+    assert.equal(commPoison.status, 400);
+
+    const validComm = await reqJson(srv.baseUrl, '/api/community', {
+      method: 'POST',
+      token: targetToken,
+      body: { title: 'Poison Comment Host', text: 'Testing comment poison' }
+    });
+    assert.equal(validComm.status, 201);
+    const validCommId = validComm.data.communityPosts.find((c) => c.title === 'Poison Comment Host').id;
+
+    const commentPoison = await reqJson(srv.baseUrl, `/api/community/${validCommId}/comments`, {
+      method: 'POST',
+      token: targetToken,
+      body: { text: poison }
+    });
+    assert.equal(commentPoison.status, 400);
+
+    const blockPoison = await reqJson(srv.baseUrl, '/api/blocks', {
+      method: 'POST',
+      token: targetToken,
+      body: { name: poison }
+    });
+    assert.equal(blockPoison.status, 400);
+
+    await reqJson(srv.baseUrl, '/api/wellness/checkin', {
+      method: 'PUT',
+      token: targetToken,
+      body: { nothingness: 77 }
+    });
+    const wellnessPoison = await reqJson(srv.baseUrl, '/api/wellness/checkin', {
+      method: 'PUT',
+      token: targetToken,
+      body: { nothingness: poison }
+    });
+    assert.equal(wellnessPoison.status, 200);
+    assert.equal(wellnessPoison.data.health.pillars.nothingness, 77);
+
+    // (c) Array / primitive JSON bodies [] / "str" must never return 500
+    for (const rawBody of ['[]', '"str"']) {
+      for (const [method, urlPath] of [
+        ['POST', '/api/auth/google'],
+        ['PATCH', '/api/profile'],
+        ['POST', '/api/uploads'],
+        ['POST', '/api/feed'],
+        ['POST', `/api/feed/${validFeedId}/replies`],
+        ['POST', '/api/community'],
+        ['POST', `/api/community/${validCommId}/comments`],
+        ['PUT', '/api/wellness/checkin'],
+        ['PATCH', '/api/wellness/period'],
+        ['POST', '/api/blocks']
+      ]) {
+        const res = await fetch(`${srv.baseUrl}${urlPath}`, {
+          method,
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${targetToken}`
+          },
+          body: rawBody
+        });
+        assert.ok(res.status < 500, `expected <500 for ${method} ${urlPath} with ${rawBody}, got ${res.status}`);
+      }
+    }
+
+    await reqJson(srv.baseUrl, `/api/feed/${validFeedId}`, { method: 'DELETE', token: targetToken });
+    await reqJson(srv.baseUrl, `/api/community/${validCommId}`, { method: 'DELETE', token: targetToken });
+  });
 });

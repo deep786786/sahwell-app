@@ -441,7 +441,7 @@ function createApp(options = {}) {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-    res.setHeader('Permissions-Policy', 'geolocation=(self), microphone=(self), camera=(), payment=(), usb=()');
+    res.setHeader('Permissions-Policy', 'geolocation=(self), microphone=(self), camera=(self), payment=(), usb=()');
     res.setHeader('Content-Security-Policy', cspHeader);
     if (isRequestHttps(req)) {
       res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');

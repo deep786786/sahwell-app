@@ -927,12 +927,15 @@ function createApp(options = {}) {
 
   // Nearby Feed: Create (24h expiry + max 30 words reason + optional real GPS lat/lng)
   app.post('/api/feed', auth, (req, res) => {
-    const { type, category, title, reason, image, lat, lng } = plainBody(req);
+    const { type, category, title, reason, image, lat, lng, foodSafetyAccepted } = plainBody(req);
     const cleanType = type === 'GIVE HELP' ? 'GIVE HELP' : type === 'NEED' ? 'NEED' : '';
     if (!cleanType) {
       return res.status(400).json({ error: 'Post type must be NEED or GIVE HELP.' });
     }
     const cleanCat = ALLOWED_CATEGORIES.has(category) ? category : 'Others';
+    if (cleanType === 'GIVE HELP' && cleanCat === 'Food' && foodSafetyAccepted !== true) {
+      return res.status(400).json({ error: 'Please accept the Food Safety Rules before sharing food.' });
+    }
     const cleanTitle = safeString(title).trim();
     const cleanReason = safeString(reason).trim();
 

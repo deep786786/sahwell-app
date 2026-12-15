@@ -1219,21 +1219,33 @@ test.describe('5) Food Safety Rules & Sharing Consent Gate', () => {
     await expect(page.locator('#headerSyncBtn')).toBeVisible();
     await assertZeroInlineHandlersAndScripts(page);
 
-    // 1. Open New Post (+), select GIVE HELP + Food, type Title & Reason
+    // 1. Open New Post (+), select GIVE HELP + Food, verify Reason is replaced by Pickup Time
     await page.locator('[data-action="open-create-post"]').click();
     await expect(page.locator('#draftTitleInp')).toBeVisible();
 
     await page.locator('[data-action="set-draft-type"][data-type="GIVE HELP"]').click();
     await page.locator('[data-action="set-draft-category"][data-category="Food"]').click();
 
+    await expect(page.locator('#draftReasonInp')).toHaveCount(0);
+    await expect(page.locator('#draftPickupTimeSection')).toBeVisible();
+    await expect(page.locator('#draftPickupFromInp')).toBeVisible();
+    await expect(page.locator('#draftPickupToInp')).toBeVisible();
     await expect(page.locator('#draftFoodSafetyBanner')).toBeVisible();
     await expect(page.locator('#draftFoodSafetyChk')).toBeVisible();
     await expect(page.locator('#draftFoodSafetyChk')).not.toBeChecked();
 
     const giveFoodTitle = 'Homemade vegetable soup';
-    const giveFoodReason = 'Freshly cooked vegetarian soup in sealed clean containers.';
     await page.locator('#draftTitleInp').fill(giveFoodTitle);
-    await page.locator('#draftReasonInp').fill(giveFoodReason);
+
+    // Submitting GIVE HELP without Pickup Time shows error toast & makes 0 POST /api/feed
+    await page.locator('#submitFeedBtn').click();
+    await expect(page.locator('#toastContainer')).toContainText('pickup time');
+    expect(postFeedAttempts).toBe(0);
+
+    // Pick Pickup Time (10:00 AM to 6:00 PM) and verify preview
+    await page.locator('#draftPickupFromInp').fill('10:00');
+    await page.locator('#draftPickupToInp').fill('18:00');
+    await expect(page.locator('#draftPickupPreview')).toContainText('10:00 AM to 6:00 PM');
 
     // Clicking Submit without accepting #draftFoodSafetyChk shows error toast & makes 0 POST /api/feed
     await page.locator('#submitFeedBtn').click();
@@ -1261,30 +1273,34 @@ test.describe('5) Food Safety Rules & Sharing Consent Gate', () => {
     await assertNoHorizontalOverflow(page, 'Food Safety modal 375x812');
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    // 3. Click "Agree & Return to Post" -> restores New Post modal with Title/Reason preserved & checkbox checked
+    // 3. Click "Agree & Return to Post" -> restores New Post modal with Title & Pickup Time preserved & checkbox checked
     await foodModal.locator('[data-action="agree-food-safety"]').click();
     await expect(page.locator('#draftTitleInp')).toHaveValue(giveFoodTitle);
-    await expect(page.locator('#draftReasonInp')).toHaveValue(giveFoodReason);
+    await expect(page.locator('#draftPickupFromInp')).toHaveValue('10:00');
+    await expect(page.locator('#draftPickupToInp')).toHaveValue('18:00');
+    await expect(page.locator('#draftPickupPreview')).toContainText('10:00 AM to 6:00 PM');
     await expect(page.locator('#draftFoodSafetyChk')).toBeChecked();
 
-    // Submit creates POST /api/feed 201 with foodSafetyAccepted: true
+    // Submit creates POST /api/feed 201 with pickup time & foodSafetyAccepted: true
     const giveFeedPromise = page.waitForResponse(
       (res) => res.url().includes('/api/feed') && res.request().method() === 'POST'
     );
     await page.locator('#submitFeedBtn').click();
     const giveFeedResp = await giveFeedPromise;
     expect(giveFeedResp.status()).toBe(201);
+    expect(giveFeedResp.request().postDataJSON().reason).toBe('10:00 AM to 6:00 PM');
     expect(giveFeedResp.request().postDataJSON().foodSafetyAccepted).toBe(true);
     expect(postFeedAttempts).toBe(1);
     await expect(page.locator('#modalOverlay')).toBeHidden();
 
-    // 4. Verify "🛡️ Food Safety" pill on Food feed card (and absent on non-Food card) + overflow at 375x812 & 1280x800
+    // 4. Verify Pickup Time & "🛡️ Food Safety" pill on GIVE HELP Food feed card (and absent on non-Food card) + overflow
     const waterCard = page.locator('#tabContent article', { hasText: 'Need clean drinking water' });
     await expect(waterCard).toBeVisible();
     await expect(waterCard.locator('[data-action="open-food-safety"]')).toHaveCount(0);
 
     const foodCard = page.locator('#tabContent article', { hasText: giveFoodTitle });
     await expect(foodCard).toBeVisible();
+    await expect(foodCard).toContainText('Pickup Time: 10:00 AM to 6:00 PM');
     const cardFoodSafetyPill = foodCard.locator('[data-action="open-food-safety"]');
     await expect(cardFoodSafetyPill).toBeVisible();
     await expect(cardFoodSafetyPill).toContainText('Food Safety');

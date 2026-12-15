@@ -203,7 +203,28 @@ const I18N = {
     pillarGratitude: 'Gratitude',
     pillarBalanceEnergy: 'Balance Energy',
     pillarKindness: 'Kindness',
-    pillarPhysicalActivity: 'Physical Activity'
+    pillarPhysicalActivity: 'Physical Activity',
+    foodSafetyModalTitle: 'Food Safety Rules',
+    foodSafetyIntro: 'Keep neighbors safe when sharing or receiving food:',
+    foodSafetyRule1Title: '#1 food safety rule',
+    foodSafetyRule1Desc: "Only share food you'd be happy to eat yourself. Not 100% sure? Don't list it.",
+    foodSafetyRule2Title: 'Allergens',
+    foodSafetyRule2Desc: "Accurate allergen info, check packaging, if unsure don't guess.",
+    foodSafetyRule3Title: 'Date marks',
+    foodSafetyRule3Desc: 'Follow volunteer collection rules / home food: never share after "Use By" safety date; "Best Before" or undated only if it looks & smells ok.',
+    foodSafetyRule4Title: 'Temperature control',
+    foodSafetyRule4Desc: 'Keep chilled food at/below 5°C (41°F); frozen food at/below -18°C (0°F).',
+    foodSafetyRule5Title: 'Spot an issue? Report it',
+    foodSafetyRule5Desc: "Use the 🚩 flag button on listings to report items that don't meet standards.",
+    foodSafetyAgreeReturnBtn: 'Agree & Return to Post',
+    foodSafetyBackBtn: 'Back',
+    foodSafetyBannerTitle: 'Food Sharing Safety',
+    foodSafetyBannerHint: 'Please review our 5 Food Safety Rules before sharing or requesting food.',
+    readFoodSafetyRulesBtn: 'Read Food Safety Rules',
+    foodSafetyConsentLabel: 'I have read and agree to follow the 5 Food Safety Rules for this food listing.',
+    foodSafetyRequiredError: 'Please accept the Food Safety Rules before sharing food.',
+    foodSafetyPill: 'Food Safety',
+    foodSafetyMenuBtn: 'Food Safety Rules'
   },
   hi: {
     appName: 'सहवेल (Sahwell)',
@@ -405,7 +426,28 @@ const I18N = {
     pillarGratitude: 'कृतज्ञता',
     pillarBalanceEnergy: 'संतुलित ऊर्जा',
     pillarKindness: 'दयालुता',
-    pillarPhysicalActivity: 'शारीरिक गतिविधि'
+    pillarPhysicalActivity: 'शारीरिक गतिविधि',
+    foodSafetyModalTitle: 'खाद्य सुरक्षा नियम',
+    foodSafetyIntro: 'भोजन साझा करते या प्राप्त करते समय पड़ोसियों की सुरक्षा सुनिश्चित करें:',
+    foodSafetyRule1Title: '#1 खाद्य सुरक्षा नियम',
+    foodSafetyRule1Desc: 'केवल वही भोजन साझा करें जिसे आप स्वयं खाने में सहज हों। 100% निश्चित नहीं हैं? तो पोस्ट न करें।',
+    foodSafetyRule2Title: 'एलर्जन (Allergens)',
+    foodSafetyRule2Desc: 'सही एलर्जन जानकारी दें, पैकेजिंग जांचें, यदि सुनिश्चित नहीं हैं तो अंदाज़ा न लगाएं।',
+    foodSafetyRule3Title: 'तिथि चिह्न (Date marks)',
+    foodSafetyRule3Desc: 'स्वयंसेवी संग्रह नियमों / घर के खाने का पालन करें: "Use By" सुरक्षा तिथि के बाद कभी साझा न करें; "Best Before" या बिना तिथि वाला भोजन केवल तभी दें जब वह देखने व सूंघने में ठीक लगे।',
+    foodSafetyRule4Title: 'तापमान नियंत्रण',
+    foodSafetyRule4Desc: 'ठंडे भोजन को 5°C (41°F) या उससे कम पर रखें; फ्रोज़न भोजन को -18°C (0°F) या उससे कम पर रखें।',
+    foodSafetyRule5Title: 'कोई समस्या दिखे? रिपोर्ट करें',
+    foodSafetyRule5Desc: 'मानकों पर खरे न उतरने वाले भोजन की रिपोर्ट करने के लिए पोस्ट पर 🚩 फ़्लैग बटन का उपयोग करें।',
+    foodSafetyAgreeReturnBtn: 'सहमत हों और पोस्ट पर लौटें',
+    foodSafetyBackBtn: 'वापस',
+    foodSafetyBannerTitle: 'खाद्य साझा सुरक्षा',
+    foodSafetyBannerHint: 'भोजन साझा करने या मांगने से पहले कृपया हमारे 5 खाद्य सुरक्षा नियम पढ़ें।',
+    readFoodSafetyRulesBtn: 'खाद्य सुरक्षा नियम पढ़ें',
+    foodSafetyConsentLabel: 'मैंने 5 खाद्य सुरक्षा नियम पढ़ लिए हैं और इस खाद्य पोस्ट के लिए उनका पालन करने से सहमत हूं।',
+    foodSafetyRequiredError: 'कृपया भोजन साझा करने से पहले खाद्य सुरक्षा नियमों को स्वीकार करें।',
+    foodSafetyPill: 'खाद्य सुरक्षा',
+    foodSafetyMenuBtn: 'खाद्य सुरक्षा नियम'
   },
   pa: {
     appName: 'ਸਹਵੈੱਲ (Sahwell)',
@@ -607,7 +649,28 @@ const I18N = {
     pillarGratitude: 'ਸ਼ੁਕਰਗੁਜ਼ਾਰੀ',
     pillarBalanceEnergy: 'ਸੰਤੁਲਿਤ ਊਰਜਾ',
     pillarKindness: 'ਦਿਆਲਤਾ',
-    pillarPhysicalActivity: 'ਸਰੀਰਕ ਗਤੀਵਿਧੀ'
+    pillarPhysicalActivity: 'ਸਰੀਰਕ ਗਤੀਵਿਧੀ',
+    foodSafetyModalTitle: 'ਭੋਜਨ ਸੁਰੱਖਿਆ ਨਿਯਮ',
+    foodSafetyIntro: 'ਭੋਜਨ ਸਾਂਝਾ ਕਰਨ ਜਾਂ ਲੈਣ ਸਮੇਂ ਗੁਆਂਢੀਆਂ ਦੀ ਸੁਰੱਖਿਆ ਯਕੀਨੀ ਬਣਾਓ:',
+    foodSafetyRule1Title: '#1 ਭੋਜਨ ਸੁਰੱਖਿਆ ਨਿਯਮ',
+    foodSafetyRule1Desc: 'ਸਿਰਫ਼ ਉਹੀ ਭੋਜਨ ਸਾਂਝਾ ਕਰੋ ਜੋ ਤੁਸੀਂ ਆਪ ਖਾਣ ਵਿੱਚ ਖੁਸ਼ ਹੋਵੋ। 100% ਯਕੀਨ ਨਹੀਂ ਹੈ? ਤਾਂ ਸੂਚੀ ਵਿੱਚ ਨਾ ਪਾਓ।',
+    foodSafetyRule2Title: 'ਐਲਰਜੀ ਜਾਣਕਾਰੀ (Allergens)',
+    foodSafetyRule2Desc: 'ਐਲਰਜੀ ਬਾਰੇ ਸਹੀ ਜਾਣਕਾਰੀ ਦਿਓ, ਪੈਕੇਜਿੰਗ ਚੈੱਕ ਕਰੋ, ਜੇ ਪੱਕਾ ਨਹੀਂ ਪਤਾ ਤਾਂ ਅੰਦਾਜ਼ਾ ਨਾ ਲਗਾਓ।',
+    foodSafetyRule3Title: 'ਤਾਰੀਖ਼ ਦੇ ਨਿਸ਼ਾਨ (Date marks)',
+    foodSafetyRule3Desc: 'ਵਲੰਟੀਅਰ ਸੰਗ੍ਰਹਿ ਨਿਯਮਾਂ / ਘਰ ਦੇ ਭੋਜਨ ਦੀ ਪਾਲਣਾ ਕਰੋ: "Use By" ਸੁਰੱਖਿਆ ਤਾਰੀਖ਼ ਤੋਂ ਬਾਅਦ ਕਦੇ ਸਾਂਝਾ ਨਾ ਕਰੋ; "Best Before" ਜਾਂ ਬਿਨਾਂ ਤਾਰੀਖ਼ ਵਾਲਾ ਸਿਰਫ਼ ਤਾਂ ਹੀ ਦਿਓ ਜੇ ਦੇਖਣ ਤੇ ਸੁੰਘਣ ਵਿੱਚ ਠੀਕ ਹੋਵੇ।',
+    foodSafetyRule4Title: 'ਤਾਪਮਾਨ ਕੰਟਰੋਲ',
+    foodSafetyRule4Desc: 'ਠੰਢੇ ਭੋਜਨ ਨੂੰ 5°C (41°F) ਜਾਂ ਘੱਟ ਉੱਤੇ ਰੱਖੋ; ਫ਼ਰੋਜ਼ਨ ਭੋਜਨ ਨੂੰ -18°C (0°F) ਜਾਂ ਘੱਟ ਉੱਤੇ ਰੱਖੋ।',
+    foodSafetyRule5Title: 'ਕੋਈ ਸਮੱਸਿਆ ਦਿਖੇ? ਰਿਪੋਰਟ ਕਰੋ',
+    foodSafetyRule5Desc: 'ਮਿਆਰਾਂ ਉੱਤੇ ਖਰੇ ਨਾ ਉਤਰਨ ਵਾਲੇ ਭੋਜਨ ਦੀ ਰਿਪੋਰਟ ਕਰਨ ਲਈ ਪੋਸਟ ਉੱਤੇ 🚩 ਫਲੈਗ ਬਟਨ ਵਰਤੋ।',
+    foodSafetyAgreeReturnBtn: 'ਸਹਿਮਤ ਹੋਵੋ ਅਤੇ ਪੋਸਟ ਉੱਤੇ ਵਾਪਸ ਜਾਓ',
+    foodSafetyBackBtn: 'ਪਿੱਛੇ',
+    foodSafetyBannerTitle: 'ਭੋਜਨ ਸਾਂਝਾ ਸੁਰੱਖਿਆ',
+    foodSafetyBannerHint: 'ਭੋਜਨ ਸਾਂਝਾ ਕਰਨ ਜਾਂ ਮੰਗਣ ਤੋਂ ਪਹਿਲਾਂ ਕਿਰਪਾ ਕਰਕੇ ਸਾਡੇ 5 ਭੋਜਨ ਸੁਰੱਖਿਆ ਨਿਯਮ ਪੜ੍ਹੋ।',
+    readFoodSafetyRulesBtn: 'ਭੋਜਨ ਸੁਰੱਖਿਆ ਨਿਯਮ ਪੜ੍ਹੋ',
+    foodSafetyConsentLabel: 'ਮੈਂ 5 ਭੋਜਨ ਸੁਰੱਖਿਆ ਨਿਯਮ ਪੜ੍ਹ ਲਏ ਹਨ ਅਤੇ ਇਸ ਭੋਜਨ ਪੋਸਟ ਲਈ ਉਨ੍ਹਾਂ ਦੀ ਪਾਲਣਾ ਕਰਨ ਲਈ ਸਹਿਮਤ ਹਾਂ।',
+    foodSafetyRequiredError: 'ਕਿਰਪਾ ਕਰਕੇ ਭੋਜਨ ਸਾਂਝਾ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਭੋਜਨ ਸੁਰੱਖਿਆ ਨਿਯਮਾਂ ਨੂੰ ਸਵੀਕਾਰ ਕਰੋ।',
+    foodSafetyPill: 'ਭੋਜਨ ਸੁਰੱਖਿਆ',
+    foodSafetyMenuBtn: 'ਭੋਜਨ ਸੁਰੱਖਿਆ ਨਿਯਮ'
   }
 };
 
@@ -706,7 +769,7 @@ let liveSyncTimer = null;
 let activeModalSession = 0;
 let lastRenderedRoute = { screen: null, activeTab: null, homeSubTab: null };
 let geoRequested = false;
-let draftPost = { type: 'NEED', category: 'Food', title: '', reason: '', image: '' };
+let draftPost = { type: 'NEED', category: 'Food', title: '', reason: '', image: '', foodSafetyAccepted: false };
 let draftCommunity = { title: '', text: '', category: 'Tips & Tricks (Grow Plants)', image: '' };
 let activeWellnessMetricKey = null;
 let checkInDraftPillars = null;
@@ -744,7 +807,7 @@ function resetSessionState() {
   state.health = createInitialHealth();
   state.activityLog = [];
   state.blockedUsers = [];
-  draftPost = { type: 'NEED', category: 'Food', title: '', reason: '', image: '' };
+  draftPost = { type: 'NEED', category: 'Food', title: '', reason: '', image: '', foodSafetyAccepted: false };
   draftCommunity = { title: '', text: '', category: 'Tips & Tricks (Grow Plants)', image: '' };
   activeWellnessMetricKey = null;
   checkInDraftPillars = null;
@@ -1957,12 +2020,17 @@ function renderFeedView(container) {
 
             ${post.image ? `<img src="${escapeHTML(post.image)}" alt="Post media" class="w-full h-36 object-cover rounded-2xl border border-slate-100 dark:border-slate-700" />` : ''}
 
-            <div class="pt-2 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between gap-2">
-              <div class="min-w-0">
+            <div class="pt-2 border-t border-slate-100 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0 flex-1">
                 <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100 truncate">${escapeHTML(post.author)}</div>
                 <div class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">📍 ${escapeHTML(distLabel)} • ${post.replies.length} ${escapeHTML(replyWord)}</div>
               </div>
-              <div class="flex items-center gap-1.5 shrink-0">
+              <div class="flex flex-wrap items-center justify-end gap-1.5 shrink-0 max-w-full">
+                ${
+                  post.category === 'Food'
+                    ? `<button type="button" data-action="open-food-safety" class="px-2.5 py-2 rounded-full text-[11px] font-extrabold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition whitespace-nowrap">🛡️ ${escapeHTML(t('foodSafetyPill'))}</button>`
+                    : ''
+                }
                 ${
                   post.isOwner
                     ? `<button type="button" data-action="delete-feed-post" data-id="${escapeHTML(post.id)}" class="px-3 py-2 rounded-full text-xs font-extrabold bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-rose-100 hover:text-rose-700 transition">${escapeHTML(t('resolveBtn'))}</button>`
@@ -2649,11 +2717,13 @@ function syncDraftFormValuesFromDom(target) {
   if (target === 'feed') {
     const titleInp = document.getElementById('draftTitleInp');
     const reasonInp = document.getElementById('draftReasonInp');
+    const foodSafetyChk = document.getElementById('draftFoodSafetyChk');
     if (titleInp) draftPost.title = titleInp.value;
     if (reasonInp) {
       const words = reasonInp.value.trim() ? reasonInp.value.trim().split(/\s+/) : [];
       draftPost.reason = words.length > 30 ? words.slice(0, 30).join(' ') : reasonInp.value;
     }
+    if (foodSafetyChk) draftPost.foodSafetyAccepted = Boolean(foodSafetyChk.checked);
     return;
   }
   const commTitleInp = document.getElementById('commTitleInp');
@@ -2917,6 +2987,107 @@ async function handleCameraFallbackUpload(ev) {
   });
 }
 
+function openFoodSafetyModal(returnToDraft = false) {
+  if (returnToDraft) {
+    syncDraftFormValuesFromDom('feed');
+  } else {
+    closeDrawer();
+  }
+
+  const sections = [
+    {
+      num: '1',
+      icon: '🛡️',
+      title: t('foodSafetyRule1Title'),
+      desc: t('foodSafetyRule1Desc'),
+      cardClass: 'bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800',
+      badgeClass: 'bg-emerald-700 text-white'
+    },
+    {
+      num: '2',
+      icon: '🌾',
+      title: t('foodSafetyRule2Title'),
+      desc: t('foodSafetyRule2Desc'),
+      cardClass: 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700',
+      badgeClass: 'bg-slate-700 dark:bg-slate-600 text-white'
+    },
+    {
+      num: '3',
+      icon: '📅',
+      title: t('foodSafetyRule3Title'),
+      desc: t('foodSafetyRule3Desc'),
+      cardClass: 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700',
+      badgeClass: 'bg-slate-700 dark:bg-slate-600 text-white'
+    },
+    {
+      num: '4',
+      icon: '❄️',
+      title: t('foodSafetyRule4Title'),
+      desc: t('foodSafetyRule4Desc'),
+      cardClass: 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700',
+      badgeClass: 'bg-slate-700 dark:bg-slate-600 text-white'
+    },
+    {
+      num: '5',
+      icon: '🚩',
+      title: t('foodSafetyRule5Title'),
+      desc: t('foodSafetyRule5Desc'),
+      cardClass: 'bg-amber-50/80 dark:bg-amber-950/35 border-amber-200 dark:border-amber-800',
+      badgeClass: 'bg-amber-700 text-white'
+    }
+  ];
+
+  openModal(`
+    <div id="foodSafetyModal" class="flex flex-col max-h-full overflow-hidden">
+      <div class="px-5 pt-5 pb-3 flex items-center justify-between gap-2 shrink-0 border-b border-slate-100 dark:border-slate-800">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-lg" aria-hidden="true">🍽️</span>
+          <h3 class="text-base font-extrabold text-slate-900 dark:text-white truncate">${escapeHTML(t('foodSafetyModalTitle'))}</h3>
+        </div>
+        <button type="button" data-action="close-modal" aria-label="Close" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-200 shrink-0">✕</button>
+      </div>
+
+      <div class="p-5 space-y-3 overflow-y-auto flex-1" tabindex="0" role="region" aria-label="${escapeHTML(t('foodSafetyModalTitle'))}">
+        <p class="text-xs font-bold text-slate-700 dark:text-slate-200 leading-relaxed">${escapeHTML(t('foodSafetyIntro'))}</p>
+        ${sections
+          .map(
+            (sec) => `
+          <section class="p-3.5 rounded-2xl border ${sec.cardClass} space-y-1.5">
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center justify-center w-5 h-5 rounded-full text-[11px] font-extrabold shrink-0 ${sec.badgeClass}">${sec.num}</span>
+              <h4 class="text-xs font-extrabold text-slate-900 dark:text-white">${sec.icon} ${escapeHTML(sec.title)}</h4>
+            </div>
+            <p class="text-xs font-medium text-slate-700 dark:text-slate-200 leading-relaxed">${escapeHTML(sec.desc)}</p>
+          </section>
+        `
+          )
+          .join('')}
+      </div>
+
+      <div class="p-4 pt-3 border-t border-slate-100 dark:border-slate-800 shrink-0 bg-white dark:bg-slate-900">
+        ${
+          returnToDraft
+            ? `
+          <div class="flex items-center gap-2.5">
+            <button type="button" data-action="food-safety-back" class="px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-extrabold transition">
+              ${escapeHTML(t('foodSafetyBackBtn'))}
+            </button>
+            <button type="button" data-action="agree-food-safety" class="flex-1 py-3 px-4 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-lg transition">
+              ${escapeHTML(t('foodSafetyAgreeReturnBtn'))}
+            </button>
+          </div>
+        `
+            : `
+          <button type="button" data-action="close-modal" class="w-full py-3 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold transition">
+            ${escapeHTML(t('gotIt'))}
+          </button>
+        `
+        }
+      </div>
+    </div>
+  `);
+}
+
 function openCreatePostModal() {
   const overlay = document.getElementById('modalOverlay');
   const isAlreadyOpen = overlay && !overlay.classList.contains('hidden');
@@ -2962,6 +3133,34 @@ function openCreatePostModal() {
               .join('')}
           </div>
         </div>
+
+        ${
+          draftPost.category === 'Food'
+            ? `
+          <div id="draftFoodSafetyBanner" class="p-3 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-extrabold text-emerald-900 dark:text-emerald-100">🍽️ ${escapeHTML(t('foodSafetyBannerTitle'))}</div>
+                <p class="text-[11px] font-semibold text-slate-700 dark:text-slate-200 leading-snug mt-0.5">${escapeHTML(t('foodSafetyBannerHint'))}</p>
+              </div>
+              <button type="button" data-action="open-food-safety" data-return-draft="1" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200 text-[11px] font-extrabold hover:bg-emerald-100/70 dark:hover:bg-emerald-900/60 transition shrink-0">
+                🛡️ ${escapeHTML(t('readFoodSafetyRulesBtn'))}
+              </button>
+            </div>
+            ${
+              draftPost.type === 'GIVE HELP'
+                ? `
+              <label for="draftFoodSafetyChk" class="flex items-start gap-2.5 pt-2 border-t border-emerald-200/80 dark:border-emerald-800/80 cursor-pointer">
+                <input id="draftFoodSafetyChk" type="checkbox" data-change-action="draft-food-safety" ${draftPost.foodSafetyAccepted ? 'checked' : ''} class="mt-0.5 w-4 h-4 rounded accent-emerald-700 shrink-0 cursor-pointer" />
+                <span class="text-xs font-bold text-slate-800 dark:text-slate-100 leading-snug">${escapeHTML(t('foodSafetyConsentLabel'))}</span>
+              </label>
+            `
+                : ''
+            }
+          </div>
+        `
+            : ''
+        }
 
         <input id="draftTitleInp" type="text" data-input-action="draft-title" placeholder="${escapeHTML(t('postTitlePh'))}" value="${escapeHTML(draftPost.title)}" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold outline-none border border-slate-200 dark:border-slate-700" />
 
@@ -3018,6 +3217,7 @@ function handleDraftReason(el) {
 
 async function handleDraftPhotoUpload(ev) {
   await uploadPreparedPhoto(ev, (url) => {
+    syncDraftFormValuesFromDom('feed');
     draftPost.image = url;
     openCreatePostModal();
     showToast('Photo uploaded 📷', 'info');
@@ -3025,8 +3225,15 @@ async function handleDraftPhotoUpload(ev) {
 }
 
 async function submitNewFeedPost() {
+  syncDraftFormValuesFromDom('feed');
   if (!draftPost.title.trim() || !draftPost.reason.trim()) {
     showToast('Please enter a title and reason', 'error');
+    return;
+  }
+  if (draftPost.type === 'GIVE HELP' && draftPost.category === 'Food' && !draftPost.foodSafetyAccepted) {
+    showToast(t('foodSafetyRequiredError'), 'error');
+    const chk = document.getElementById('draftFoodSafetyChk');
+    if (chk) chk.focus();
     return;
   }
   const btn = document.getElementById('submitFeedBtn');
@@ -3039,6 +3246,9 @@ async function submitNewFeedPost() {
       reason: draftPost.reason.trim(),
       image: draftPost.image
     };
+    if (draftPost.type === 'GIVE HELP' && draftPost.category === 'Food') {
+      body.foodSafetyAccepted = true;
+    }
     if (
       state.locationPrivacy !== false &&
       state.userCoords &&
@@ -3054,7 +3264,7 @@ async function submitNewFeedPost() {
     });
     state.feedPosts = res.feedPosts;
     state.activityLog = res.activityLog;
-    draftPost = { type: 'NEED', category: 'Food', title: '', reason: '', image: '' };
+    draftPost = { type: 'NEED', category: 'Food', title: '', reason: '', image: '', foodSafetyAccepted: false };
     state.activeTab = 'home';
     state.homeSubTab = 'feed';
     closeModal();
@@ -3753,6 +3963,10 @@ function openDrawer() {
         <span>🚫 ${escapeHTML(t('reportBlock'))} (${state.blockedUsers.length})</span><span class="text-slate-600 dark:text-slate-300">›</span>
       </button>
 
+      <button type="button" data-action="open-food-safety" class="w-full p-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between text-xs font-extrabold">
+        <span>🍽️ ${escapeHTML(t('foodSafetyMenuBtn'))}</span><span class="text-slate-600 dark:text-slate-300">›</span>
+      </button>
+
       <a href="/privacy" class="w-full p-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between text-xs font-extrabold text-slate-800 dark:text-slate-100">
         <span>🔒 ${escapeHTML(t('privacyPolicy'))}</span><span class="text-slate-600 dark:text-slate-300">›</span>
       </a>
@@ -4265,15 +4479,28 @@ function dispatchActionElement(el) {
       submitHelpReply(el.dataset.id);
       break;
     case 'set-draft-type':
+      syncDraftFormValuesFromDom('feed');
       draftPost.type = el.dataset.type || 'NEED';
       openCreatePostModal();
       break;
     case 'set-draft-category':
+      syncDraftFormValuesFromDom('feed');
       draftPost.category = el.dataset.category || 'Food';
       openCreatePostModal();
       break;
     case 'clear-draft-photo':
+      syncDraftFormValuesFromDom('feed');
       draftPost.image = '';
+      openCreatePostModal();
+      break;
+    case 'open-food-safety':
+      openFoodSafetyModal(el.dataset.returnDraft === '1');
+      break;
+    case 'food-safety-back':
+      openCreatePostModal();
+      break;
+    case 'agree-food-safety':
+      draftPost.foodSafetyAccepted = true;
       openCreatePostModal();
       break;
     case 'open-camera-capture':
@@ -4407,6 +4634,8 @@ function setupDelegatedEventListeners() {
 
     if (action === 'draft-photo') {
       handleDraftPhotoUpload(ev);
+    } else if (action === 'draft-food-safety') {
+      draftPost.foodSafetyAccepted = Boolean(target.checked);
     } else if (action === 'comm-photo') {
       handleCommPhotoUpload(ev);
     } else if (action === 'camera-fallback-photo') {

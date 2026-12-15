@@ -284,15 +284,24 @@ test('Sahwell full-stack API flow', async (t) => {
     const updatedPost = replied.data.feedPosts.find((p) => p.id === myPost.id);
     assert.equal(updatedPost.replies.length, 1);
 
+    const tinyWebmBase64 = Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x01, 0x00, 0x00, 0x00]).toString('base64');
+    const voiceUp = await reqJson(srv.baseUrl, '/api/uploads', {
+      method: 'POST',
+      token,
+      body: { dataUrl: `data:audio/webm;base64,${tinyWebmBase64}` }
+    });
+    assert.equal(voiceUp.status, 201);
+    assert.match(voiceUp.data.url, /^\/uploads\/.+\.webm$/);
+
     const goodVoice = await reqJson(srv.baseUrl, `/api/feed/${myPost.id}/replies`, {
       method: 'POST',
       token,
-      body: { text: '', isVoice: true, audioUrl: '/uploads/clip-123.webm', durationSec: 9 }
+      body: { text: '', isVoice: true, audioUrl: voiceUp.data.url, durationSec: 9 }
     });
     assert.equal(goodVoice.status, 201);
     const voiceReply = goodVoice.data.feedPosts.find((p) => p.id === myPost.id).replies[1];
     assert.equal(voiceReply.isVoice, true);
-    assert.equal(voiceReply.audioUrl, '/uploads/clip-123.webm');
+    assert.equal(voiceReply.audioUrl, voiceUp.data.url);
 
     const deleted = await reqJson(srv.baseUrl, `/api/feed/${myPost.id}`, {
       method: 'DELETE',
@@ -414,7 +423,7 @@ test('Sahwell full-stack API flow', async (t) => {
     assert.equal(clearedProf.data.user.lng, null);
   });
 
-  await t.test('media upload saves PNG file, serves it from /uploads, and rejects SVG', async () => {
+  await t.test('media upload saves PNG file, serves /uploads only to authenticated users with nosniff, and rejects SVG/spoofed PNG', async () => {
     const tinyPngBase64 =
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6p0AAAAASUVORK5CYII=';
     const up = await reqJson(srv.baseUrl, '/api/uploads', {
@@ -425,8 +434,20 @@ test('Sahwell full-stack API flow', async (t) => {
     assert.equal(up.status, 201);
     assert.match(up.data.url, /^\/uploads\/.+\.png$/);
 
-    const fetched = await fetch(`${srv.baseUrl}${up.data.url}`);
-    assert.equal(fetched.status, 200);
+    const unauthFetched = await fetch(`${srv.baseUrl}${up.data.url}`);
+    assert.equal(unauthFetched.status, 401);
+
+    const bearerFetched = await fetch(`${srv.baseUrl}${up.data.url}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    assert.equal(bearerFetched.status, 200);
+    assert.equal(bearerFetched.headers.get('x-content-type-options'), 'nosniff');
+
+    const cookieFetched = await fetch(`${srv.baseUrl}${up.data.url}`, {
+      headers: { Cookie: `sahwell_token=${encodeURIComponent(token)}` }
+    });
+    assert.equal(cookieFetched.status, 200);
+    assert.equal(cookieFetched.headers.get('x-content-type-options'), 'nosniff');
 
     const badSvg = await reqJson(srv.baseUrl, '/api/uploads', {
       method: 'POST',
@@ -434,11 +455,20 @@ test('Sahwell full-stack API flow', async (t) => {
       body: { dataUrl: 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=' }
     });
     assert.equal(badSvg.status, 400);
+
+    const spoofedHtmlPng = await reqJson(srv.baseUrl, '/api/uploads', {
+      method: 'POST',
+      token,
+      body: {
+        dataUrl: `data:image/png;base64,${Buffer.from('<html><script>alert(1)</script></html>').toString('base64')}`
+      }
+    });
+    assert.equal(spoofedHtmlPng.status, 400);
   });
 
   await t.test('community post, thanks toggle, repost toggle, comments, and multi-user delete 403', async () => {
     const mock = installMockGoogleTokenInfo(TEST_CLIENT_ID);
-    let otherToken = '';
+    let otherToken;
     try {
       const otherLogin = await reqJson(srv.baseUrl, '/api/auth/google', {
         method: 'POST',
@@ -759,8 +789,8 @@ test('Sahwell full-stack API flow', async (t) => {
     }
 
     const mock = installMockGoogleTokenInfo(TEST_CLIENT_ID);
-    let aliceToken = '';
-    let bobToken = '';
+    let aliceToken;
+    let bobToken;
     try {
       const alice = await reqJson(srv.baseUrl, '/api/auth/google', {
         method: 'POST',
@@ -790,11 +820,12 @@ test('Sahwell full-stack API flow', async (t) => {
     });
     const aliceCommId = aliceComm.data.communityPosts.find((c) => c.title === 'Alice Comm Post').id;
 
-    await reqJson(srv.baseUrl, '/api/feed', {
+    const bobFeed = await reqJson(srv.baseUrl, '/api/feed', {
       method: 'POST',
       token: bobToken,
       body: { type: 'GIVE HELP', category: 'Tools', title: 'Bob Feed Post', reason: 'Have a wrench' }
     });
+    const bobFeedId = bobFeed.data.feedPosts.find((p) => p.title === 'Bob Feed Post').id;
     const bobComm = await reqJson(srv.baseUrl, '/api/community', {
       method: 'POST',
       token: bobToken,
@@ -850,6 +881,35 @@ test('Sahwell full-stack API flow', async (t) => {
       false
     );
 
+    // Blocked user cannot write replies/comments to blocker's posts (403)
+    const blockedReply = await reqJson(srv.baseUrl, `/api/feed/${aliceFeedId}/replies`, {
+      method: 'POST',
+      token: bobToken,
+      body: { text: 'Blocked reply attempt' }
+    });
+    assert.equal(blockedReply.status, 403);
+
+    const blockedComment = await reqJson(srv.baseUrl, `/api/community/${aliceCommId}/comments`, {
+      method: 'POST',
+      token: bobToken,
+      body: { text: 'Blocked comment attempt' }
+    });
+    assert.equal(blockedComment.status, 403);
+
+    await reqJson(srv.baseUrl, `/api/blocks/${encodeURIComponent('Bob Renamed')}`, {
+      method: 'DELETE',
+      token: aliceToken
+    });
+    const reportedFeed = await reqJson(srv.baseUrl, `/api/feed/${bobFeedId}/report`, {
+      method: 'POST',
+      token: aliceToken,
+      body: { reason: 'Spam feed post' }
+    });
+    assert.equal(reportedFeed.status, 200);
+    assert.equal(reportedFeed.data.ok, true);
+    assert.ok(reportedFeed.data.blockedUsers.includes('Bob Renamed'));
+    assert.equal(reportedFeed.data.feedPosts.some((p) => p.id === bobFeedId), false);
+
     await reqJson(srv.baseUrl, `/api/blocks/${encodeURIComponent('Bob Renamed')}`, {
       method: 'DELETE',
       token: aliceToken
@@ -865,7 +925,7 @@ test('Sahwell full-stack API flow', async (t) => {
 
   await t.test('validation, error middleware (400/413 JSON), and health 503 check', async () => {
     const mock = installMockGoogleTokenInfo(TEST_CLIENT_ID);
-    let tkn = '';
+    let tkn;
     try {
       const login = await reqJson(srv.baseUrl, '/api/auth/google', {
         method: 'POST',
@@ -1002,7 +1062,7 @@ test('Sahwell full-stack API flow', async (t) => {
     }
 
     const mock = installMockGoogleTokenInfo(TEST_CLIENT_ID);
-    let tkn = '';
+    let tkn;
     try {
       const login = await reqJson(srv.baseUrl, '/api/auth/google', {
         method: 'POST',
@@ -1092,9 +1152,9 @@ test('Sahwell full-stack API flow', async (t) => {
 
   await t.test('HTTP 500 regressions: profile rename blocked_users PK collision, ToPrimitive payloads, and non-object JSON bodies', async () => {
     const mock = installMockGoogleTokenInfo(TEST_CLIENT_ID);
-    let blockerToken = '';
-    let observerToken = '';
-    let targetToken = '';
+    let blockerToken;
+    let observerToken;
+    let targetToken;
     try {
       const blocker = await reqJson(srv.baseUrl, '/api/auth/google', {
         method: 'POST',
@@ -1209,7 +1269,7 @@ test('Sahwell full-stack API flow', async (t) => {
       token: targetToken,
       body: { radiusKm: poison }
     });
-    assert.equal(profRadiusPoison.status, 200);
+    assert.equal(profRadiusPoison.status, 400);
 
     const profCoordPoison = await reqJson(srv.baseUrl, '/api/profile', {
       method: 'PATCH',
@@ -1289,4 +1349,360 @@ test('Sahwell full-stack API flow', async (t) => {
     await reqJson(srv.baseUrl, `/api/feed/${validFeedId}`, { method: 'DELETE', token: targetToken });
     await reqJson(srv.baseUrl, `/api/community/${validCommId}`, { method: 'DELETE', token: targetToken });
   });
+
+  await t.test('Wave 2 security & routes: reply/comment deletes, logout-all, Ghost Mode, CSRF, privacy, assetlinks, and DELETE /api/profile cascade', async () => {
+    // 1. Play Store privacy & Digital Asset Links routes
+    const privRes = await fetch(`${srv.baseUrl}/privacy`);
+    assert.equal(privRes.status, 200);
+    assert.match(privRes.headers.get('content-type') || '', /text\/html/);
+    const privHtml = await privRes.text();
+    assert.match(privHtml, /Privacy Policy/i);
+
+    const prevPkg = process.env.ANDROID_PACKAGE_NAME;
+    const prevFp = process.env.ANDROID_SHA256_FINGERPRINTS;
+    delete process.env.ANDROID_PACKAGE_NAME;
+    delete process.env.ANDROID_SHA256_FINGERPRINTS;
+    try {
+      const staticAssetLinks = await reqJson(srv.baseUrl, '/.well-known/assetlinks.json');
+      assert.equal(staticAssetLinks.status, 200);
+      assert.ok(Array.isArray(staticAssetLinks.data));
+      assert.equal(staticAssetLinks.data[0].target.namespace, 'android_app');
+
+      process.env.ANDROID_PACKAGE_NAME = 'com.sahwell.custom';
+      process.env.ANDROID_SHA256_FINGERPRINTS = 'AA:BB:CC:DD,EE:FF:00:11';
+      const assetLinks = await reqJson(srv.baseUrl, '/.well-known/assetlinks.json');
+      assert.equal(assetLinks.status, 200);
+      assert.ok(Array.isArray(assetLinks.data));
+      assert.equal(assetLinks.data[0].target.package_name, 'com.sahwell.custom');
+      assert.deepEqual(assetLinks.data[0].target.sha256_cert_fingerprints, ['AA:BB:CC:DD', 'EE:FF:00:11']);
+    } finally {
+      if (prevPkg === undefined) delete process.env.ANDROID_PACKAGE_NAME;
+      else process.env.ANDROID_PACKAGE_NAME = prevPkg;
+      if (prevFp === undefined) delete process.env.ANDROID_SHA256_FINGERPRINTS;
+      else process.env.ANDROID_SHA256_FINGERPRINTS = prevFp;
+    }
+
+    // 2. Provision two users for Wave 2 interaction & cascade checks
+    const mock = installMockGoogleTokenInfo(TEST_CLIENT_ID);
+    let ownerToken;
+    let ownerId;
+    let peerToken1;
+    let peerToken2;
+    try {
+      const ownerLogin = await reqJson(srv.baseUrl, '/api/auth/google', {
+        method: 'POST',
+        body: { idToken: 'valid:wave2.owner@gmail.com:Wave2 Owner' }
+      });
+      assert.equal(ownerLogin.status, 200);
+      ownerToken = ownerLogin.data.token;
+      ownerId = ownerLogin.data.user.id;
+
+      const peerLogin1 = await reqJson(srv.baseUrl, '/api/auth/google', {
+        method: 'POST',
+        body: { idToken: 'valid:wave2.peer@gmail.com:Wave2 Peer' }
+      });
+      assert.equal(peerLogin1.status, 200);
+      peerToken1 = peerLogin1.data.token;
+
+      const peerLogin2 = await reqJson(srv.baseUrl, '/api/auth/google', {
+        method: 'POST',
+        body: { idToken: 'valid:wave2.peer@gmail.com:Wave2 Peer' }
+      });
+      assert.equal(peerLogin2.status, 200);
+      peerToken2 = peerLogin2.data.token;
+    } finally {
+      mock.restore();
+    }
+
+    // 3. CSRF Origin check on non-Bearer cookie mutation
+    const csrfRes = await fetch(`${srv.baseUrl}/api/profile`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: `sahwell_token=${encodeURIComponent(ownerToken)}`,
+        Origin: 'https://evil.example'
+      },
+      body: JSON.stringify({ name: 'Hijacked' })
+    });
+    assert.equal(csrfRes.status, 403);
+
+    // 4. DELETE /api/feed/:id/replies/:replyId and DELETE /api/community/:id/comments/:commentId
+    const tinyPngBase64 =
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6p0AAAAASUVORK5CYII=';
+    const ownerImgUp = await reqJson(srv.baseUrl, '/api/uploads', {
+      method: 'POST',
+      token: ownerToken,
+      body: { dataUrl: `data:image/png;base64,${tinyPngBase64}` }
+    });
+    assert.equal(ownerImgUp.status, 201);
+    const ownerImgPath = path.join(srv.uploadsDir, path.basename(ownerImgUp.data.url));
+    assert.equal(fs.existsSync(ownerImgPath), true);
+
+    const feedRes = await reqJson(srv.baseUrl, '/api/feed', {
+      method: 'POST',
+      token: ownerToken,
+      body: {
+        type: 'NEED',
+        category: 'Food',
+        title: 'Wave2 Feed Post',
+        reason: 'Testing reply delete and cascade.',
+        image: ownerImgUp.data.url
+      }
+    });
+    assert.equal(feedRes.status, 201);
+    const feedId = feedRes.data.feedPosts.find((p) => p.title === 'Wave2 Feed Post').id;
+
+    const commRes = await reqJson(srv.baseUrl, '/api/community', {
+      method: 'POST',
+      token: ownerToken,
+      body: {
+        title: 'Wave2 Comm Post',
+        text: 'Testing comment delete and cascade.'
+      }
+    });
+    assert.equal(commRes.status, 201);
+    const commId = commRes.data.communityPosts.find((c) => c.title === 'Wave2 Comm Post').id;
+
+    const peerVoiceBase64 = Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x01, 0x00, 0x00, 0x00]).toString('base64');
+    const peerVoiceUp = await reqJson(srv.baseUrl, '/api/uploads', {
+      method: 'POST',
+      token: peerToken1,
+      body: { dataUrl: `data:audio/webm;base64,${peerVoiceBase64}` }
+    });
+    assert.equal(peerVoiceUp.status, 201);
+    const peerVoicePath = path.join(srv.uploadsDir, path.basename(peerVoiceUp.data.url));
+    assert.equal(fs.existsSync(peerVoicePath), true);
+
+    const peerReplyRes = await reqJson(srv.baseUrl, `/api/feed/${feedId}/replies`, {
+      method: 'POST',
+      token: peerToken1,
+      body: { text: '', isVoice: true, audioUrl: peerVoiceUp.data.url, durationSec: 4 }
+    });
+    assert.equal(peerReplyRes.status, 201);
+    const replyId = peerReplyRes.data.feedPosts.find((p) => p.id === feedId).replies[0].id;
+
+    const peerCommentRes = await reqJson(srv.baseUrl, `/api/community/${commId}/comments`, {
+      method: 'POST',
+      token: peerToken1,
+      body: { text: 'Wave2 peer comment' }
+    });
+    assert.equal(peerCommentRes.status, 201);
+    const commentId = peerCommentRes.data.communityPosts.find((c) => c.id === commId).comments[0].id;
+
+    const forbiddenReplyDel = await reqJson(srv.baseUrl, `/api/feed/${feedId}/replies/${replyId}`, {
+      method: 'DELETE',
+      token: ownerToken
+    });
+    assert.equal(forbiddenReplyDel.status, 403);
+
+    const forbiddenCommentDel = await reqJson(srv.baseUrl, `/api/community/${commId}/comments/${commentId}`, {
+      method: 'DELETE',
+      token: ownerToken
+    });
+    assert.equal(forbiddenCommentDel.status, 403);
+
+    const okReplyDel = await reqJson(srv.baseUrl, `/api/feed/${feedId}/replies/${replyId}`, {
+      method: 'DELETE',
+      token: peerToken1
+    });
+    assert.equal(okReplyDel.status, 200);
+    assert.equal(okReplyDel.data.ok, true);
+    assert.equal(okReplyDel.data.feedPosts.find((p) => p.id === feedId).replies.length, 0);
+    assert.equal(fs.existsSync(peerVoicePath), false, 'unreferenced voice upload should be deleted');
+
+    const okCommentDel = await reqJson(srv.baseUrl, `/api/community/${commId}/comments/${commentId}`, {
+      method: 'DELETE',
+      token: peerToken1
+    });
+    assert.equal(okCommentDel.status, 200);
+    assert.equal(okCommentDel.data.ok, true);
+    assert.equal(okCommentDel.data.communityPosts.find((c) => c.id === commId).comments.length, 0);
+
+    // 5. POST /api/auth/logout-all revokes all active sessions for the user
+    const peerProf2 = await reqJson(srv.baseUrl, '/api/profile', { token: peerToken2 });
+    assert.equal(peerProf2.status, 200);
+
+    const logoutAll = await reqJson(srv.baseUrl, '/api/auth/logout-all', {
+      method: 'POST',
+      token: peerToken1
+    });
+    assert.equal(logoutAll.status, 200);
+    assert.equal(logoutAll.data.ok, true);
+
+    const peer1After = await reqJson(srv.baseUrl, '/api/bootstrap', { token: peerToken1 });
+    assert.equal(peer1After.status, 401);
+    const peer2After = await reqJson(srv.baseUrl, '/api/bootstrap', { token: peerToken2 });
+    assert.equal(peer2After.status, 401);
+
+    // 6. Ghost Mode (locationPrivacy: false) clears profile coords & omits GPS on POST /api/feed
+    const setCoords = await reqJson(srv.baseUrl, '/api/profile', {
+      method: 'PATCH',
+      token: ownerToken,
+      body: { lat: 30.34, lng: 76.38 }
+    });
+    assert.equal(setCoords.status, 200);
+    assert.equal(setCoords.data.user.lat, 30.34);
+
+    const ghostOn = await reqJson(srv.baseUrl, '/api/profile', {
+      method: 'PATCH',
+      token: ownerToken,
+      body: { locationPrivacy: false }
+    });
+    assert.equal(ghostOn.status, 200);
+    assert.equal(ghostOn.data.user.preferences.locationPrivacy, false);
+    assert.equal(ghostOn.data.user.lat, null);
+    assert.equal(ghostOn.data.user.lng, null);
+
+    const ghostPostRes = await reqJson(srv.baseUrl, '/api/feed', {
+      method: 'POST',
+      token: ownerToken,
+      body: {
+        type: 'NEED',
+        category: 'Water',
+        title: 'Ghost Mode Post',
+        reason: 'GPS should be omitted in ghost mode.',
+        lat: 30.35,
+        lng: 76.39
+      }
+    });
+    assert.equal(ghostPostRes.status, 201);
+    const ghostRow = srv.db.prepare('SELECT lat, lng FROM feed_posts WHERE title = ?').get('Ghost Mode Post');
+    assert.equal(ghostRow.lat, null);
+    assert.equal(ghostRow.lng, null);
+
+    const ghostFeedQuery = await reqJson(srv.baseUrl, '/api/feed?lat=30.35&lng=76.39', { token: ownerToken });
+    assert.equal(ghostFeedQuery.status, 200);
+    const ghostFeedItem = ghostFeedQuery.data.feedPosts.find((p) => p.title === 'Ghost Mode Post');
+    assert.ok(ghostFeedItem);
+    assert.equal(ghostFeedItem.distance, null);
+    assert.equal(ghostFeedItem.x, null);
+    assert.equal(ghostFeedItem.y, null);
+
+    // 7. DELETE /api/profile cascades all user data, clears session + cookie, and unlinks uploads
+    await reqJson(srv.baseUrl, '/api/wellness/checkin', {
+      method: 'PUT',
+      token: ownerToken,
+      body: { nothingness: 85 }
+    });
+    await reqJson(srv.baseUrl, '/api/blocks', {
+      method: 'POST',
+      token: ownerToken,
+      body: { name: 'Wave2 Peer' }
+    });
+
+    const delProfileRes = await fetch(`${srv.baseUrl}/api/profile`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${ownerToken}` }
+    });
+    assert.equal(delProfileRes.status, 200);
+    const delProfileData = await delProfileRes.json();
+    assert.equal(delProfileData.ok, true);
+    assert.match(delProfileRes.headers.get('set-cookie') || '', /sahwell_token=;/);
+
+    const ownerBootAfterDel = await reqJson(srv.baseUrl, '/api/bootstrap', { token: ownerToken });
+    assert.equal(ownerBootAfterDel.status, 401);
+
+    assert.equal(srv.db.prepare('SELECT COUNT(*) AS cnt FROM users WHERE id = ?').get(ownerId).cnt, 0);
+    assert.equal(srv.db.prepare('SELECT COUNT(*) AS cnt FROM sessions WHERE user_id = ?').get(ownerId).cnt, 0);
+    assert.equal(srv.db.prepare('SELECT COUNT(*) AS cnt FROM feed_posts WHERE user_id = ?').get(ownerId).cnt, 0);
+    assert.equal(srv.db.prepare('SELECT COUNT(*) AS cnt FROM community_posts WHERE user_id = ?').get(ownerId).cnt, 0);
+    assert.equal(srv.db.prepare('SELECT COUNT(*) AS cnt FROM health_pillars WHERE user_id = ?').get(ownerId).cnt, 0);
+    assert.equal(srv.db.prepare('SELECT COUNT(*) AS cnt FROM health_history WHERE user_id = ?').get(ownerId).cnt, 0);
+    assert.equal(srv.db.prepare('SELECT COUNT(*) AS cnt FROM activity_logs WHERE user_id = ?').get(ownerId).cnt, 0);
+    assert.equal(srv.db.prepare('SELECT COUNT(*) AS cnt FROM blocked_users WHERE user_id = ?').get(ownerId).cnt, 0);
+    assert.equal(fs.existsSync(ownerImgPath), false, 'deleted account upload should be removed from disk');
+  });
+});
+
+test('Food Safety consent enforcement on POST /api/feed', async (t) => {
+  const srv = await startTestServer();
+  const prevClientId = process.env.GOOGLE_CLIENT_ID;
+  const TEST_CLIENT_ID = 'test-food-safety-client.apps.googleusercontent.com';
+  process.env.GOOGLE_CLIENT_ID = TEST_CLIENT_ID;
+
+  t.after(async () => {
+    if (prevClientId === undefined) delete process.env.GOOGLE_CLIENT_ID;
+    else process.env.GOOGLE_CLIENT_ID = prevClientId;
+    await srv.close();
+  });
+
+  const mock = installMockGoogleTokenInfo(TEST_CLIENT_ID);
+  let token;
+  try {
+    const login = await reqJson(srv.baseUrl, '/api/auth/google', {
+      method: 'POST',
+      body: { idToken: 'valid:food.safety.api@gmail.com:Food Safety Tester' }
+    });
+    assert.equal(login.status, 200);
+    token = login.data.token;
+  } finally {
+    mock.restore();
+  }
+
+  for (const badBody of [
+    { type: 'GIVE HELP', category: 'Food', title: 'Fresh Fruit', reason: 'Extra mangoes from garden.' },
+    { type: 'GIVE HELP', category: 'Food', title: 'Fresh Fruit', reason: 'Extra mangoes.', foodSafetyAccepted: false },
+    { type: 'GIVE HELP', category: 'Food', title: 'Fresh Fruit', reason: 'Extra mangoes.', foodSafetyAccepted: 'true' }
+  ]) {
+    const blocked = await reqJson(srv.baseUrl, '/api/feed', {
+      method: 'POST',
+      token,
+      body: badBody
+    });
+    assert.equal(blocked.status, 400);
+    assert.equal(blocked.data.error, 'Please accept the Food Safety Rules before sharing food.');
+  }
+
+  const giveFoodOk = await reqJson(srv.baseUrl, '/api/feed', {
+    method: 'POST',
+    token,
+    body: {
+      type: 'GIVE HELP',
+      category: 'Food',
+      title: 'Fresh Fruit Accepted',
+      reason: 'Sealed apples kept chilled.',
+      foodSafetyAccepted: true
+    }
+  });
+  assert.equal(giveFoodOk.status, 201);
+  assert.ok(giveFoodOk.data.feedPosts.some((p) => p.title === 'Fresh Fruit Accepted'));
+
+  const needFoodOk = await reqJson(srv.baseUrl, '/api/feed', {
+    method: 'POST',
+    token,
+    body: {
+      type: 'NEED',
+      category: 'Food',
+      title: 'Need Groceries',
+      reason: 'Need milk and bread today.'
+    }
+  });
+  assert.equal(needFoodOk.status, 201);
+  assert.ok(needFoodOk.data.feedPosts.some((p) => p.title === 'Need Groceries'));
+
+  const giveFoodMissingPickup = await reqJson(srv.baseUrl, '/api/feed', {
+    method: 'POST',
+    token,
+    body: {
+      type: 'GIVE HELP',
+      category: 'Water',
+      title: 'Water Without Pickup Time',
+      reason: ''
+    }
+  });
+  assert.equal(giveFoodMissingPickup.status, 400);
+  assert.equal(giveFoodMissingPickup.data.error, 'Pickup time is required.');
+
+  const giveNonFoodOk = await reqJson(srv.baseUrl, '/api/feed', {
+    method: 'POST',
+    token,
+    body: {
+      type: 'GIVE HELP',
+      category: 'Water',
+      title: 'Extra Water Jug',
+      reason: '10:00 AM to 6:00 PM'
+    }
+  });
+  assert.equal(giveNonFoodOk.status, 201);
+  assert.ok(giveNonFoodOk.data.feedPosts.some((p) => p.title === 'Extra Water Jug'));
 });

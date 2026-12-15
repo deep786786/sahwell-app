@@ -943,7 +943,7 @@ function createApp(options = {}) {
       return res.status(400).json({ error: 'Title is required (max 120 characters).' });
     }
     if (!cleanReason) {
-      return res.status(400).json({ error: 'Reason is required.' });
+      return res.status(400).json({ error: cleanType === 'GIVE HELP' ? 'Pickup time is required.' : 'Reason is required.' });
     }
     if (countWords(cleanReason) > 30) {
       return res.status(400).json({ error: 'Reason cannot exceed 30 words.' });

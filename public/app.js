@@ -205,13 +205,13 @@ const I18N = {
     pillarKindness: 'Kindness',
     pillarPhysicalActivity: 'Physical Activity',
     foodSafetyModalTitle: 'Food Safety Rules',
-    foodSafetyIntro: 'Keep neighbors safe when sharing or receiving food:',
+    foodSafetyIntro: 'Keep neighbors safe when sharing food:',
     foodSafetyRule1Title: '#1 food safety rule',
     foodSafetyRule1Desc: "Only share food you'd be happy to eat yourself. Not 100% sure? Don't list it.",
     foodSafetyRule2Title: 'Allergens',
     foodSafetyRule2Desc: "Accurate allergen info, check packaging, if unsure don't guess.",
     foodSafetyRule3Title: 'Date marks',
-    foodSafetyRule3Desc: 'Follow volunteer collection rules / home food: never share after "Use By" safety date; "Best Before" or undated only if it looks & smells ok.',
+    foodSafetyRule3Desc: 'When sharing food from home: never list after a "Use By" safety date; "Best Before" or undated items are ok only if they still look and smell fresh.',
     foodSafetyRule4Title: 'Temperature control',
     foodSafetyRule4Desc: 'Keep chilled food at/below 5°C (41°F); frozen food at/below -18°C (0°F).',
     foodSafetyRule5Title: 'Spot an issue? Report it',
@@ -219,7 +219,7 @@ const I18N = {
     foodSafetyAgreeReturnBtn: 'Agree & Return to Post',
     foodSafetyBackBtn: 'Back',
     foodSafetyBannerTitle: 'Food Sharing Safety',
-    foodSafetyBannerHint: 'Please review our 5 Food Safety Rules before sharing or requesting food.',
+    foodSafetyBannerHint: 'Please review and confirm our 5 Food Safety Rules before sharing food.',
     readFoodSafetyRulesBtn: 'Read Food Safety Rules',
     foodSafetyConsentLabel: 'I have read and agree to follow the 5 Food Safety Rules for this food listing.',
     foodSafetyRequiredError: 'Please accept the Food Safety Rules before sharing food.',
@@ -428,13 +428,13 @@ const I18N = {
     pillarKindness: 'दयालुता',
     pillarPhysicalActivity: 'शारीरिक गतिविधि',
     foodSafetyModalTitle: 'खाद्य सुरक्षा नियम',
-    foodSafetyIntro: 'भोजन साझा करते या प्राप्त करते समय पड़ोसियों की सुरक्षा सुनिश्चित करें:',
+    foodSafetyIntro: 'भोजन साझा करते समय पड़ोसियों की सुरक्षा सुनिश्चित करें:',
     foodSafetyRule1Title: '#1 खाद्य सुरक्षा नियम',
     foodSafetyRule1Desc: 'केवल वही भोजन साझा करें जिसे आप स्वयं खाने में सहज हों। 100% निश्चित नहीं हैं? तो पोस्ट न करें।',
     foodSafetyRule2Title: 'एलर्जन (Allergens)',
     foodSafetyRule2Desc: 'सही एलर्जन जानकारी दें, पैकेजिंग जांचें, यदि सुनिश्चित नहीं हैं तो अंदाज़ा न लगाएं।',
     foodSafetyRule3Title: 'तिथि चिह्न (Date marks)',
-    foodSafetyRule3Desc: 'स्वयंसेवी संग्रह नियमों / घर के खाने का पालन करें: "Use By" सुरक्षा तिथि के बाद कभी साझा न करें; "Best Before" या बिना तिथि वाला भोजन केवल तभी दें जब वह देखने व सूंघने में ठीक लगे।',
+    foodSafetyRule3Desc: 'घर का भोजन साझा करते समय: "Use By" सुरक्षा तिथि के बाद कभी पोस्ट न करें; "Best Before" या बिना तिथि वाला भोजन केवल तभी साझा करें जब वह देखने और सूंघने में ताज़ा लगे।',
     foodSafetyRule4Title: 'तापमान नियंत्रण',
     foodSafetyRule4Desc: 'ठंडे भोजन को 5°C (41°F) या उससे कम पर रखें; फ्रोज़न भोजन को -18°C (0°F) या उससे कम पर रखें।',
     foodSafetyRule5Title: 'कोई समस्या दिखे? रिपोर्ट करें',
@@ -442,7 +442,7 @@ const I18N = {
     foodSafetyAgreeReturnBtn: 'सहमत हों और पोस्ट पर लौटें',
     foodSafetyBackBtn: 'वापस',
     foodSafetyBannerTitle: 'खाद्य साझा सुरक्षा',
-    foodSafetyBannerHint: 'भोजन साझा करने या मांगने से पहले कृपया हमारे 5 खाद्य सुरक्षा नियम पढ़ें।',
+    foodSafetyBannerHint: 'भोजन साझा करने से पहले कृपया हमारे 5 खाद्य सुरक्षा नियम पढ़ें और स्वीकार करें।',
     readFoodSafetyRulesBtn: 'खाद्य सुरक्षा नियम पढ़ें',
     foodSafetyConsentLabel: 'मैंने 5 खाद्य सुरक्षा नियम पढ़ लिए हैं और इस खाद्य पोस्ट के लिए उनका पालन करने से सहमत हूं।',
     foodSafetyRequiredError: 'कृपया भोजन साझा करने से पहले खाद्य सुरक्षा नियमों को स्वीकार करें।',
@@ -651,13 +651,13 @@ const I18N = {
     pillarKindness: 'ਦਿਆਲਤਾ',
     pillarPhysicalActivity: 'ਸਰੀਰਕ ਗਤੀਵਿਧੀ',
     foodSafetyModalTitle: 'ਭੋਜਨ ਸੁਰੱਖਿਆ ਨਿਯਮ',
-    foodSafetyIntro: 'ਭੋਜਨ ਸਾਂਝਾ ਕਰਨ ਜਾਂ ਲੈਣ ਸਮੇਂ ਗੁਆਂਢੀਆਂ ਦੀ ਸੁਰੱਖਿਆ ਯਕੀਨੀ ਬਣਾਓ:',
+    foodSafetyIntro: 'ਭੋਜਨ ਸਾਂਝਾ ਕਰਦੇ ਸਮੇਂ ਗੁਆਂਢੀਆਂ ਦੀ ਸੁਰੱਖਿਆ ਯਕੀਨੀ ਬਣਾਓ:',
     foodSafetyRule1Title: '#1 ਭੋਜਨ ਸੁਰੱਖਿਆ ਨਿਯਮ',
     foodSafetyRule1Desc: 'ਸਿਰਫ਼ ਉਹੀ ਭੋਜਨ ਸਾਂਝਾ ਕਰੋ ਜੋ ਤੁਸੀਂ ਆਪ ਖਾਣ ਵਿੱਚ ਖੁਸ਼ ਹੋਵੋ। 100% ਯਕੀਨ ਨਹੀਂ ਹੈ? ਤਾਂ ਸੂਚੀ ਵਿੱਚ ਨਾ ਪਾਓ।',
     foodSafetyRule2Title: 'ਐਲਰਜੀ ਜਾਣਕਾਰੀ (Allergens)',
     foodSafetyRule2Desc: 'ਐਲਰਜੀ ਬਾਰੇ ਸਹੀ ਜਾਣਕਾਰੀ ਦਿਓ, ਪੈਕੇਜਿੰਗ ਚੈੱਕ ਕਰੋ, ਜੇ ਪੱਕਾ ਨਹੀਂ ਪਤਾ ਤਾਂ ਅੰਦਾਜ਼ਾ ਨਾ ਲਗਾਓ।',
     foodSafetyRule3Title: 'ਤਾਰੀਖ਼ ਦੇ ਨਿਸ਼ਾਨ (Date marks)',
-    foodSafetyRule3Desc: 'ਵਲੰਟੀਅਰ ਸੰਗ੍ਰਹਿ ਨਿਯਮਾਂ / ਘਰ ਦੇ ਭੋਜਨ ਦੀ ਪਾਲਣਾ ਕਰੋ: "Use By" ਸੁਰੱਖਿਆ ਤਾਰੀਖ਼ ਤੋਂ ਬਾਅਦ ਕਦੇ ਸਾਂਝਾ ਨਾ ਕਰੋ; "Best Before" ਜਾਂ ਬਿਨਾਂ ਤਾਰੀਖ਼ ਵਾਲਾ ਸਿਰਫ਼ ਤਾਂ ਹੀ ਦਿਓ ਜੇ ਦੇਖਣ ਤੇ ਸੁੰਘਣ ਵਿੱਚ ਠੀਕ ਹੋਵੇ।',
+    foodSafetyRule3Desc: 'ਘਰ ਦਾ ਭੋਜਨ ਸਾਂਝਾ ਕਰਦੇ ਸਮੇਂ: "Use By" ਸੁਰੱਖਿਆ ਤਾਰੀਖ਼ ਤੋਂ ਬਾਅਦ ਕਦੇ ਪੋਸਟ ਨਾ ਕਰੋ; "Best Before" ਜਾਂ ਬਿਨਾਂ ਤਾਰੀਖ਼ ਵਾਲਾ ਭੋਜਨ ਸਿਰਫ਼ ਤਾਂ ਹੀ ਸਾਂਝਾ ਕਰੋ ਜੇ ਦੇਖਣ ਅਤੇ ਸੁੰਘਣ ਵਿੱਚ ਤਾਜ਼ਾ ਲੱਗੇ।',
     foodSafetyRule4Title: 'ਤਾਪਮਾਨ ਕੰਟਰੋਲ',
     foodSafetyRule4Desc: 'ਠੰਢੇ ਭੋਜਨ ਨੂੰ 5°C (41°F) ਜਾਂ ਘੱਟ ਉੱਤੇ ਰੱਖੋ; ਫ਼ਰੋਜ਼ਨ ਭੋਜਨ ਨੂੰ -18°C (0°F) ਜਾਂ ਘੱਟ ਉੱਤੇ ਰੱਖੋ।',
     foodSafetyRule5Title: 'ਕੋਈ ਸਮੱਸਿਆ ਦਿਖੇ? ਰਿਪੋਰਟ ਕਰੋ',
@@ -665,7 +665,7 @@ const I18N = {
     foodSafetyAgreeReturnBtn: 'ਸਹਿਮਤ ਹੋਵੋ ਅਤੇ ਪੋਸਟ ਉੱਤੇ ਵਾਪਸ ਜਾਓ',
     foodSafetyBackBtn: 'ਪਿੱਛੇ',
     foodSafetyBannerTitle: 'ਭੋਜਨ ਸਾਂਝਾ ਸੁਰੱਖਿਆ',
-    foodSafetyBannerHint: 'ਭੋਜਨ ਸਾਂਝਾ ਕਰਨ ਜਾਂ ਮੰਗਣ ਤੋਂ ਪਹਿਲਾਂ ਕਿਰਪਾ ਕਰਕੇ ਸਾਡੇ 5 ਭੋਜਨ ਸੁਰੱਖਿਆ ਨਿਯਮ ਪੜ੍ਹੋ।',
+    foodSafetyBannerHint: 'ਭੋਜਨ ਸਾਂਝਾ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਕਿਰਪਾ ਕਰਕੇ ਸਾਡੇ 5 ਭੋਜਨ ਸੁਰੱਖਿਆ ਨਿਯਮ ਪੜ੍ਹੋ ਅਤੇ ਸਵੀਕਾਰ ਕਰੋ।',
     readFoodSafetyRulesBtn: 'ਭੋਜਨ ਸੁਰੱਖਿਆ ਨਿਯਮ ਪੜ੍ਹੋ',
     foodSafetyConsentLabel: 'ਮੈਂ 5 ਭੋਜਨ ਸੁਰੱਖਿਆ ਨਿਯਮ ਪੜ੍ਹ ਲਏ ਹਨ ਅਤੇ ਇਸ ਭੋਜਨ ਪੋਸਟ ਲਈ ਉਨ੍ਹਾਂ ਦੀ ਪਾਲਣਾ ਕਰਨ ਲਈ ਸਹਿਮਤ ਹਾਂ।',
     foodSafetyRequiredError: 'ਕਿਰਪਾ ਕਰਕੇ ਭੋਜਨ ਸਾਂਝਾ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਭੋਜਨ ਸੁਰੱਖਿਆ ਨਿਯਮਾਂ ਨੂੰ ਸਵੀਕਾਰ ਕਰੋ।',
@@ -2027,7 +2027,7 @@ function renderFeedView(container) {
               </div>
               <div class="flex flex-wrap items-center justify-end gap-1.5 shrink-0 max-w-full">
                 ${
-                  post.category === 'Food'
+                  post.type === 'GIVE HELP' && post.category === 'Food'
                     ? `<button type="button" data-action="open-food-safety" class="px-2.5 py-2 rounded-full text-[11px] font-extrabold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition whitespace-nowrap">🛡️ ${escapeHTML(t('foodSafetyPill'))}</button>`
                     : ''
                 }
@@ -3135,7 +3135,7 @@ function openCreatePostModal() {
         </div>
 
         ${
-          draftPost.category === 'Food'
+          draftPost.type === 'GIVE HELP' && draftPost.category === 'Food'
             ? `
           <div id="draftFoodSafetyBanner" class="p-3 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -3147,16 +3147,10 @@ function openCreatePostModal() {
                 🛡️ ${escapeHTML(t('readFoodSafetyRulesBtn'))}
               </button>
             </div>
-            ${
-              draftPost.type === 'GIVE HELP'
-                ? `
-              <label for="draftFoodSafetyChk" class="flex items-start gap-2.5 pt-2 border-t border-emerald-200/80 dark:border-emerald-800/80 cursor-pointer">
-                <input id="draftFoodSafetyChk" type="checkbox" data-change-action="draft-food-safety" ${draftPost.foodSafetyAccepted ? 'checked' : ''} class="mt-0.5 w-4 h-4 rounded accent-emerald-700 shrink-0 cursor-pointer" />
-                <span class="text-xs font-bold text-slate-800 dark:text-slate-100 leading-snug">${escapeHTML(t('foodSafetyConsentLabel'))}</span>
-              </label>
-            `
-                : ''
-            }
+            <label for="draftFoodSafetyChk" class="flex items-start gap-2.5 pt-2 border-t border-emerald-200/80 dark:border-emerald-800/80 cursor-pointer">
+              <input id="draftFoodSafetyChk" type="checkbox" data-change-action="draft-food-safety" ${draftPost.foodSafetyAccepted ? 'checked' : ''} class="mt-0.5 w-4 h-4 rounded accent-emerald-700 shrink-0 cursor-pointer" />
+              <span class="text-xs font-bold text-slate-800 dark:text-slate-100 leading-snug">${escapeHTML(t('foodSafetyConsentLabel'))}</span>
+            </label>
           </div>
         `
             : ''

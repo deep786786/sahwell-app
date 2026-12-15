@@ -1072,31 +1072,35 @@ function getCategoryBadge(cat) {
 /* =========================================================================
    4. CUSTOM SVG ARTWORK (Sahwell Logo & 6-Pillar Human Silhouette)
    ========================================================================= */
+let sahwellLogoUid = 0;
+
 function getSahwellLogoSVG(size = 84) {
+  const uid = ++sahwellLogoUid;
+  const soleGradId = `sahwellSoleGrad_${uid}`;
+  const toeTopGradId = `sahwellToeTop_${uid}`;
   return `
     <svg width="${size}" height="${size}" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs>
-        <linearGradient id="sahwellSoleGrad" x1="15" y1="55" x2="95" y2="105" gradientUnits="userSpaceOnUse">
+        <linearGradient id="${soleGradId}" x1="15" y1="55" x2="95" y2="105" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stop-color="#10B981"/>
           <stop offset="48%" stop-color="#10B981"/>
           <stop offset="52%" stop-color="#F43F5E"/>
           <stop offset="100%" stop-color="#E11D48"/>
         </linearGradient>
-        <linearGradient id="sahwellToeTop" x1="80" y1="20" x2="100" y2="45" gradientUnits="userSpaceOnUse">
+        <linearGradient id="${toeTopGradId}" x1="80" y1="20" x2="100" y2="45" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stop-color="#10B981"/>
           <stop offset="100%" stop-color="#059669"/>
         </linearGradient>
       </defs>
-      <path d="M26 24 C36 22, 42 15, 44 8 C46 15, 52 22, 62 24 C52 26, 46 33, 44 40 C42 33, 36 26, 26 24 Z" fill="#F43F5E" stroke="#0F172A" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M51 34 C46 24, 52 13, 62 10 C62 20, 58 29, 51 34 Z" fill="#10B981" stroke="#0F172A" stroke-width="2"/>
-      <path d="M64 26 C63 16, 70 8, 79 7 C80 16, 73 24, 64 26 Z" fill="#34D399" stroke="#0F172A" stroke-width="2"/>
-      <path d="M18 74 C16 58, 34 54, 49 60 C62 65, 70 46, 84 52 C98 58, 97 86, 80 99 C61 113, 21 103, 18 74 Z"
-            fill="url(#sahwellSoleGrad)" stroke="#0F172A" stroke-width="2.6" stroke-linejoin="round"/>
-      <ellipse cx="90" cy="31" rx="8.5" ry="10.5" transform="rotate(22 90 31)" fill="url(#sahwellToeTop)" stroke="#0F172A" stroke-width="2.2"/>
-      <ellipse cx="103" cy="45" rx="6.5" ry="7.8" transform="rotate(28 103 45)" fill="#10B981" stroke="#0F172A" stroke-width="2"/>
-      <ellipse cx="107" cy="60" rx="5.5" ry="6.5" transform="rotate(32 107 60)" fill="#F43F5E" stroke="#0F172A" stroke-width="2"/>
-      <ellipse cx="105" cy="74" rx="4.8" ry="5.6" transform="rotate(36 105 74)" fill="#F43F5E" stroke="#0F172A" stroke-width="2"/>
-      <ellipse cx="99" cy="86" rx="4.2" ry="4.8" transform="rotate(40 99 86)" fill="#F43F5E" stroke="#0F172A" stroke-width="2"/>
+      <g transform="translate(-5 -4)">
+        <path d="M18 74 C16 58, 34 54, 49 60 C62 65, 70 46, 84 52 C98 58, 97 86, 80 99 C61 113, 21 103, 18 74 Z"
+              fill="url(#${soleGradId})" stroke="#0F172A" stroke-width="2.6" stroke-linejoin="round"/>
+        <ellipse cx="90" cy="31" rx="8.5" ry="10.5" transform="rotate(22 90 31)" fill="url(#${toeTopGradId})" stroke="#0F172A" stroke-width="2.2"/>
+        <ellipse cx="103" cy="45" rx="6.5" ry="7.8" transform="rotate(28 103 45)" fill="#10B981" stroke="#0F172A" stroke-width="2"/>
+        <ellipse cx="107" cy="60" rx="5.5" ry="6.5" transform="rotate(32 107 60)" fill="#F43F5E" stroke="#0F172A" stroke-width="2"/>
+        <ellipse cx="105" cy="74" rx="4.8" ry="5.6" transform="rotate(36 105 74)" fill="#F43F5E" stroke="#0F172A" stroke-width="2"/>
+        <ellipse cx="99" cy="86" rx="4.2" ry="4.8" transform="rotate(40 99 86)" fill="#F43F5E" stroke="#0F172A" stroke-width="2"/>
+      </g>
     </svg>
   `;
 }

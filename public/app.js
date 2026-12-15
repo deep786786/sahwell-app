@@ -224,7 +224,16 @@ const I18N = {
     foodSafetyConsentLabel: 'I have read and agree to follow the 5 Food Safety Rules for this food listing.',
     foodSafetyRequiredError: 'Please accept the Food Safety Rules before sharing food.',
     foodSafetyPill: 'Food Safety',
-    foodSafetyMenuBtn: 'Food Safety Rules'
+    foodSafetyMenuBtn: 'Food Safety Rules',
+    pickupTimeLabel: 'Pickup Time',
+    pickupFromLabel: 'From',
+    pickupToLabel: 'To',
+    pickupPresetMorning: '9 AM – 12 PM',
+    pickupPresetAfternoon: '12 PM – 5 PM',
+    pickupPresetEvening: '5 PM – 9 PM',
+    pickupTimePreviewEmpty: 'Select pickup window',
+    pickupTimeRequiredErr: 'Please select pickup time',
+    feedValidationErr: 'Please enter a title and reason'
   },
   hi: {
     appName: 'सहवेल (Sahwell)',
@@ -447,7 +456,16 @@ const I18N = {
     foodSafetyConsentLabel: 'मैंने 5 खाद्य सुरक्षा नियम पढ़ लिए हैं और इस खाद्य पोस्ट के लिए उनका पालन करने से सहमत हूं।',
     foodSafetyRequiredError: 'कृपया भोजन साझा करने से पहले खाद्य सुरक्षा नियमों को स्वीकार करें।',
     foodSafetyPill: 'खाद्य सुरक्षा',
-    foodSafetyMenuBtn: 'खाद्य सुरक्षा नियम'
+    foodSafetyMenuBtn: 'खाद्य सुरक्षा नियम',
+    pickupTimeLabel: 'पिकअप समय',
+    pickupFromLabel: 'से',
+    pickupToLabel: 'तक',
+    pickupPresetMorning: '9 AM – 12 PM',
+    pickupPresetAfternoon: '12 PM – 5 PM',
+    pickupPresetEvening: '5 PM – 9 PM',
+    pickupTimePreviewEmpty: 'पिकअप समय चुनें',
+    pickupTimeRequiredErr: 'कृपया पिकअप समय चुनें',
+    feedValidationErr: 'कृपया शीर्षक और कारण दर्ज करें'
   },
   pa: {
     appName: 'ਸਹਵੈੱਲ (Sahwell)',
@@ -670,7 +688,16 @@ const I18N = {
     foodSafetyConsentLabel: 'ਮੈਂ 5 ਭੋਜਨ ਸੁਰੱਖਿਆ ਨਿਯਮ ਪੜ੍ਹ ਲਏ ਹਨ ਅਤੇ ਇਸ ਭੋਜਨ ਪੋਸਟ ਲਈ ਉਨ੍ਹਾਂ ਦੀ ਪਾਲਣਾ ਕਰਨ ਲਈ ਸਹਿਮਤ ਹਾਂ।',
     foodSafetyRequiredError: 'ਕਿਰਪਾ ਕਰਕੇ ਭੋਜਨ ਸਾਂਝਾ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਭੋਜਨ ਸੁਰੱਖਿਆ ਨਿਯਮਾਂ ਨੂੰ ਸਵੀਕਾਰ ਕਰੋ।',
     foodSafetyPill: 'ਭੋਜਨ ਸੁਰੱਖਿਆ',
-    foodSafetyMenuBtn: 'ਭੋਜਨ ਸੁਰੱਖਿਆ ਨਿਯਮ'
+    foodSafetyMenuBtn: 'ਭੋਜਨ ਸੁਰੱਖਿਆ ਨਿਯਮ',
+    pickupTimeLabel: 'ਪਿਕਅੱਪ ਸਮਾਂ',
+    pickupFromLabel: 'ਤੋਂ',
+    pickupToLabel: 'ਤੱਕ',
+    pickupPresetMorning: '9 AM – 12 PM',
+    pickupPresetAfternoon: '12 PM – 5 PM',
+    pickupPresetEvening: '5 PM – 9 PM',
+    pickupTimePreviewEmpty: 'ਪਿਕਅੱਪ ਸਮਾਂ ਚੁਣੋ',
+    pickupTimeRequiredErr: 'ਕਿਰਪਾ ਕਰਕੇ ਪਿਕਅੱਪ ਸਮਾਂ ਚੁਣੋ',
+    feedValidationErr: 'ਕਿਰਪਾ ਕਰਕੇ ਸਿਰਲੇਖ ਅਤੇ ਕਾਰਨ ਦਰਜ ਕਰੋ'
   }
 };
 
@@ -769,7 +796,7 @@ let liveSyncTimer = null;
 let activeModalSession = 0;
 let lastRenderedRoute = { screen: null, activeTab: null, homeSubTab: null };
 let geoRequested = false;
-let draftPost = { type: 'NEED', category: 'Food', title: '', reason: '', image: '', foodSafetyAccepted: false };
+let draftPost = { type: 'NEED', category: 'Food', title: '', reason: '', pickupFrom: '', pickupTo: '', image: '', foodSafetyAccepted: false };
 let draftCommunity = { title: '', text: '', category: 'Tips & Tricks (Grow Plants)', image: '' };
 let activeWellnessMetricKey = null;
 let checkInDraftPillars = null;
@@ -807,7 +834,7 @@ function resetSessionState() {
   state.health = createInitialHealth();
   state.activityLog = [];
   state.blockedUsers = [];
-  draftPost = { type: 'NEED', category: 'Food', title: '', reason: '', image: '', foodSafetyAccepted: false };
+  draftPost = { type: 'NEED', category: 'Food', title: '', reason: '', pickupFrom: '', pickupTo: '', image: '', foodSafetyAccepted: false };
   draftCommunity = { title: '', text: '', category: 'Tips & Tricks (Grow Plants)', image: '' };
   activeWellnessMetricKey = null;
   checkInDraftPillars = null;
@@ -2016,7 +2043,9 @@ function renderFeedView(container) {
             </div>
 
             <h3 class="text-[15px] font-extrabold leading-snug text-slate-900 dark:text-white">${escapeHTML(post.title)}</h3>
-            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHTML(post.reason)}</p>
+            ${post.type === 'GIVE HELP' && /^\d{1,2}:\d{2}\s[AP]M\s+to\s+\d{1,2}:\d{2}\s[AP]M$/i.test(String(post.reason || '').trim())
+              ? `<p class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 px-2.5 py-1 rounded-xl w-fit">🕒 ${escapeHTML(t('pickupTimeLabel'))}: ${escapeHTML(post.reason)}</p>`
+              : `<p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHTML(post.reason)}</p>`}
 
             ${post.image ? `<img src="${escapeHTML(post.image)}" alt="Post media" class="w-full h-36 object-cover rounded-2xl border border-slate-100 dark:border-slate-700" />` : ''}
 
@@ -2717,12 +2746,16 @@ function syncDraftFormValuesFromDom(target) {
   if (target === 'feed') {
     const titleInp = document.getElementById('draftTitleInp');
     const reasonInp = document.getElementById('draftReasonInp');
+    const pickupFromInp = document.getElementById('draftPickupFromInp');
+    const pickupToInp = document.getElementById('draftPickupToInp');
     const foodSafetyChk = document.getElementById('draftFoodSafetyChk');
     if (titleInp) draftPost.title = titleInp.value;
     if (reasonInp) {
       const words = reasonInp.value.trim() ? reasonInp.value.trim().split(/\s+/) : [];
       draftPost.reason = words.length > 30 ? words.slice(0, 30).join(' ') : reasonInp.value;
     }
+    if (pickupFromInp) draftPost.pickupFrom = pickupFromInp.value;
+    if (pickupToInp) draftPost.pickupTo = pickupToInp.value;
     if (foodSafetyChk) draftPost.foodSafetyAccepted = Boolean(foodSafetyChk.checked);
     return;
   }
@@ -3088,6 +3121,30 @@ function openFoodSafetyModal(returnToDraft = false) {
   `);
 }
 
+function formatTime12h(hhmm) {
+  const match = String(hhmm || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!match) return '';
+  const h24 = Number(match[1]);
+  const mins = Number(match[2]);
+  if (h24 < 0 || h24 > 23 || mins < 0 || mins > 59) return '';
+  const period = h24 >= 12 ? 'PM' : 'AM';
+  const h12 = h24 % 12 || 12;
+  return `${h12}:${String(mins).padStart(2, '0')} ${period}`;
+}
+
+function buildPickupTimeRange(fromVal, toVal) {
+  const fromFmt = formatTime12h(fromVal);
+  const toFmt = formatTime12h(toVal);
+  return fromFmt && toFmt ? `${fromFmt} to ${toFmt}` : '';
+}
+
+function updatePickupPreviewDom() {
+  const preview = document.getElementById('draftPickupPreview');
+  if (!preview) return;
+  const range = buildPickupTimeRange(draftPost.pickupFrom, draftPost.pickupTo);
+  preview.textContent = range || t('pickupTimePreviewEmpty');
+}
+
 function openCreatePostModal() {
   const overlay = document.getElementById('modalOverlay');
   const isAlreadyOpen = overlay && !overlay.classList.contains('hidden');
@@ -3158,6 +3215,34 @@ function openCreatePostModal() {
 
         <input id="draftTitleInp" type="text" data-input-action="draft-title" placeholder="${escapeHTML(t('postTitlePh'))}" value="${escapeHTML(draftPost.title)}" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold outline-none border border-slate-200 dark:border-slate-700" />
 
+        ${draftPost.type === 'GIVE HELP' ? `
+        <div id="draftPickupTimeSection" class="space-y-2">
+          <div class="flex items-center justify-between gap-2 text-[11px] font-extrabold">
+            <span class="text-slate-600 dark:text-slate-300">🕒 ${escapeHTML(t('pickupTimeLabel'))}</span>
+            <span id="draftPickupPreview" class="text-emerald-700 dark:text-emerald-400 truncate">${escapeHTML(buildPickupTimeRange(draftPost.pickupFrom, draftPost.pickupTo) || t('pickupTimePreviewEmpty'))}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="draftPickupFromInp" class="block text-[10px] font-bold text-slate-600 dark:text-slate-400 mb-1">${escapeHTML(t('pickupFromLabel'))}</label>
+              <input id="draftPickupFromInp" type="time" value="${escapeHTML(draftPost.pickupFrom)}" data-input-action="draft-pickup-from" data-change-action="draft-pickup-from" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-900 dark:text-white outline-none border border-slate-200 dark:border-slate-700" />
+            </div>
+            <div>
+              <label for="draftPickupToInp" class="block text-[10px] font-bold text-slate-600 dark:text-slate-400 mb-1">${escapeHTML(t('pickupToLabel'))}</label>
+              <input id="draftPickupToInp" type="time" value="${escapeHTML(draftPost.pickupTo)}" data-input-action="draft-pickup-to" data-change-action="draft-pickup-to" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-900 dark:text-white outline-none border border-slate-200 dark:border-slate-700" />
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${[
+              { from: '09:00', to: '12:00', key: 'pickupPresetMorning' },
+              { from: '12:00', to: '17:00', key: 'pickupPresetAfternoon' },
+              { from: '17:00', to: '21:00', key: 'pickupPresetEvening' }
+            ].map((p) => {
+              const active = draftPost.pickupFrom === p.from && draftPost.pickupTo === p.to;
+              return `<button type="button" data-action="set-pickup-preset" data-from="${p.from}" data-to="${p.to}" class="px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all ${active ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'}">${escapeHTML(t(p.key))}</button>`;
+            }).join('')}
+          </div>
+        </div>
+        ` : `
         <div>
           <div class="flex justify-between text-[11px] font-extrabold mb-1">
             <label for="draftReasonInp" class="text-slate-600 dark:text-slate-300">${escapeHTML(t('postReasonLabel'))}</label>
@@ -3165,6 +3250,7 @@ function openCreatePostModal() {
           </div>
           <textarea id="draftReasonInp" rows="2" data-input-action="draft-reason" placeholder="${escapeHTML(t('postReasonPh'))}" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold outline-none border border-slate-200 dark:border-slate-700">${escapeHTML(draftPost.reason)}</textarea>
         </div>
+        `}
 
         <div class="space-y-2">
           <div class="flex flex-wrap items-center gap-2">
@@ -3220,11 +3306,14 @@ async function handleDraftPhotoUpload(ev) {
 
 async function submitNewFeedPost() {
   syncDraftFormValuesFromDom('feed');
-  if (!draftPost.title.trim() || !draftPost.reason.trim()) {
-    showToast('Please enter a title and reason', 'error');
+  const isGiveHelp = draftPost.type === 'GIVE HELP';
+  const pickupRange = isGiveHelp ? buildPickupTimeRange(draftPost.pickupFrom, draftPost.pickupTo) : '';
+  const effectiveReason = isGiveHelp ? pickupRange : draftPost.reason.trim();
+  if (!draftPost.title.trim() || !effectiveReason) {
+    showToast(isGiveHelp && draftPost.title.trim() ? t('pickupTimeRequiredErr') : t('feedValidationErr'), 'error');
     return;
   }
-  if (draftPost.type === 'GIVE HELP' && draftPost.category === 'Food' && !draftPost.foodSafetyAccepted) {
+  if (isGiveHelp && draftPost.category === 'Food' && !draftPost.foodSafetyAccepted) {
     showToast(t('foodSafetyRequiredError'), 'error');
     const chk = document.getElementById('draftFoodSafetyChk');
     if (chk) chk.focus();
@@ -3237,10 +3326,10 @@ async function submitNewFeedPost() {
       type: draftPost.type,
       category: draftPost.category,
       title: draftPost.title.trim(),
-      reason: draftPost.reason.trim(),
+      reason: effectiveReason,
       image: draftPost.image
     };
-    if (draftPost.type === 'GIVE HELP' && draftPost.category === 'Food') {
+    if (isGiveHelp && draftPost.category === 'Food') {
       body.foodSafetyAccepted = true;
     }
     if (
@@ -3258,7 +3347,7 @@ async function submitNewFeedPost() {
     });
     state.feedPosts = res.feedPosts;
     state.activityLog = res.activityLog;
-    draftPost = { type: 'NEED', category: 'Food', title: '', reason: '', image: '', foodSafetyAccepted: false };
+    draftPost = { type: 'NEED', category: 'Food', title: '', reason: '', pickupFrom: '', pickupTo: '', image: '', foodSafetyAccepted: false };
     state.activeTab = 'home';
     state.homeSubTab = 'feed';
     closeModal();
@@ -4482,6 +4571,12 @@ function dispatchActionElement(el) {
       draftPost.category = el.dataset.category || 'Food';
       openCreatePostModal();
       break;
+    case 'set-pickup-preset':
+      syncDraftFormValuesFromDom('feed');
+      draftPost.pickupFrom = el.dataset.from || '';
+      draftPost.pickupTo = el.dataset.to || '';
+      openCreatePostModal();
+      break;
     case 'clear-draft-photo':
       syncDraftFormValuesFromDom('feed');
       draftPost.image = '';
@@ -4630,6 +4725,12 @@ function setupDelegatedEventListeners() {
       handleDraftPhotoUpload(ev);
     } else if (action === 'draft-food-safety') {
       draftPost.foodSafetyAccepted = Boolean(target.checked);
+    } else if (action === 'draft-pickup-from') {
+      draftPost.pickupFrom = target.value;
+      updatePickupPreviewDom();
+    } else if (action === 'draft-pickup-to') {
+      draftPost.pickupTo = target.value;
+      updatePickupPreviewDom();
     } else if (action === 'comm-photo') {
       handleCommPhotoUpload(ev);
     } else if (action === 'camera-fallback-photo') {
@@ -4651,6 +4752,12 @@ function setupDelegatedEventListeners() {
       draftPost.title = target.value;
     } else if (action === 'draft-reason') {
       handleDraftReason(target);
+    } else if (action === 'draft-pickup-from') {
+      draftPost.pickupFrom = target.value;
+      updatePickupPreviewDom();
+    } else if (action === 'draft-pickup-to') {
+      draftPost.pickupTo = target.value;
+      updatePickupPreviewDom();
     } else if (action === 'comm-title') {
       draftCommunity.title = target.value;
     } else if (action === 'comm-text') {

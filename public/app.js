@@ -169,6 +169,20 @@ const I18N = {
     wordsMaxSuffix: '30 words max',
     postReasonPh: 'Explain clearly in 30 words or less...',
     addPhotoBtn: '+ Add Photo',
+    uploadPhotoBtn: 'Upload Photo',
+    useCameraBtn: 'Use Camera',
+    cameraTitle: 'Take Photo',
+    cameraStarting: 'Starting camera...',
+    capturePhotoBtn: 'Capture Photo',
+    capturingPhotoBtn: 'Saving Photo...',
+    flipCameraBtn: 'Switch Camera',
+    cameraBackBtn: 'Back',
+    deviceCameraFallbackBtn: 'Device Camera / Choose File',
+    cameraUnavailableHint: 'Live camera is unavailable or permission was denied. Use Device Camera / Choose File below.',
+    cameraCaptureFailed: 'Could not capture photo from camera. Try Device Camera / Choose File below.',
+    cameraFrontLabel: 'Front',
+    cameraRearLabel: 'Rear',
+    photoUploadedToast: 'Photo uploaded 📷',
     postToFeedBtn: 'POST TO NEARBY FEED',
     catTipPlants: 'Tips & Tricks (Grow Plants)',
     catKnowledgeExp: 'Knowledge & Experience',
@@ -357,6 +371,20 @@ const I18N = {
     wordsMaxSuffix: 'अधिकतम 30 शब्द',
     postReasonPh: '30 शब्दों या कम में स्पष्ट लिखें...',
     addPhotoBtn: '+ फ़ोटो जोड़ें',
+    uploadPhotoBtn: 'फ़ोटो अपलोड',
+    useCameraBtn: 'कैमरा खोलें',
+    cameraTitle: 'फ़ोटो लें',
+    cameraStarting: 'कैमरा शुरू हो रहा है...',
+    capturePhotoBtn: 'फ़ोटो खींचें',
+    capturingPhotoBtn: 'फ़ोटो सहेजी जा रही है...',
+    flipCameraBtn: 'कैमरा बदलें',
+    cameraBackBtn: 'वापस',
+    deviceCameraFallbackBtn: 'डिवाइस कैमरा / फ़ाइल चुनें',
+    cameraUnavailableHint: 'लाइव कैमरा उपलब्ध नहीं है या अनुमति नहीं मिली। नीचे डिवाइस कैमरा / फ़ाइल चुनें का उपयोग करें।',
+    cameraCaptureFailed: 'कैमरे से फ़ोटो नहीं ली जा सकी। नीचे डिवाइस कैमरा / फ़ाइल चुनें आज़माएं।',
+    cameraFrontLabel: 'फ़्रंट',
+    cameraRearLabel: 'रियर',
+    photoUploadedToast: 'फ़ोटो अपलोड हो गई 📷',
     postToFeedBtn: 'पास की मदद में पोस्ट करें',
     catTipPlants: 'टिप्स व ट्रिक्स (पौधे उगाएं)',
     catKnowledgeExp: 'ज्ञान व अनुभव',
@@ -545,6 +573,20 @@ const I18N = {
     wordsMaxSuffix: 'ਵੱਧ ਤੋਂ ਵੱਧ 30 ਸ਼ਬਦ',
     postReasonPh: '30 ਸ਼ਬਦਾਂ ਜਾਂ ਘੱਟ ਵਿੱਚ ਸਾਫ਼ ਲਿਖੋ...',
     addPhotoBtn: '+ ਫੋਟੋ ਜੋੜੋ',
+    uploadPhotoBtn: 'ਫੋਟੋ ਅੱਪਲੋਡ',
+    useCameraBtn: 'ਕੈਮਰਾ ਵਰਤੋ',
+    cameraTitle: 'ਫੋਟੋ ਖਿੱਚੋ',
+    cameraStarting: 'ਕੈਮਰਾ ਸ਼ੁਰੂ ਹੋ ਰਿਹਾ ਹੈ...',
+    capturePhotoBtn: 'ਫੋਟੋ ਖਿੱਚੋ',
+    capturingPhotoBtn: 'ਫੋਟੋ ਸੇਵ ਹੋ ਰਹੀ ਹੈ...',
+    flipCameraBtn: 'ਕੈਮਰਾ ਬਦਲੋ',
+    cameraBackBtn: 'ਪਿੱਛੇ',
+    deviceCameraFallbackBtn: 'ਡਿਵਾਈਸ ਕੈਮਰਾ / ਫ਼ਾਈਲ ਚੁਣੋ',
+    cameraUnavailableHint: 'ਲਾਈਵ ਕੈਮਰਾ ਉਪਲਬਧ ਨਹੀਂ ਹੈ ਜਾਂ ਇਜਾਜ਼ਤ ਨਹੀਂ ਮਿਲੀ। ਹੇਠਾਂ ਡਿਵਾਈਸ ਕੈਮਰਾ / ਫ਼ਾਈਲ ਚੁਣੋ ਵਰਤੋ।',
+    cameraCaptureFailed: 'ਕੈਮਰੇ ਤੋਂ ਫੋਟੋ ਨਹੀਂ ਲਈ ਜਾ ਸਕੀ। ਹੇਠਾਂ ਡਿਵਾਈਸ ਕੈਮਰਾ / ਫ਼ਾਈਲ ਚੁਣੋ ਵਰਤੋ।',
+    cameraFrontLabel: 'ਫਰੰਟ',
+    cameraRearLabel: 'ਰਿਅਰ',
+    photoUploadedToast: 'ਫੋਟੋ ਅੱਪਲੋਡ ਹੋ ਗਈ 📷',
     postToFeedBtn: 'ਨੇੜਲੀ ਮਦਦ ਵਿੱਚ ਪੋਸਟ ਕਰੋ',
     catTipPlants: 'ਟਿਪਸ ਅਤੇ ਟ੍ਰਿਕਸ (ਪੌਦੇ ਉਗਾਓ)',
     catKnowledgeExp: 'ਗਿਆਨ ਅਤੇ ਤਜਰਬਾ',
@@ -2136,6 +2178,7 @@ function stopActiveVoiceRecording() {
 
 function openModal(html) {
   stopActiveVoiceRecording();
+  stopActiveCameraStream();
   activeModalSession += 1;
   const overlay = document.getElementById('modalOverlay');
   const content = document.getElementById('modalContent');
@@ -2146,6 +2189,7 @@ function openModal(html) {
 
 function closeModal() {
   stopActiveVoiceRecording();
+  stopActiveCameraStream();
   activeModalSession += 1;
   const overlay = document.getElementById('modalOverlay');
   if (overlay) overlay.classList.add('hidden');
@@ -2452,6 +2496,49 @@ function loadImageFromFile(file) {
   });
 }
 
+function encodeSourceToUploadDataUrl(source, origW, origH, preferWebp = false) {
+  if (!origW || !origH) {
+    throw new Error('Selected image has invalid dimensions.');
+  }
+
+  const maxSide = Math.max(origW, origH);
+  const scale = maxSide > MAX_IMAGE_DIMENSION ? MAX_IMAGE_DIMENSION / maxSide : 1;
+  const targetW = Math.max(1, Math.round(origW * scale));
+  const targetH = Math.max(1, Math.round(origH * scale));
+
+  const canvas = document.createElement('canvas');
+  canvas.width = targetW;
+  canvas.height = targetH;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  let outMime = 'image/jpeg';
+  if (preferWebp) {
+    const probeCanvas = document.createElement('canvas');
+    probeCanvas.width = 1;
+    probeCanvas.height = 1;
+    if (probeCanvas.toDataURL('image/webp', 0.8).startsWith('data:image/webp')) {
+      outMime = 'image/webp';
+    }
+  }
+
+  if (outMime === 'image/jpeg') {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, targetW, targetH);
+  }
+  ctx.drawImage(source, 0, 0, targetW, targetH);
+
+  const qualities = [0.82, 0.68, 0.52];
+  for (const q of qualities) {
+    const candidate = canvas.toDataURL(outMime, q);
+    if (getDataUrlByteLength(candidate) <= MAX_UPLOAD_BYTES) {
+      return candidate;
+    }
+  }
+
+  return '';
+}
+
 async function prepareImageUploadDataUrl(file) {
   if (!file) throw new Error('No image selected.');
   if (file.type && !file.type.startsWith('image/')) {
@@ -2494,43 +2581,24 @@ async function prepareImageUploadDataUrl(file) {
     }
   }
 
-  const scale = maxSide > MAX_IMAGE_DIMENSION ? MAX_IMAGE_DIMENSION / maxSide : 1;
-  const targetW = Math.max(1, Math.round(origW * scale));
-  const targetH = Math.max(1, Math.round(origH * scale));
-
-  const canvas = document.createElement('canvas');
-  canvas.width = targetW;
-  canvas.height = targetH;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) {
+  const preferWebp = mimeLower === 'image/png' || mimeLower === 'image/webp';
+  const encoded = encodeSourceToUploadDataUrl(img, origW, origH, preferWebp);
+  if (encoded === null) {
     if (allowedDirect.includes(mimeLower) && file.size <= MAX_UPLOAD_BYTES) {
       const fallbackUrl = await blobToDataUrl(file);
       if (getDataUrlByteLength(fallbackUrl) <= MAX_UPLOAD_BYTES) return fallbackUrl;
     }
     throw new Error('Image is too large (max 4 MB). Please choose a smaller photo.');
   }
-
-  const probeCanvas = document.createElement('canvas');
-  probeCanvas.width = 1;
-  probeCanvas.height = 1;
-  const supportsWebp = probeCanvas.toDataURL('image/webp', 0.8).startsWith('data:image/webp');
-  const outMime = supportsWebp && (mimeLower === 'image/png' || mimeLower === 'image/webp') ? 'image/webp' : 'image/jpeg';
-
-  if (outMime === 'image/jpeg') {
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, targetW, targetH);
+  if (!encoded) {
+    throw new Error('Image is still over 4 MB after compression. Please choose a smaller photo.');
   }
-  ctx.drawImage(img, 0, 0, targetW, targetH);
+  return encoded;
+}
 
-  const qualities = [0.82, 0.68, 0.52];
-  for (const q of qualities) {
-    const candidate = canvas.toDataURL(outMime, q);
-    if (getDataUrlByteLength(candidate) <= MAX_UPLOAD_BYTES) {
-      return candidate;
-    }
-  }
-
-  throw new Error('Image is still over 4 MB after compression. Please choose a smaller photo.');
+async function uploadImageDataUrl(dataUrl) {
+  const up = await apiRequest('/api/uploads', { method: 'POST', body: { dataUrl } });
+  return up.url;
 }
 
 async function uploadPreparedPhoto(ev, onUploaded) {
@@ -2539,13 +2607,314 @@ async function uploadPreparedPhoto(ev, onUploaded) {
   try {
     if (!file) return;
     const dataUrl = await prepareImageUploadDataUrl(file);
-    const up = await apiRequest('/api/uploads', { method: 'POST', body: { dataUrl } });
-    onUploaded(up.url);
+    const url = await uploadImageDataUrl(dataUrl);
+    onUploaded(url);
   } catch (err) {
     showToast((err && err.message) || 'Could not upload photo.', 'error');
   } finally {
     if (input) input.value = '';
   }
+}
+
+let activeCameraStream = null;
+let cameraFacingMode = 'environment';
+let cameraCaptureTarget = 'feed';
+let cameraStreamSession = 0;
+let isCapturingCameraFrame = false;
+
+function stopActiveCameraStream() {
+  cameraStreamSession += 1;
+  isCapturingCameraFrame = false;
+  if (activeCameraStream) {
+    const stream = activeCameraStream;
+    activeCameraStream = null;
+    try {
+      stream.getTracks().forEach((tr) => tr.stop());
+    } catch {}
+  }
+  const video = document.getElementById('cameraPreviewVideo');
+  if (video) {
+    try {
+      video.onloadedmetadata = null;
+      video.onloadeddata = null;
+      video.onplaying = null;
+      video.onerror = null;
+      video.pause();
+      video.srcObject = null;
+    } catch {}
+  }
+}
+
+function syncDraftFormValuesFromDom(target) {
+  if (target === 'feed') {
+    const titleInp = document.getElementById('draftTitleInp');
+    const reasonInp = document.getElementById('draftReasonInp');
+    if (titleInp) draftPost.title = titleInp.value;
+    if (reasonInp) {
+      const words = reasonInp.value.trim() ? reasonInp.value.trim().split(/\s+/) : [];
+      draftPost.reason = words.length > 30 ? words.slice(0, 30).join(' ') : reasonInp.value;
+    }
+    return;
+  }
+  const commTitleInp = document.getElementById('commTitleInp');
+  const commTextInp = document.getElementById('commTextInp');
+  const commCatSel = document.getElementById('commCatSel');
+  if (commTitleInp) draftCommunity.title = commTitleInp.value;
+  if (commTextInp) draftCommunity.text = commTextInp.value;
+  if (commCatSel) draftCommunity.category = commCatSel.value || draftCommunity.category;
+}
+
+function applyCapturedPhotoToTarget(target, url, sessionAtStart) {
+  if (target === 'feed') {
+    draftPost.image = url;
+    if (sessionAtStart === activeModalSession) {
+      openCreatePostModal();
+    }
+  } else {
+    draftCommunity.image = url;
+    if (sessionAtStart === activeModalSession) {
+      closeModal();
+      render();
+    }
+  }
+  showToast(t('photoUploadedToast'), 'info');
+}
+
+function showCameraFallbackState(message) {
+  const loadingEl = document.getElementById('cameraLoadingState');
+  const fallbackEl = document.getElementById('cameraFallbackState');
+  const fallbackTextEl = document.getElementById('cameraFallbackMessage');
+  const captureBtn = document.getElementById('captureCameraBtn');
+  if (loadingEl) loadingEl.classList.add('hidden');
+  if (fallbackTextEl) fallbackTextEl.textContent = message || t('cameraUnavailableHint');
+  if (fallbackEl) fallbackEl.classList.remove('hidden');
+  if (captureBtn) captureBtn.disabled = true;
+}
+
+async function startCameraPreviewStream() {
+  const video = document.getElementById('cameraPreviewVideo');
+  const loadingEl = document.getElementById('cameraLoadingState');
+  const fallbackEl = document.getElementById('cameraFallbackState');
+  const captureBtn = document.getElementById('captureCameraBtn');
+  const facingLbl = document.getElementById('cameraFacingLabel');
+
+  if (facingLbl) {
+    facingLbl.textContent = cameraFacingMode === 'user' ? t('cameraFrontLabel') : t('cameraRearLabel');
+  }
+  if (loadingEl) loadingEl.classList.remove('hidden');
+  if (fallbackEl) fallbackEl.classList.add('hidden');
+  if (captureBtn) captureBtn.disabled = true;
+
+  if (!video || !navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+    showCameraFallbackState(t('cameraUnavailableHint'));
+    return;
+  }
+
+  const modalSessionAtStart = activeModalSession;
+  const streamSessionAtStart = cameraStreamSession;
+  let stream;
+
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: cameraFacingMode } },
+      audio: false
+    });
+  } catch {
+    if (modalSessionAtStart !== activeModalSession || streamSessionAtStart !== cameraStreamSession) {
+      return;
+    }
+    stopActiveCameraStream();
+    showCameraFallbackState(t('cameraUnavailableHint'));
+    return;
+  }
+
+  if (modalSessionAtStart !== activeModalSession || streamSessionAtStart !== cameraStreamSession) {
+    try {
+      stream.getTracks().forEach((tr) => tr.stop());
+    } catch {}
+    return;
+  }
+
+  activeCameraStream = stream;
+
+  const markStreamReady = () => {
+    if (modalSessionAtStart !== activeModalSession || streamSessionAtStart !== cameraStreamSession) {
+      return;
+    }
+    const curLoading = document.getElementById('cameraLoadingState');
+    const curCapture = document.getElementById('captureCameraBtn');
+    if (curLoading) curLoading.classList.add('hidden');
+    if (curCapture) curCapture.disabled = false;
+  };
+
+  video.onerror = () => {
+    if (modalSessionAtStart !== activeModalSession || streamSessionAtStart !== cameraStreamSession) {
+      return;
+    }
+    stopActiveCameraStream();
+    showCameraFallbackState(t('cameraUnavailableHint'));
+  };
+
+  video.onloadedmetadata = () => {
+    if (modalSessionAtStart !== activeModalSession || streamSessionAtStart !== cameraStreamSession) {
+      return;
+    }
+    const playPromise = typeof video.play === 'function' ? video.play() : null;
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        if (modalSessionAtStart !== activeModalSession || streamSessionAtStart !== cameraStreamSession) {
+          return;
+        }
+        stopActiveCameraStream();
+        showCameraFallbackState(t('cameraUnavailableHint'));
+      });
+    }
+    if (video.videoWidth > 0 && video.videoHeight > 0) {
+      markStreamReady();
+    }
+  };
+
+  video.onloadeddata = markStreamReady;
+  video.onplaying = markStreamReady;
+  video.srcObject = stream;
+}
+
+function openCameraCaptureModal(target = 'feed') {
+  const normalizedTarget = target === 'community' ? 'community' : 'feed';
+  syncDraftFormValuesFromDom(normalizedTarget);
+  cameraCaptureTarget = normalizedTarget;
+  cameraFacingMode = 'environment';
+
+  openModal(`
+    <div class="flex flex-col max-h-full overflow-hidden">
+      <div class="px-4 py-3.5 flex items-center justify-between gap-2 shrink-0 border-b border-slate-100 dark:border-slate-800">
+        <button type="button" data-action="close-camera-capture" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          ← ${escapeHTML(t('cameraBackBtn'))}
+        </button>
+        <div class="flex items-center gap-1.5 min-w-0">
+          <h3 class="text-sm font-extrabold text-slate-900 dark:text-white truncate">${escapeHTML(t('cameraTitle'))}</h3>
+          <span id="cameraFacingLabel" class="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 text-[10px] font-extrabold shrink-0">${escapeHTML(t('cameraRearLabel'))}</span>
+        </div>
+        <button type="button" data-action="close-modal" aria-label="Close" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-200 shrink-0">✕</button>
+      </div>
+
+      <div class="p-4 space-y-3 overflow-y-auto flex-1">
+        <div class="relative w-full aspect-[4/3] max-h-[48vh] rounded-2xl overflow-hidden bg-slate-950 border border-slate-200 dark:border-slate-700 flex items-center justify-center">
+          <video id="cameraPreviewVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
+
+          <div id="cameraLoadingState" class="absolute inset-0 bg-slate-950/85 flex flex-col items-center justify-center gap-2 p-4 text-center">
+            <span class="text-2xl" aria-hidden="true">📸</span>
+            <p class="text-xs font-bold text-slate-100">${escapeHTML(t('cameraStarting'))}</p>
+          </div>
+
+          <div id="cameraFallbackState" class="hidden absolute inset-0 bg-slate-900/95 flex flex-col items-center justify-center gap-2 p-5 text-center">
+            <span class="text-2xl" aria-hidden="true">📷</span>
+            <p id="cameraFallbackMessage" class="text-xs font-semibold text-slate-100 leading-relaxed max-w-xs">${escapeHTML(t('cameraUnavailableHint'))}</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="switchCameraBtn" type="button" data-action="switch-camera-facing" class="px-3.5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-extrabold text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 transition">
+            🔄 ${escapeHTML(t('flipCameraBtn'))}
+          </button>
+          <button id="captureCameraBtn" type="button" data-action="capture-camera-photo" disabled class="flex-1 min-w-[140px] py-3 px-4 rounded-2xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-extrabold shadow-lg transition">
+            📸 ${escapeHTML(t('capturePhotoBtn'))}
+          </button>
+        </div>
+
+        <div class="pt-1">
+          <button id="cameraFallbackBtn" type="button" data-action="trigger-camera-fallback" class="w-full py-2.5 px-3 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-extrabold text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 transition">
+            📁 ${escapeHTML(t('deviceCameraFallbackBtn'))}
+          </button>
+          <input id="cameraFallbackInput" type="file" accept="image/*" capture="environment" data-change-action="camera-fallback-photo" class="hidden" />
+        </div>
+      </div>
+    </div>
+  `);
+
+  startCameraPreviewStream();
+}
+
+function closeCameraCaptureModal() {
+  stopActiveCameraStream();
+  if (cameraCaptureTarget === 'feed') {
+    openCreatePostModal();
+  } else {
+    closeModal();
+  }
+}
+
+function switchCameraFacingMode() {
+  if (isCapturingCameraFrame) return;
+  cameraFacingMode = cameraFacingMode === 'environment' ? 'user' : 'environment';
+  stopActiveCameraStream();
+  startCameraPreviewStream();
+}
+
+async function captureCameraPhoto() {
+  if (isCapturingCameraFrame) return;
+  const video = document.getElementById('cameraPreviewVideo');
+  const captureBtn = document.getElementById('captureCameraBtn');
+  const switchBtn = document.getElementById('switchCameraBtn');
+  const fallbackBtn = document.getElementById('cameraFallbackBtn');
+  const targetAtCapture = cameraCaptureTarget;
+  const modalSessionAtCapture = activeModalSession;
+
+  if (!video || !video.videoWidth || !video.videoHeight) {
+    showToast(t('cameraCaptureFailed'), 'error');
+    return;
+  }
+
+  let dataUrl;
+  try {
+    dataUrl = encodeSourceToUploadDataUrl(video, video.videoWidth, video.videoHeight, false);
+  } catch {
+    dataUrl = '';
+  }
+
+  if (!dataUrl) {
+    stopActiveCameraStream();
+    showCameraFallbackState(t('cameraCaptureFailed'));
+    showToast(t('cameraCaptureFailed'), 'error');
+    return;
+  }
+
+  stopActiveCameraStream();
+  isCapturingCameraFrame = true;
+  if (captureBtn) {
+    captureBtn.disabled = true;
+    captureBtn.textContent = t('capturingPhotoBtn');
+  }
+  if (switchBtn) switchBtn.disabled = true;
+  if (fallbackBtn) fallbackBtn.disabled = true;
+
+  try {
+    const url = await uploadImageDataUrl(dataUrl);
+    if (modalSessionAtCapture !== activeModalSession) return;
+    applyCapturedPhotoToTarget(targetAtCapture, url, modalSessionAtCapture);
+  } catch (err) {
+    if (modalSessionAtCapture !== activeModalSession) return;
+    if (switchBtn) switchBtn.disabled = false;
+    if (fallbackBtn) fallbackBtn.disabled = false;
+    if (captureBtn) {
+      captureBtn.disabled = true;
+      captureBtn.textContent = `📸 ${t('capturePhotoBtn')}`;
+    }
+    const msg = (err && err.message) || t('cameraCaptureFailed');
+    showCameraFallbackState(msg);
+    showToast(msg, 'error');
+  } finally {
+    isCapturingCameraFrame = false;
+  }
+}
+
+async function handleCameraFallbackUpload(ev) {
+  const targetAtUpload = cameraCaptureTarget;
+  const modalSessionAtUpload = activeModalSession;
+  stopActiveCameraStream();
+  await uploadPreparedPhoto(ev, (url) => {
+    applyCapturedPhotoToTarget(targetAtUpload, url, modalSessionAtUpload);
+  });
 }
 
 function openCreatePostModal() {
@@ -2605,12 +2974,15 @@ function openCreatePostModal() {
         </div>
 
         <div class="space-y-2">
-          <div class="flex gap-2">
-            <label class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-center cursor-pointer border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200">
-              📷 ${escapeHTML(t('addPhotoBtn'))}
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="flex-1 min-w-[120px] py-2.5 px-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-center cursor-pointer border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 transition">
+              🖼️ ${escapeHTML(t('uploadPhotoBtn'))}
               <input id="draftPhotoInput" type="file" accept="image/*" data-change-action="draft-photo" class="hidden" />
             </label>
-            ${draftPost.image ? `<button type="button" data-action="clear-draft-photo" aria-label="Remove photo" class="px-3 py-2.5 rounded-2xl bg-rose-100 text-rose-700 text-xs font-extrabold">✕</button>` : ''}
+            <button type="button" data-action="open-camera-capture" data-target="feed" class="flex-1 min-w-[120px] py-2.5 px-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-xs font-extrabold text-center border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100/80 dark:hover:bg-emerald-900/60 transition">
+              📸 ${escapeHTML(t('useCameraBtn'))}
+            </button>
+            ${draftPost.image ? `<button type="button" data-action="clear-draft-photo" aria-label="Remove photo" class="shrink-0 px-3 py-2.5 rounded-2xl bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 text-xs font-extrabold">✕</button>` : ''}
           </div>
           ${draftPost.image ? `<img src="${escapeHTML(draftPost.image)}" alt="Preview" class="w-full h-24 object-cover rounded-2xl" />` : ''}
         </div>
@@ -2713,12 +3085,15 @@ function renderCommunityTab(container, isEmbedded = false) {
         <input id="commTitleInp" type="text" data-input-action="comm-title" value="${escapeHTML(draftCommunity.title)}" placeholder="${escapeHTML(t('shareTipTitlePh'))}" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 text-xs font-bold outline-none border border-slate-200 dark:border-slate-700" />
         <textarea id="commTextInp" rows="2" data-input-action="comm-text" placeholder="${escapeHTML(t('shareTipTextPh'))}" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 text-xs font-semibold outline-none border border-slate-200 dark:border-slate-700">${escapeHTML(draftCommunity.text)}</textarea>
 
-        <div class="flex gap-2">
-          <label class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-[11px] font-extrabold text-slate-700 dark:text-slate-200 cursor-pointer">
-            📷 ${escapeHTML(t('addPhotoBtn'))}
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-[11px] font-extrabold text-slate-700 dark:text-slate-200 cursor-pointer border border-slate-200 dark:border-slate-600 hover:bg-slate-200/70 dark:hover:bg-slate-600/70 transition">
+            🖼️ ${escapeHTML(t('uploadPhotoBtn'))}
             <input id="commPhotoInput" type="file" accept="image/*" data-change-action="comm-photo" class="hidden" />
           </label>
-          ${draftCommunity.image ? `<button type="button" data-action="clear-comm-photo" aria-label="Remove photo" class="px-2.5 py-1.5 rounded-xl bg-rose-100 text-rose-700 text-[11px] font-extrabold">✕</button>` : ''}
+          <button type="button" data-action="open-camera-capture" data-target="community" class="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-[11px] font-extrabold text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100/80 dark:hover:bg-emerald-900/60 transition">
+            📸 ${escapeHTML(t('useCameraBtn'))}
+          </button>
+          ${draftCommunity.image ? `<button type="button" data-action="clear-comm-photo" aria-label="Remove photo" class="px-2.5 py-1.5 rounded-xl bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 text-[11px] font-extrabold">✕</button>` : ''}
         </div>
         ${draftCommunity.image ? `<img src="${escapeHTML(draftCommunity.image)}" alt="Preview" class="w-full h-28 object-cover rounded-2xl" />` : ''}
 
@@ -3901,6 +4276,23 @@ function dispatchActionElement(el) {
       draftPost.image = '';
       openCreatePostModal();
       break;
+    case 'open-camera-capture':
+      openCameraCaptureModal(el.dataset.target || 'feed');
+      break;
+    case 'close-camera-capture':
+      closeCameraCaptureModal();
+      break;
+    case 'switch-camera-facing':
+      switchCameraFacingMode();
+      break;
+    case 'capture-camera-photo':
+      captureCameraPhoto();
+      break;
+    case 'trigger-camera-fallback': {
+      const fallbackInput = document.getElementById('cameraFallbackInput');
+      if (fallbackInput) fallbackInput.click();
+      break;
+    }
     case 'submit-feed-post':
       submitNewFeedPost();
       break;
@@ -4017,6 +4409,8 @@ function setupDelegatedEventListeners() {
       handleDraftPhotoUpload(ev);
     } else if (action === 'comm-photo') {
       handleCommPhotoUpload(ev);
+    } else if (action === 'camera-fallback-photo') {
+      handleCameraFallbackUpload(ev);
     } else if (action === 'comm-category') {
       draftCommunity.category = target.value;
     } else if (action === 'radius-change') {

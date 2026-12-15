@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sahwell-pwa-v8';
+const CACHE_NAME = 'sahwell-pwa-v9';
 const APP_SHELL_ASSETS = [
   '/',
   '/index.html',

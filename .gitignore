@@ -1,0 +1,10 @@
+node_modules/
+data/
+uploads/
+test-results/
+playwright-report/
+.cache/
+twa/
+.env
+npm-debug.log*
+.DS_Store

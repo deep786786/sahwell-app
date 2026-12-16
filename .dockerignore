@@ -1,0 +1,11 @@
+node_modules
+data
+uploads
+test-results
+playwright-report
+.cache
+twa
+.env
+.git
+tests
+npm-debug.log*

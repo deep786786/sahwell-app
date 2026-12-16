@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
+const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
@@ -13,7 +14,7 @@ async function startTestServer() {
   const dbPath = path.join(tmpDir, 'test.db');
   const uploadsDir = path.join(tmpDir, 'uploads');
   const db = initDatabase(dbPath);
-  const { app } = createApp({ db, uploadsDir });
+  const { app, pruneExpired } = createApp({ db, uploadsDir });
 
   const server = await new Promise((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
@@ -23,8 +24,10 @@ async function startTestServer() {
 
   return {
     baseUrl,
+    port: addr.port,
     db,
     uploadsDir,
+    pruneExpired,
     async close() {
       await new Promise((resolve) => server.close(resolve));
       db.close();
@@ -1903,4 +1906,366 @@ test('Security regressions: route normalization, Ghost Mode coords, and same-nam
     });
     assert.equal(limited.status, 429, `expected 429 for ${authVariant} after authLimiter exhausted`);
   }
+});
+
+function rawHttpRequest(port, { method = 'POST', path: reqPath = '/', headers = {}, body = '' } = {}) {
+  return new Promise((resolve, reject) => {
+    const req = http.request(
+      {
+        host: '127.0.0.1',
+        port,
+        method,
+        path: reqPath,
+        headers
+      },
+      (res) => {
+        const chunks = [];
+        res.on('data', (chunk) => chunks.push(chunk));
+        res.on('end', () => {
+          const text = Buffer.concat(chunks).toString('utf8');
+          let data = {};
+          try {
+            data = JSON.parse(text);
+          } catch {}
+          resolve({ status: res.statusCode, data, text });
+        });
+      }
+    );
+    req.on('error', reject);
+    if (body) req.write(body);
+    req.end();
+  });
+}
+
+test('Bariki #183 regressions: ID-based shared-name blocks, CSRF Host spoofing, starvation, bounds, and orphan upload sweep', async (t) => {
+  const srv = await startTestServer();
+  const prevClientId = process.env.GOOGLE_CLIENT_ID;
+  const TEST_CLIENT_ID = 'test-bariki-183.apps.googleusercontent.com';
+  process.env.GOOGLE_CLIENT_ID = TEST_CLIENT_ID;
+
+  t.after(async () => {
+    if (prevClientId === undefined) delete process.env.GOOGLE_CLIENT_ID;
+    else process.env.GOOGLE_CLIENT_ID = prevClientId;
+    await srv.close();
+  });
+
+  const mock = installMockGoogleTokenInfo(TEST_CLIENT_ID);
+  let blocker;
+  let userA;
+  let userB;
+  let userC;
+  try {
+    const loginUser = async (email, name) => {
+      const res = await reqJson(srv.baseUrl, '/api/auth/google', {
+        method: 'POST',
+        body: { idToken: `valid:${email}:${name}` }
+      });
+      assert.equal(res.status, 200);
+      return { id: res.data.user.id, name: res.data.user.name, token: res.data.token };
+    };
+
+    userA = await loginUser('bariki.a@gmail.com', 'SharedName');
+    blocker = await loginUser('bariki.blocker@gmail.com', 'SharedName');
+    userB = await loginUser('bariki.b@gmail.com', 'SharedName');
+    userC = await loginUser('bariki.c@gmail.com', 'TargetBlockedName');
+  } finally {
+    mock.restore();
+  }
+
+  // 1. Shared-name blocking hides only userA (not userB or blocker self) and survives rename onto userC's name
+  const blockerFeedRes = await reqJson(srv.baseUrl, '/api/feed', {
+    method: 'POST',
+    token: blocker.token,
+    body: { type: 'NEED', category: 'Water', title: 'Blocker Own Feed', reason: 'Blocker own post.' }
+  });
+  assert.equal(blockerFeedRes.status, 201);
+  const blockerFeedId = blockerFeedRes.data.feedPosts.find((p) => p.title === 'Blocker Own Feed').id;
+
+  const aFeedRes = await reqJson(srv.baseUrl, '/api/feed', {
+    method: 'POST',
+    token: userA.token,
+    body: { type: 'NEED', category: 'Water', title: 'UserA Shared Feed', reason: 'From user A.' }
+  });
+  assert.equal(aFeedRes.status, 201);
+
+  const bFeedRes = await reqJson(srv.baseUrl, '/api/feed', {
+    method: 'POST',
+    token: userB.token,
+    body: { type: 'NEED', category: 'Water', title: 'UserB Shared Feed', reason: 'From user B.' }
+  });
+  assert.equal(bFeedRes.status, 201);
+
+  const aReplyRes = await reqJson(srv.baseUrl, `/api/feed/${blockerFeedId}/replies`, {
+    method: 'POST',
+    token: userA.token,
+    body: { text: 'Reply from UserA' }
+  });
+  assert.equal(aReplyRes.status, 201);
+
+  const bReplyRes = await reqJson(srv.baseUrl, `/api/feed/${blockerFeedId}/replies`, {
+    method: 'POST',
+    token: userB.token,
+    body: { text: 'Reply from UserB' }
+  });
+  assert.equal(bReplyRes.status, 201);
+
+  assert.equal(
+    (
+      await reqJson(srv.baseUrl, '/api/community', {
+        method: 'POST',
+        token: blocker.token,
+        body: { title: 'Blocker Comm', text: 'Blocker community tip.' }
+      })
+    ).status,
+    201
+  );
+  assert.equal(
+    (
+      await reqJson(srv.baseUrl, '/api/community', {
+        method: 'POST',
+        token: userA.token,
+        body: { title: 'UserA Comm', text: 'UserA community tip.' }
+      })
+    ).status,
+    201
+  );
+  assert.equal(
+    (
+      await reqJson(srv.baseUrl, '/api/community', {
+        method: 'POST',
+        token: userB.token,
+        body: { title: 'UserB Comm', text: 'UserB community tip.' }
+      })
+    ).status,
+    201
+  );
+  assert.equal(
+    (
+      await reqJson(srv.baseUrl, '/api/community', {
+        method: 'POST',
+        token: userC.token,
+        body: { title: 'UserC Comm', text: 'UserC community tip.' }
+      })
+    ).status,
+    201
+  );
+
+  // userA was created before userB, so POST /api/blocks with 'SharedName' resolves to userA
+  const blockARes = await reqJson(srv.baseUrl, '/api/blocks', {
+    method: 'POST',
+    token: blocker.token,
+    body: { name: 'SharedName' }
+  });
+  assert.equal(blockARes.status, 200);
+  assert.equal(blockARes.data.feedPosts.some((p) => p.title === 'UserA Shared Feed'), false);
+  assert.equal(blockARes.data.feedPosts.some((p) => p.title === 'UserB Shared Feed'), true);
+  assert.equal(blockARes.data.feedPosts.some((p) => p.title === 'Blocker Own Feed'), true);
+  const blockerOwnPostAfterBlock = blockARes.data.feedPosts.find((p) => p.title === 'Blocker Own Feed');
+  assert.equal(blockerOwnPostAfterBlock.replies.some((r) => r.text === 'Reply from UserA'), false);
+  assert.equal(blockerOwnPostAfterBlock.replies.some((r) => r.text === 'Reply from UserB'), true);
+  assert.equal(blockARes.data.communityPosts.some((c) => c.title === 'UserA Comm'), false);
+  assert.equal(blockARes.data.communityPosts.some((c) => c.title === 'UserB Comm'), true);
+  assert.equal(blockARes.data.communityPosts.some((c) => c.title === 'Blocker Comm'), true);
+
+  const blockCRes = await reqJson(srv.baseUrl, '/api/blocks', {
+    method: 'POST',
+    token: blocker.token,
+    body: { name: 'TargetBlockedName' }
+  });
+  assert.equal(blockCRes.status, 200);
+
+  // Rename blocked userA onto userC's blocked display name -> must preserve userA's block row
+  const renameARes = await reqJson(srv.baseUrl, '/api/profile', {
+    method: 'PATCH',
+    token: userA.token,
+    body: { name: 'TargetBlockedName' }
+  });
+  assert.equal(renameARes.status, 200);
+
+  const blockRows = srv.db
+    .prepare('SELECT blocked_user_id, blocked_name FROM blocked_users WHERE user_id = ? ORDER BY blocked_user_id')
+    .all(blocker.id);
+  assert.equal(blockRows.length, 2);
+  const rowA = blockRows.find((r) => r.blocked_user_id === userA.id);
+  const rowC = blockRows.find((r) => r.blocked_user_id === userC.id);
+  assert.ok(rowA);
+  assert.ok(rowC);
+  assert.equal(rowA.blocked_name, 'TargetBlockedName');
+  assert.equal(rowC.blocked_name, 'TargetBlockedName');
+
+  const bootAfterRename = await reqJson(srv.baseUrl, '/api/bootstrap', { token: blocker.token });
+  assert.equal(bootAfterRename.status, 200);
+  assert.equal(bootAfterRename.data.feedPosts.some((p) => p.title === 'UserA Shared Feed'), false);
+  assert.equal(bootAfterRename.data.feedPosts.some((p) => p.title === 'UserB Shared Feed'), true);
+  assert.equal(bootAfterRename.data.communityPosts.some((c) => c.title === 'UserA Comm'), false);
+  assert.equal(bootAfterRename.data.communityPosts.some((c) => c.title === 'UserC Comm'), false);
+  assert.equal(bootAfterRename.data.communityPosts.some((c) => c.title === 'UserB Comm'), true);
+
+  // 2. X-Forwarded-Host: evil.com + Origin: https://evil.com on non-local Host returns 403
+  const spoofedRes = await rawHttpRequest(srv.port, {
+    method: 'POST',
+    path: '/api/auth/google',
+    headers: {
+      Host: 'sahwell.example.com',
+      'X-Forwarded-Host': 'evil.com',
+      'X-Forwarded-Proto': 'https',
+      Origin: 'https://evil.com',
+      'Content-Type': 'application/json',
+      'Content-Length': '2'
+    },
+    body: '{}'
+  });
+  assert.equal(spoofedRes.status, 403);
+  assert.equal(spoofedRes.data.error, 'Cross-origin request blocked.');
+
+  // 3. >150-post feed radius starvation & >1500-reply child starvation
+  const now = Date.now();
+  const expiresAt = now + 24 * 3600 * 1000;
+  srv.db.prepare('UPDATE users SET lat = ?, lng = ?, location_privacy = 1, radius_km = 5 WHERE id = ?').run(
+    30.34,
+    76.38,
+    userB.id
+  );
+
+  srv.db.exec('BEGIN');
+  try {
+    const insertFeedStmt = srv.db.prepare(`
+      INSERT INTO feed_posts (
+        id, user_id, type, category, title, reason, author_name, lat, lng, distance_km, map_x, map_y, image_url, created_at, expires_at
+      ) VALUES (?, ?, 'NEED', 'Water', ?, 'Starvation check', ?, ?, ?, NULL, NULL, NULL, '', ?, ?)
+    `);
+    insertFeedStmt.run('p_starve_old', userB.id, 'Older In-Radius Post', userB.name, 30.34, 76.38, now - 600000, expiresAt);
+
+    // 155 newer blocked-in-radius posts + 10 newer out-of-radius posts (>150 total newer posts)
+    for (let i = 0; i < 155; i += 1) {
+      insertFeedStmt.run(
+        `p_blk_${i}`,
+        userC.id,
+        `Blocked Newer ${i}`,
+        userC.name,
+        30.34,
+        76.38,
+        now - 500000 + i * 10,
+        expiresAt
+      );
+    }
+    for (let i = 0; i < 10; i += 1) {
+      insertFeedStmt.run(
+        `p_far_${i}`,
+        userB.id,
+        `Far Out Of Radius ${i}`,
+        userB.name,
+        30.9,
+        76.9,
+        now - 400000 + i * 10,
+        expiresAt
+      );
+    }
+
+    // Block userC for userB so batch 1 (150 rows) yields 0 visible posts, forcing keyset scan into batch 2
+    srv.db
+      .prepare('INSERT OR IGNORE INTO blocked_users (user_id, blocked_name, blocked_user_id, reason, created_at) VALUES (?, ?, ?, ?, ?)')
+      .run(userB.id, userC.name, userC.id, 'Test', now);
+
+    // Seed >1500 replies on an older post + 2 replies on a newer post
+    insertFeedStmt.run('p_replies_old', userB.id, 'Post With 1550 Replies', userB.name, 30.34, 76.38, now - 200000, expiresAt);
+    insertFeedStmt.run('p_replies_new', userB.id, 'Newer Post With Replies', userB.name, 30.34, 76.38, now - 100000, expiresAt);
+
+    const insertReplyStmt = srv.db.prepare(`
+      INSERT INTO feed_replies (id, post_id, user_id, author_name, text, is_voice, audio_url, duration_sec, created_at)
+      VALUES (?, ?, ?, ?, ?, 0, '', 0, ?)
+    `);
+    for (let i = 0; i < 1550; i += 1) {
+      insertReplyStmt.run(`r_old_${i}`, 'p_replies_old', userB.id, userB.name, `Old reply ${i}`, now - 190000 + i);
+    }
+    insertReplyStmt.run('r_new_1', 'p_replies_new', userB.id, userB.name, 'Newer Post Reply A', now - 50000);
+    insertReplyStmt.run('r_new_2', 'p_replies_new', userB.id, userB.name, 'Newer Post Reply B', now - 49000);
+    srv.db.exec('COMMIT');
+  } catch (err) {
+    srv.db.exec('ROLLBACK');
+    throw err;
+  }
+
+  const starveFeedRes = await reqJson(srv.baseUrl, '/api/feed?lat=30.34&lng=76.38&radius=5', {
+    token: userB.token
+  });
+  assert.equal(starveFeedRes.status, 200);
+  assert.ok(
+    starveFeedRes.data.feedPosts.some((p) => p.id === 'p_starve_old' && p.title === 'Older In-Radius Post'),
+    'older in-radius post must not be starved past 150 newer filtered posts'
+  );
+  assert.equal(starveFeedRes.data.feedPosts.some((p) => p.id.startsWith('p_far_')), false);
+  const oldRepliesPost = starveFeedRes.data.feedPosts.find((p) => p.id === 'p_replies_old');
+  const newRepliesPost = starveFeedRes.data.feedPosts.find((p) => p.id === 'p_replies_new');
+  assert.ok(oldRepliesPost);
+  assert.ok(newRepliesPost);
+  assert.equal(oldRepliesPost.replies.length, 100);
+  assert.deepEqual(
+    newRepliesPost.replies.map((r) => r.text),
+    ['Newer Post Reply A', 'Newer Post Reply B']
+  );
+
+  // 4. Bounds validation (400) & pruneExpired() orphan upload sweep (>24h)
+  for (const badRange of ['6:00 PM to 9:00 AM', '12:00 PM to 12:00 PM']) {
+    const res = await reqJson(srv.baseUrl, '/api/feed', {
+      method: 'POST',
+      token: userB.token,
+      body: { type: 'GIVE HELP', category: 'Water', title: 'Invalid pickup', reason: badRange }
+    });
+    assert.equal(res.status, 400, `expected 400 for GIVE HELP range "${badRange}"`);
+  }
+
+  const longReasonRes = await reqJson(srv.baseUrl, '/api/feed', {
+    method: 'POST',
+    token: userB.token,
+    body: { type: 'NEED', category: 'Water', title: 'Long reason', reason: 'a'.repeat(501) }
+  });
+  assert.equal(longReasonRes.status, 400);
+
+  const longLocRes = await reqJson(srv.baseUrl, '/api/profile', {
+    method: 'PATCH',
+    token: userB.token,
+    body: { location: 'L'.repeat(81) }
+  });
+  assert.equal(longLocRes.status, 400);
+
+  const longBioRes = await reqJson(srv.baseUrl, '/api/profile', {
+    method: 'PATCH',
+    token: userB.token,
+    body: { bio: 'B'.repeat(201) }
+  });
+  assert.equal(longBioRes.status, 400);
+
+  const longBlockRes = await reqJson(srv.baseUrl, '/api/blocks', {
+    method: 'POST',
+    token: userB.token,
+    body: { name: 'N'.repeat(81) }
+  });
+  assert.equal(longBlockRes.status, 400);
+
+  fs.mkdirSync(srv.uploadsDir, { recursive: true });
+  const orphanOldPath = path.join(srv.uploadsDir, 'orphan-old.png');
+  const orphanRecentPath = path.join(srv.uploadsDir, 'orphan-recent.png');
+  const referencedOldPath = path.join(srv.uploadsDir, 'referenced-old.png');
+  const pngHeader = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  fs.writeFileSync(orphanOldPath, pngHeader);
+  fs.writeFileSync(orphanRecentPath, pngHeader);
+  fs.writeFileSync(referencedOldPath, pngHeader);
+
+  const oldTime = new Date(Date.now() - 25 * 3600 * 1000);
+  fs.utimesSync(orphanOldPath, oldTime, oldTime);
+  fs.utimesSync(referencedOldPath, oldTime, oldTime);
+
+  srv.db
+    .prepare(
+      `INSERT INTO feed_posts (
+        id, user_id, type, category, title, reason, author_name, lat, lng, distance_km, map_x, map_y, image_url, created_at, expires_at
+      ) VALUES (?, ?, 'NEED', 'Water', 'Active With Image', 'Still active', ?, 30.34, 76.38, NULL, NULL, NULL, ?, ?, ?)`
+    )
+    .run('p_ref_img', userB.id, userB.name, '/uploads/referenced-old.png', Date.now(), Date.now() + 24 * 3600 * 1000);
+
+  srv.pruneExpired();
+  assert.equal(fs.existsSync(orphanOldPath), false, 'unreferenced >24h upload should be deleted');
+  assert.equal(fs.existsSync(orphanRecentPath), true, 'recent unreferenced upload should be kept');
+  assert.equal(fs.existsSync(referencedOldPath), true, 'referenced >24h upload should be kept');
 });

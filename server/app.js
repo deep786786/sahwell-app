@@ -374,23 +374,32 @@ function isSameOriginUrl(rawUrl, expectedProto, expectedHost) {
   }
 }
 
+function normalizeApiPath(p) {
+  return String(p || '').toLowerCase().replace(/\/+$/, '') || '/';
+}
+
+function isOwnPostAuthor(post, user) {
+  return post.user_id ? post.user_id === user.id : post.author_name === user.name;
+}
+
 function isJsonMutationRoute(method, reqPath) {
+  const normalizedPath = normalizeApiPath(reqPath);
   if (method === 'POST') {
     return (
-      reqPath === '/api/auth/google' ||
-      reqPath === '/api/uploads' ||
-      reqPath === '/api/feed' ||
-      /^\/api\/feed\/[^/]+\/replies$/.test(reqPath) ||
-      reqPath === '/api/community' ||
-      /^\/api\/community\/[^/]+\/comments$/.test(reqPath) ||
-      reqPath === '/api/blocks'
+      normalizedPath === '/api/auth/google' ||
+      normalizedPath === '/api/uploads' ||
+      normalizedPath === '/api/feed' ||
+      /^\/api\/feed\/[^/]+\/replies$/.test(normalizedPath) ||
+      normalizedPath === '/api/community' ||
+      /^\/api\/community\/[^/]+\/comments$/.test(normalizedPath) ||
+      normalizedPath === '/api/blocks'
     );
   }
   if (method === 'PATCH') {
-    return reqPath === '/api/profile' || reqPath === '/api/wellness/period';
+    return normalizedPath === '/api/profile' || normalizedPath === '/api/wellness/period';
   }
   if (method === 'PUT') {
-    return reqPath === '/api/wellness/checkin';
+    return normalizedPath === '/api/wellness/checkin';
   }
   return false;
 }
@@ -543,7 +552,7 @@ function createApp(options = {}) {
 
     const contentType = req.headers['content-type'];
     const isJsonContent = typeof contentType === 'string' && /^application\/json\b/i.test(contentType);
-    const fullApiPath = `/api${req.path}`;
+    const fullApiPath = normalizeApiPath(`/api${req.path}`);
     const hasBody = Number(req.headers['content-length']) > 0 || Boolean(req.headers['transfer-encoding']);
 
     if (isJsonMutationRoute(req.method, fullApiPath)) {
@@ -567,7 +576,7 @@ function createApp(options = {}) {
     if (!['POST', 'PATCH', 'PUT', 'DELETE'].includes(req.method)) return next();
 
     const ip = req.ip || 'unknown';
-    const fullApiPath = `/api${req.path}`;
+    const fullApiPath = normalizeApiPath(`/api${req.path}`);
     let result;
     if (req.method === 'POST' && fullApiPath === '/api/auth/google') {
       result = authLimiter.check(`auth:${ip}`);
@@ -588,7 +597,7 @@ function createApp(options = {}) {
   const uploadJsonParser = express.json({ limit: '6mb' });
   const defaultJsonParser = express.json({ limit: '100kb' });
   app.use((req, res, next) => {
-    if (req.path === '/api/uploads') {
+    if (normalizeApiPath(req.path) === '/api/uploads') {
       return uploadJsonParser(req, res, next);
     }
     return defaultJsonParser(req, res, next);
@@ -732,7 +741,19 @@ function createApp(options = {}) {
       updates.push('bio = ?');
       params.push(body.bio.trim().slice(0, 200));
     }
-    if (hasLat || hasLng) {
+    if (body.locationPrivacy !== undefined) {
+      if (typeof body.locationPrivacy !== 'boolean') {
+        return res.status(400).json({ error: 'locationPrivacy must be a boolean.' });
+      }
+      updates.push('location_privacy = ?');
+      params.push(body.locationPrivacy ? 1 : 0);
+    }
+    const isGhostMode =
+      body.locationPrivacy === false ||
+      (body.locationPrivacy === undefined && Number(req.user.location_privacy) === 0);
+    if (body.locationPrivacy === false || (isGhostMode && (hasLat || hasLng))) {
+      updates.push('lat = NULL', 'lng = NULL');
+    } else if (hasLat || hasLng) {
       if (body.lat === null && body.lng === null) {
         updates.push('lat = NULL', 'lng = NULL');
       } else {
@@ -765,16 +786,6 @@ function createApp(options = {}) {
       }
       updates.push('radius_km = ?');
       params.push(Math.round(parsedRadius));
-    }
-    if (body.locationPrivacy !== undefined) {
-      if (typeof body.locationPrivacy !== 'boolean') {
-        return res.status(400).json({ error: 'locationPrivacy must be a boolean.' });
-      }
-      updates.push('location_privacy = ?');
-      params.push(body.locationPrivacy ? 1 : 0);
-      if (!body.locationPrivacy && !hasLat && !hasLng) {
-        updates.push('lat = NULL', 'lng = NULL');
-      }
     }
     if (body.notificationsEnabled !== undefined) {
       if (typeof body.notificationsEnabled !== 'boolean') {
@@ -1038,7 +1049,7 @@ function createApp(options = {}) {
   app.post('/api/feed/:id/report', auth, (req, res) => {
     const post = db.prepare('SELECT id, user_id, author_name FROM feed_posts WHERE id = ?').get(req.params.id);
     if (!post) return res.status(404).json({ error: 'Post not found.' });
-    if (post.user_id === req.user.id || post.author_name === req.user.name) {
+    if (isOwnPostAuthor(post, req.user)) {
       return res.status(400).json({ error: 'Cannot block yourself.' });
     }
     const reason = safeString(plainBody(req).reason).trim().slice(0, 200) || 'Reported feed post';
@@ -1381,7 +1392,7 @@ function createApp(options = {}) {
   app.post('/api/community/:id/report', auth, (req, res) => {
     const post = db.prepare('SELECT user_id, author_name FROM community_posts WHERE id = ?').get(req.params.id);
     if (!post) return res.status(404).json({ error: 'Community post not found.' });
-    if (post.user_id === req.user.id || post.author_name === req.user.name) {
+    if (isOwnPostAuthor(post, req.user)) {
       return res.status(400).json({ error: 'Cannot block yourself.' });
     }
 

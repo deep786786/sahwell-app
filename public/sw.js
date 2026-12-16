@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sahwell-pwa-v12';
+const CACHE_NAME = 'sahwell-pwa-v13';
 const APP_SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -37,6 +37,9 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
+  // Never cache private user-uploaded media in the Service Worker
+  if (url.pathname.startsWith('/uploads/')) return;
+
   // Never serve stale cached responses for API calls
   if (url.pathname.startsWith('/api/')) {
     event.respondWith(
@@ -65,16 +68,26 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(async () => (await caches.match('/offline.html')) || (await caches.match('/')) || Response.error())
+        .catch(async () => {
+          if (url.pathname === '/privacy' || url.pathname === '/privacy.html') {
+            return (
+              (await caches.match('/privacy')) ||
+              (await caches.match('/privacy.html')) ||
+              (await caches.match('/offline.html')) ||
+              Response.error()
+            );
+          }
+          return (await caches.match('/offline.html')) || (await caches.match('/')) || Response.error();
+        })
     );
     return;
   }
 
-  // App shell JS/HTML/CSS/Privacy: network-first falling back to cache offline
   if (
     url.pathname === '/app.js' ||
     url.pathname === '/index.html' ||
     url.pathname === '/styles.css' ||
+    url.pathname === '/privacy' ||
     url.pathname === '/privacy.html'
   ) {
     event.respondWith(
@@ -89,7 +102,14 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(async () => (await caches.match(req)) || Response.error())
+        .catch(async () => {
+          const cached = await caches.match(req);
+          if (cached) return cached;
+          if (url.pathname === '/privacy') {
+            return (await caches.match('/privacy.html')) || Response.error();
+          }
+          return Response.error();
+        })
     );
     return;
   }

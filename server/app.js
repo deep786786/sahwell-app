@@ -47,6 +47,8 @@ const ALLOWED_COMMUNITY_CATEGORIES = new Set([
 ]);
 
 const ALLOWED_AUDIO_EXTENSIONS = new Set(['webm', 'ogg', 'm4a', 'mp3']);
+const ALLOWED_IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'webp', 'gif']);
+const UPLOAD_ORPHAN_MAX_AGE_MS = 24 * 3600 * 1000;
 
 const ALLOWED_UPLOAD_MIMES = {
   'image/png': 'png',
@@ -81,9 +83,7 @@ const FALLBACK_PRIVACY_HTML = `<!DOCTYPE html>
 </html>`;
 
 function safeString(val) {
-  if (typeof val === 'string') return val;
-  if (typeof val === 'number' || typeof val === 'boolean') return String(val);
-  return '';
+  return typeof val === 'string' ? val : '';
 }
 
 function safeFiniteNumber(val) {
@@ -114,20 +114,67 @@ function clampScore(val, fallback = 0) {
   return Math.max(0, Math.min(100, Math.round(num)));
 }
 
-function sanitizeImageUrl(rawUrl) {
+function sanitizeImageUrl(rawUrl, uploadsDir = '') {
   if (rawUrl === undefined || rawUrl === null || rawUrl === '') return { ok: true, url: '' };
   if (typeof rawUrl !== 'string' || rawUrl.length > 1000) {
     return { ok: false, error: 'Image URL is too long or invalid.' };
   }
-  const trimmed = rawUrl.trim();
-  if (!trimmed) return { ok: true, url: '' };
-  if (/^\/uploads\/[a-zA-Z0-9._-]+$/.test(trimmed) && !trimmed.includes('..')) {
-    const filename = trimmed.slice('/uploads/'.length);
-    if (filename !== '.' && filename !== '..') {
-      return { ok: true, url: trimmed };
+  const filename = extractUploadFilename(rawUrl);
+  if (!filename) {
+    return { ok: false, error: 'Image URL must reference a valid /uploads/ file.' };
+  }
+  const extMatch = filename.match(/\.([a-zA-Z0-9]+)$/);
+  const ext = extMatch ? extMatch[1].toLowerCase() : '';
+  if (!ALLOWED_IMAGE_EXTENSIONS.has(ext)) {
+    return { ok: false, error: 'Image URL must reference a supported image file (.png, .jpg, .webp, .gif).' };
+  }
+  if (uploadsDir) {
+    const resolvedDir = path.resolve(uploadsDir);
+    const resolvedFile = path.resolve(resolvedDir, filename);
+    if (!resolvedFile.startsWith(resolvedDir + path.sep) || !fs.existsSync(resolvedFile)) {
+      return { ok: false, error: 'Uploaded image file does not exist on server.' };
     }
   }
-  return { ok: false, error: 'Image URL must reference a valid /uploads/ file.' };
+  return { ok: true, url: `/uploads/${filename}` };
+}
+
+function validatePickupTimeRange(reason) {
+  const trimmed = reason.trim();
+  const match12h = trimmed.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)\s*(?:to|-)\s*(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+  if (match12h) {
+    const h1 = Number(match12h[1]);
+    const m1 = Number(match12h[2]);
+    const p1 = match12h[3].toUpperCase();
+    const h2 = Number(match12h[4]);
+    const m2 = Number(match12h[5]);
+    const p2 = match12h[6].toUpperCase();
+    if (h1 < 1 || h1 > 12 || m1 > 59 || h2 < 1 || h2 > 12 || m2 > 59) {
+      return { ok: false, error: 'Invalid pickup time format.' };
+    }
+    const fromMins = (h1 % 12) * 60 + (p1 === 'PM' ? 720 : 0) + m1;
+    const toMins = (h2 % 12) * 60 + (p2 === 'PM' ? 720 : 0) + m2;
+    if (fromMins >= toMins) {
+      return { ok: false, error: 'Pickup end time must be after start time.' };
+    }
+    return { ok: true };
+  }
+
+  const match24h = trimmed.match(/^(\d{1,2}):(\d{2})\s*(?:to|-)\s*(\d{1,2}):(\d{2})$/i);
+  if (match24h) {
+    const h1 = Number(match24h[1]);
+    const m1 = Number(match24h[2]);
+    const h2 = Number(match24h[3]);
+    const m2 = Number(match24h[4]);
+    if (h1 > 23 || m1 > 59 || h2 > 23 || m2 > 59) {
+      return { ok: false, error: 'Invalid pickup time format.' };
+    }
+    if (h1 * 60 + m1 >= h2 * 60 + m2) {
+      return { ok: false, error: 'Pickup end time must be after start time.' };
+    }
+    return { ok: true };
+  }
+
+  return { ok: true };
 }
 
 function extractUploadFilename(rawUrl) {
@@ -279,32 +326,80 @@ function pruneExpiredData(db, uploadsDir) {
   });
 
   deleteUnreferencedUploads(db, uploadsDir, candidateUrls);
+
+  if (uploadsDir && fs.existsSync(uploadsDir)) {
+    try {
+      const resolvedDir = path.resolve(uploadsDir);
+      const staleCandidates = [];
+      const entries = fs.readdirSync(resolvedDir, { withFileTypes: true });
+      for (const entry of entries) {
+        if (!entry.isFile()) continue;
+        const filePath = path.resolve(resolvedDir, entry.name);
+        if (!filePath.startsWith(resolvedDir + path.sep)) continue;
+        try {
+          const stat = fs.statSync(filePath);
+          if (now - stat.mtimeMs >= UPLOAD_ORPHAN_MAX_AGE_MS) {
+            staleCandidates.push(`/uploads/${entry.name}`);
+          }
+        } catch {}
+      }
+      if (staleCandidates.length > 0) {
+        deleteUnreferencedUploads(db, uploadsDir, staleCandidates);
+      }
+    } catch (err) {
+      console.error('[Uploads] Orphan sweep failed:', err && (err.code || err.message));
+    }
+  }
+
   return { prunedSessions, prunedPosts };
 }
 
 function hasBlockRelationship(db, currentUser, targetUserId, targetAuthorName) {
-  if (!currentUser || !targetUserId || currentUser.id === targetUserId) return false;
-  const row = db
+  if (!currentUser || !currentUser.id) return false;
+  const normalizedTargetId = typeof targetUserId === 'string' ? targetUserId.trim() : '';
+  if (normalizedTargetId) {
+    if (currentUser.id === normalizedTargetId) return false;
+    const row = db
+      .prepare(
+        `SELECT 1 FROM blocked_users
+         WHERE (user_id = ? AND blocked_user_id = ?)
+            OR (user_id = ? AND blocked_user_id = ?)
+         LIMIT 1`
+      )
+      .get(normalizedTargetId, currentUser.id, currentUser.id, normalizedTargetId);
+    return Boolean(row);
+  }
+  if (!targetAuthorName || targetAuthorName === currentUser.name) return false;
+  const legacyRow = db
     .prepare(
       `SELECT 1 FROM blocked_users
-       WHERE (user_id = ? AND (blocked_user_id = ? OR blocked_name = ?))
-          OR (user_id = ? AND (blocked_user_id = ? OR blocked_name = ?))
+       WHERE user_id = ? AND blocked_user_id = '' AND blocked_name = ?
        LIMIT 1`
     )
-    .get(
-      targetUserId,
-      currentUser.id,
-      currentUser.name || '',
-      currentUser.id,
-      targetUserId,
-      targetAuthorName || ''
-    );
-  return Boolean(row);
+    .get(currentUser.id, targetAuthorName);
+  return Boolean(legacyRow);
+}
+
+function isTrustedProxyRequest(req) {
+  const trust = req.app && req.app.get('trust proxy fn');
+  const remoteAddr = req.socket && req.socket.remoteAddress;
+  return typeof trust === 'function' && Boolean(remoteAddr && trust(remoteAddr, 0));
+}
+
+function isValidHostHeader(hostStr) {
+  if (!hostStr || /[\s/@\\]/.test(hostStr)) return false;
+  return /^[a-z0-9.-]+(:\d{1,5})?$/.test(hostStr) || /^\[[0-9a-f:]+\](:\d{1,5})?$/.test(hostStr);
+}
+
+function isLocalOrInternalHost(hostStr) {
+  if (!hostStr) return false;
+  const bracketMatch = hostStr.match(/^\[([^\]]+)\](?::\d+)?$/);
+  const hostname = bracketMatch ? bracketMatch[1] : hostStr.replace(/:\d+$/, '');
+  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1';
 }
 
 function isRequestHttps(req) {
-  const fwdProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
-  return Boolean(req.secure || fwdProto === 'https');
+  return Boolean(req.secure);
 }
 
 function getCookieOptions(req, includeMaxAge = true) {
@@ -443,7 +538,7 @@ function createApp(options = {}) {
 
   const app = express();
   app.disable('x-powered-by');
-  app.set('trust proxy', 1);
+  app.set('trust proxy', 'loopback, linklocal, uniquelocal');
 
   const cspHeader = buildCspHeader();
   app.use((req, res, next) => {
@@ -535,8 +630,19 @@ function createApp(options = {}) {
         return res.status(403).json({ error: 'Cross-site request blocked.' });
       }
 
-      const expectedHost = (req.get('x-forwarded-host') || req.get('host') || '').split(',')[0].trim().toLowerCase();
-      const expectedProto = (req.get('x-forwarded-proto') || req.protocol || 'http').split(',')[0].trim().toLowerCase();
+      const rawHost = String(req.get('host') || '').trim().toLowerCase();
+      const trustedProxy = isTrustedProxyRequest(req);
+      const rawFwdHost = trustedProxy ? String(req.get('x-forwarded-host') || '') : '';
+      const fwdHosts = rawFwdHost
+        .split(',')
+        .map((h) => h.trim().toLowerCase())
+        .filter(Boolean);
+      const fwdHost = fwdHosts.length === 1 && isValidHostHeader(fwdHosts[0]) ? fwdHosts[0] : '';
+      const canUseFwdHost = Boolean(
+        fwdHost && (fwdHost === rawHost || !rawHost || isLocalOrInternalHost(rawHost))
+      );
+      const expectedHost = canUseFwdHost ? fwdHost : rawHost;
+      const expectedProto = String(req.protocol || 'http').toLowerCase();
       if (req.headers.origin !== undefined) {
         if (!isSameOriginUrl(req.headers.origin, expectedProto, expectedHost)) {
           return res.status(403).json({ error: 'Cross-origin request blocked.' });
@@ -725,7 +831,10 @@ function createApp(options = {}) {
     const hasLat = Object.prototype.hasOwnProperty.call(body, 'lat');
     const hasLng = Object.prototype.hasOwnProperty.call(body, 'lng');
 
-    if (typeof body.name === 'string') {
+    if (body.name !== undefined) {
+      if (typeof body.name !== 'string') {
+        return res.status(400).json({ error: 'Name must be 1-60 characters.' });
+      }
       const cleanName = body.name.trim();
       if (!cleanName || cleanName.length > 60) {
         return res.status(400).json({ error: 'Name must be 1-60 characters.' });
@@ -733,13 +842,27 @@ function createApp(options = {}) {
       updates.push('name = ?');
       params.push(cleanName);
     }
-    if (typeof body.location === 'string') {
+    if (body.location !== undefined) {
+      if (typeof body.location !== 'string') {
+        return res.status(400).json({ error: 'Location must be a string (max 80 characters).' });
+      }
+      const cleanLocation = body.location.trim();
+      if (cleanLocation.length > 80) {
+        return res.status(400).json({ error: 'Location cannot exceed 80 characters.' });
+      }
       updates.push('location = ?');
-      params.push(body.location.trim().slice(0, 80));
+      params.push(cleanLocation);
     }
-    if (typeof body.bio === 'string') {
+    if (body.bio !== undefined) {
+      if (typeof body.bio !== 'string') {
+        return res.status(400).json({ error: 'Bio must be a string (max 200 characters).' });
+      }
+      const cleanBio = body.bio.trim();
+      if (cleanBio.length > 200) {
+        return res.status(400).json({ error: 'Bio cannot exceed 200 characters.' });
+      }
       updates.push('bio = ?');
-      params.push(body.bio.trim().slice(0, 200));
+      params.push(cleanBio);
     }
     if (body.locationPrivacy !== undefined) {
       if (typeof body.locationPrivacy !== 'boolean') {
@@ -803,16 +926,29 @@ function createApp(options = {}) {
     }
 
     const updated = runInTransaction(db, () => {
-      if (updates.length > 0) {
-        params.push(req.user.id);
-        db.prepare(`UPDATE users SET ${updates.join(', ')} WHERE id = ?`).run(...params);
+      const prevUser = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
+      if (!prevUser) {
+        return null;
+      }
+      const effectiveUpdates = [...updates];
+      const effectiveParams = [...params];
+      const prevGhostMode =
+        body.locationPrivacy === false ||
+        (body.locationPrivacy === undefined && Number(prevUser.location_privacy) === 0);
+      if (prevGhostMode && !effectiveUpdates.includes('lat = NULL')) {
+        effectiveUpdates.push('lat = NULL', 'lng = NULL');
+      }
+
+      if (effectiveUpdates.length > 0) {
+        effectiveParams.push(req.user.id);
+        db.prepare(`UPDATE users SET ${effectiveUpdates.join(', ')} WHERE id = ?`).run(...effectiveParams);
       }
 
       const nextUser = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
       if (!nextUser) {
         return null;
       }
-      if (typeof body.name === 'string' && nextUser.name !== req.user.name) {
+      if (typeof body.name === 'string' && nextUser.name !== prevUser.name) {
         db.prepare('UPDATE feed_posts SET author_name = ? WHERE user_id = ?').run(nextUser.name, req.user.id);
         db.prepare('UPDATE feed_replies SET author_name = ? WHERE user_id = ?').run(nextUser.name, req.user.id);
         db.prepare('UPDATE community_posts SET author_name = ? WHERE user_id = ?').run(nextUser.name, req.user.id);
@@ -824,6 +960,7 @@ function createApp(options = {}) {
              AND EXISTS (
                SELECT 1 FROM blocked_users existing
                WHERE existing.user_id = blocked_users.user_id
+                 AND existing.blocked_user_id = blocked_users.blocked_user_id
                  AND existing.blocked_name = ?
              )`
         ).run(req.user.id, nextUser.name, nextUser.name);
@@ -956,11 +1093,20 @@ function createApp(options = {}) {
     if (!cleanReason) {
       return res.status(400).json({ error: cleanType === 'GIVE HELP' ? 'Pickup time is required.' : 'Reason is required.' });
     }
+    if (cleanReason.length > 500) {
+      return res.status(400).json({ error: 'Reason cannot exceed 500 characters.' });
+    }
     if (countWords(cleanReason) > 30) {
       return res.status(400).json({ error: 'Reason cannot exceed 30 words.' });
     }
+    if (cleanType === 'GIVE HELP') {
+      const pickupCheck = validatePickupTimeRange(cleanReason);
+      if (!pickupCheck.ok) {
+        return res.status(400).json({ error: pickupCheck.error });
+      }
+    }
 
-    const imgCheck = sanitizeImageUrl(image);
+    const imgCheck = sanitizeImageUrl(image, uploadsDir);
     if (!imgCheck.ok) {
       return res.status(400).json({ error: imgCheck.error });
     }
@@ -1077,18 +1223,14 @@ function createApp(options = {}) {
 
   // Nearby Feed: Add reply (text or real uploaded voice note)
   app.post('/api/feed/:id/replies', auth, (req, res) => {
-    const post = db.prepare('SELECT * FROM feed_posts WHERE id = ?').get(req.params.id);
-    if (!post) {
-      return res.status(404).json({ error: 'Post not found.' });
-    }
-    if (post.expires_at <= Date.now()) {
-      return res.status(410).json({ error: 'This post has expired after 24 hours.' });
-    }
-    if (hasBlockRelationship(db, req.user, post.user_id, post.author_name)) {
-      return res.status(403).json({ error: 'Cannot reply to a blocked user.' });
-    }
-
     const { text, isVoice, audioUrl, durationSec } = plainBody(req);
+    if (isVoice !== undefined && typeof isVoice !== 'boolean') {
+      return res.status(400).json({ error: 'isVoice must be a boolean.' });
+    }
+    if (text !== undefined && text !== null && typeof text !== 'string') {
+      return res.status(400).json({ error: 'Reply text must be a string.' });
+    }
+    const voiceFlag = isVoice === true;
     const cleanText = safeString(text).trim();
     if (cleanText.length > 500) {
       return res.status(400).json({ error: 'Reply text cannot exceed 500 characters.' });
@@ -1096,7 +1238,7 @@ function createApp(options = {}) {
 
     const trimmedAudio = typeof audioUrl === 'string' ? audioUrl.trim() : '';
     let cleanAudio = '';
-    if (isVoice || trimmedAudio) {
+    if (voiceFlag || trimmedAudio) {
       const audioCheck = sanitizeAudioUrl(trimmedAudio, uploadsDir);
       if (!audioCheck.ok) {
         return res.status(400).json({ error: audioCheck.error });
@@ -1113,7 +1255,18 @@ function createApp(options = {}) {
     const parsedDuration = safeFiniteNumber(durationSec);
     const dur = Math.max(0, Math.min(300, Math.round(parsedDuration || 0)));
 
-    runInTransaction(db, () => {
+    const txResult = runInTransaction(db, () => {
+      const post = db.prepare('SELECT * FROM feed_posts WHERE id = ?').get(req.params.id);
+      if (!post) {
+        return { status: 404, error: 'Post not found.' };
+      }
+      if (post.expires_at <= now) {
+        return { status: 410, error: 'This post has expired after 24 hours.' };
+      }
+      if (hasBlockRelationship(db, req.user, post.user_id, post.author_name)) {
+        return { status: 403, error: 'Cannot reply to a blocked user.' };
+      }
+
       db.prepare(`
         INSERT INTO feed_replies (id, post_id, user_id, author_name, text, is_voice, audio_url, duration_sec, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -1123,7 +1276,7 @@ function createApp(options = {}) {
         req.user.id,
         req.user.name,
         cleanText || `Voice note (0:${String(dur).padStart(2, '0')})`,
-        isVoice ? 1 : 0,
+        voiceFlag ? 1 : 0,
         cleanAudio,
         dur,
         now
@@ -1132,10 +1285,15 @@ function createApp(options = {}) {
       db.prepare('INSERT INTO activity_logs (user_id, type, text, created_at) VALUES (?, ?, ?, ?)').run(
         req.user.id,
         'help',
-        `${isVoice ? 'Sent voice help on' : 'Replied to'} "${post.title}"`,
+        `${voiceFlag ? 'Sent voice help on' : 'Replied to'} "${post.title}"`,
         now
       );
+      return { status: 201 };
     });
+
+    if (txResult.status !== 201) {
+      return res.status(txResult.status).json({ error: txResult.error });
+    }
 
     const viewerCoords = getQueryViewerCoords(req, req.user);
     res.status(201).json({
@@ -1190,7 +1348,10 @@ function createApp(options = {}) {
     const { title, text, category, image } = plainBody(req);
     const cleanTitle = safeString(title).trim();
     const cleanText = safeString(text).trim();
-    const rawCat = category === undefined || category === null ? '' : safeString(category).trim();
+    if (category !== undefined && category !== null && typeof category !== 'string') {
+      return res.status(400).json({ error: 'Invalid community category.' });
+    }
+    const rawCat = category === undefined || category === null ? '' : category.trim();
     if (rawCat && !ALLOWED_COMMUNITY_CATEGORIES.has(rawCat)) {
       return res.status(400).json({ error: 'Invalid community category.' });
     }
@@ -1206,7 +1367,7 @@ function createApp(options = {}) {
       return res.status(400).json({ error: 'Experience text cannot exceed 1500 characters.' });
     }
 
-    const imgCheck = sanitizeImageUrl(image);
+    const imgCheck = sanitizeImageUrl(image, uploadsDir);
     if (!imgCheck.ok) {
       return res.status(400).json({ error: imgCheck.error });
     }
@@ -1277,13 +1438,13 @@ function createApp(options = {}) {
 
   // Community: Toggle Thanks
   app.post('/api/community/:id/thanks', auth, (req, res) => {
-    const post = db.prepare('SELECT id, user_id, author_name FROM community_posts WHERE id = ?').get(req.params.id);
-    if (!post) return res.status(404).json({ error: 'Community post not found.' });
-    if (hasBlockRelationship(db, req.user, post.user_id, post.author_name)) {
-      return res.status(403).json({ error: 'Cannot interact with a blocked user.' });
-    }
+    const txResult = runInTransaction(db, () => {
+      const post = db.prepare('SELECT id, user_id, author_name FROM community_posts WHERE id = ?').get(req.params.id);
+      if (!post) return { status: 404, error: 'Community post not found.' };
+      if (hasBlockRelationship(db, req.user, post.user_id, post.author_name)) {
+        return { status: 403, error: 'Cannot interact with a blocked user.' };
+      }
 
-    runInTransaction(db, () => {
       const existing = db
         .prepare('SELECT 1 FROM community_thanks WHERE post_id = ? AND user_id = ?')
         .get(post.id, req.user.id);
@@ -1297,7 +1458,12 @@ function createApp(options = {}) {
           Date.now()
         );
       }
+      return { status: 200 };
     });
+
+    if (txResult.status !== 200) {
+      return res.status(txResult.status).json({ error: txResult.error });
+    }
 
     res.json({
       communityPosts: getCommunityPostsForUser(db, req.user.id)
@@ -1306,13 +1472,13 @@ function createApp(options = {}) {
 
   // Community: Toggle Repost
   app.post('/api/community/:id/repost', auth, (req, res) => {
-    const post = db.prepare('SELECT id, user_id, author_name FROM community_posts WHERE id = ?').get(req.params.id);
-    if (!post) return res.status(404).json({ error: 'Community post not found.' });
-    if (hasBlockRelationship(db, req.user, post.user_id, post.author_name)) {
-      return res.status(403).json({ error: 'Cannot interact with a blocked user.' });
-    }
+    const txResult = runInTransaction(db, () => {
+      const post = db.prepare('SELECT id, user_id, author_name FROM community_posts WHERE id = ?').get(req.params.id);
+      if (!post) return { status: 404, error: 'Community post not found.' };
+      if (hasBlockRelationship(db, req.user, post.user_id, post.author_name)) {
+        return { status: 403, error: 'Cannot interact with a blocked user.' };
+      }
 
-    runInTransaction(db, () => {
       const existing = db
         .prepare('SELECT 1 FROM community_reposts WHERE post_id = ? AND user_id = ?')
         .get(post.id, req.user.id);
@@ -1326,7 +1492,12 @@ function createApp(options = {}) {
           Date.now()
         );
       }
+      return { status: 200 };
     });
+
+    if (txResult.status !== 200) {
+      return res.status(txResult.status).json({ error: txResult.error });
+    }
 
     res.json({
       communityPosts: getCommunityPostsForUser(db, req.user.id)
@@ -1335,24 +1506,29 @@ function createApp(options = {}) {
 
   // Community: Add comment
   app.post('/api/community/:id/comments', auth, (req, res) => {
-    const post = db.prepare('SELECT id, user_id, author_name FROM community_posts WHERE id = ?').get(req.params.id);
-    if (!post) return res.status(404).json({ error: 'Community post not found.' });
-    if (hasBlockRelationship(db, req.user, post.user_id, post.author_name)) {
-      return res.status(403).json({ error: 'Cannot comment on a blocked user post.' });
-    }
-
     const text = safeString(plainBody(req).text).trim();
     if (!text || text.length > 500) {
       return res.status(400).json({ error: 'Comment must be 1-500 characters.' });
     }
 
     const id = 'cc_' + crypto.randomUUID().slice(0, 10);
-    runInTransaction(db, () => {
+    const txResult = runInTransaction(db, () => {
+      const post = db.prepare('SELECT id, user_id, author_name FROM community_posts WHERE id = ?').get(req.params.id);
+      if (!post) return { status: 404, error: 'Community post not found.' };
+      if (hasBlockRelationship(db, req.user, post.user_id, post.author_name)) {
+        return { status: 403, error: 'Cannot comment on a blocked user post.' };
+      }
+
       db.prepare(`
         INSERT INTO community_comments (id, post_id, user_id, author_name, text, created_at)
         VALUES (?, ?, ?, ?, ?, ?)
       `).run(id, post.id, req.user.id, req.user.name, text, Date.now());
+      return { status: 201 };
     });
+
+    if (txResult.status !== 201) {
+      return res.status(txResult.status).json({ error: txResult.error });
+    }
 
     res.status(201).json({
       communityPosts: getCommunityPostsForUser(db, req.user.id)
@@ -1532,11 +1708,16 @@ function createApp(options = {}) {
   // Block / Unblock user
   app.post('/api/blocks', auth, (req, res) => {
     const name = safeString(plainBody(req).name).trim();
-    if (!name || name === req.user.name) {
+    if (!name || name.length > 80) {
       return res.status(400).json({ error: 'Invalid user name to block.' });
     }
-    const targetUser = db.prepare('SELECT id FROM users WHERE name = ?').get(name);
+    const targetUser = db
+      .prepare('SELECT id FROM users WHERE name = ? AND id != ? ORDER BY created_at ASC LIMIT 1')
+      .get(name, req.user.id);
     if (targetUser && targetUser.id === req.user.id) {
+      return res.status(400).json({ error: 'Invalid user name to block.' });
+    }
+    if (!targetUser && name === req.user.name) {
       return res.status(400).json({ error: 'Invalid user name to block.' });
     }
     db.prepare(

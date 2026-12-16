@@ -1706,3 +1706,201 @@ test('Food Safety consent enforcement on POST /api/feed', async (t) => {
   assert.equal(giveNonFoodOk.status, 201);
   assert.ok(giveNonFoodOk.data.feedPosts.some((p) => p.title === 'Extra Water Jug'));
 });
+
+test('Security regressions: route normalization, Ghost Mode coords, and same-name reporting', async (t) => {
+  const srv = await startTestServer();
+  const prevClientId = process.env.GOOGLE_CLIENT_ID;
+  const TEST_CLIENT_ID = 'test-sec-regressions.apps.googleusercontent.com';
+  process.env.GOOGLE_CLIENT_ID = TEST_CLIENT_ID;
+
+  t.after(async () => {
+    if (prevClientId === undefined) delete process.env.GOOGLE_CLIENT_ID;
+    else process.env.GOOGLE_CLIENT_ID = prevClientId;
+    await srv.close();
+  });
+
+  const mock = installMockGoogleTokenInfo(TEST_CLIENT_ID);
+  let userA;
+  let userB;
+  try {
+    const loginA = await reqJson(srv.baseUrl, '/api/auth/google', {
+      method: 'POST',
+      body: { idToken: 'valid:shared.a@gmail.com:Shared Neighbor' }
+    });
+    assert.equal(loginA.status, 200);
+    userA = { token: loginA.data.token, id: loginA.data.user.id, name: loginA.data.user.name };
+
+    const loginB = await reqJson(srv.baseUrl, '/api/auth/google', {
+      method: 'POST',
+      body: { idToken: 'valid:shared.b@gmail.com:Shared Neighbor' }
+    });
+    assert.equal(loginB.status, 200);
+    userB = { token: loginB.data.token, id: loginB.data.user.id, name: loginB.data.user.name };
+  } finally {
+    mock.restore();
+  }
+
+  assert.equal(userA.name, userB.name);
+  assert.notEqual(userA.id, userB.id);
+
+  // 1. Ghost Mode + coords in PATCH /api/profile clears coords and refuses to persist while active
+  const setCoords = await reqJson(srv.baseUrl, '/api/profile', {
+    method: 'PATCH',
+    token: userA.token,
+    body: { lat: 30.34, lng: 76.38 }
+  });
+  assert.equal(setCoords.status, 200);
+  assert.equal(setCoords.data.user.lat, 30.34);
+  assert.equal(setCoords.data.user.lng, 76.38);
+
+  const ghostWithCoords = await reqJson(srv.baseUrl, '/api/profile', {
+    method: 'PATCH',
+    token: userA.token,
+    body: { locationPrivacy: false, lat: 30.34, lng: 76.38 }
+  });
+  assert.equal(ghostWithCoords.status, 200);
+  assert.equal(ghostWithCoords.data.user.preferences.locationPrivacy, false);
+  assert.equal(ghostWithCoords.data.user.lat, null);
+  assert.equal(ghostWithCoords.data.user.lng, null);
+
+  const coordsWhileGhost = await reqJson(srv.baseUrl, '/api/profile', {
+    method: 'PATCH',
+    token: userA.token,
+    body: { lat: 30.35, lng: 76.39 }
+  });
+  assert.equal(coordsWhileGhost.status, 200);
+  assert.equal(coordsWhileGhost.data.user.preferences.locationPrivacy, false);
+  assert.equal(coordsWhileGhost.data.user.lat, null);
+  assert.equal(coordsWhileGhost.data.user.lng, null);
+  const ghostDbRow = srv.db.prepare('SELECT location_privacy, lat, lng FROM users WHERE id = ?').get(userA.id);
+  assert.equal(ghostDbRow.location_privacy, 0);
+  assert.equal(ghostDbRow.lat, null);
+  assert.equal(ghostDbRow.lng, null);
+
+  // 2. Same-display-name users can report each other's feed & community posts; self-report still 400s
+  const feedRes = await reqJson(srv.baseUrl, '/api/feed', {
+    method: 'POST',
+    token: userA.token,
+    body: {
+      type: 'NEED',
+      category: 'Water',
+      title: 'Shared Name Feed Post',
+      reason: 'Testing report with colliding display names.'
+    }
+  });
+  assert.equal(feedRes.status, 201);
+  const feedPostId = feedRes.data.feedPosts.find((p) => p.title === 'Shared Name Feed Post').id;
+
+  const commRes = await reqJson(srv.baseUrl, '/api/community', {
+    method: 'POST',
+    token: userB.token,
+    body: {
+      title: 'Shared Name Community Post',
+      text: 'Testing community report with colliding display names.'
+    }
+  });
+  assert.equal(commRes.status, 201);
+  const commPostId = commRes.data.communityPosts.find((c) => c.title === 'Shared Name Community Post').id;
+
+  const selfFeedReport = await reqJson(srv.baseUrl, `/api/feed/${feedPostId}/report`, {
+    method: 'POST',
+    token: userA.token,
+    body: {}
+  });
+  assert.equal(selfFeedReport.status, 400);
+  assert.equal(selfFeedReport.data.error, 'Cannot block yourself.');
+
+  const selfCommReport = await reqJson(srv.baseUrl, `/api/community/${commPostId}/report`, {
+    method: 'POST',
+    token: userB.token,
+    body: {}
+  });
+  assert.equal(selfCommReport.status, 400);
+  assert.equal(selfCommReport.data.error, 'Cannot block yourself.');
+
+  const peerFeedReport = await reqJson(srv.baseUrl, `/api/feed/${feedPostId}/report`, {
+    method: 'POST',
+    token: userB.token,
+    body: {}
+  });
+  assert.equal(peerFeedReport.status, 200);
+  assert.equal(peerFeedReport.data.ok, true);
+  assert.ok(peerFeedReport.data.blockedUsers.includes('Shared Neighbor'));
+  assert.equal(peerFeedReport.data.feedPosts.some((p) => p.id === feedPostId), false);
+
+  const peerCommReport = await reqJson(srv.baseUrl, `/api/community/${commPostId}/report`, {
+    method: 'POST',
+    token: userA.token,
+    body: {}
+  });
+  assert.equal(peerCommReport.status, 200);
+  assert.ok(peerCommReport.data.blockedUsers.includes('Shared Neighbor'));
+  assert.equal(peerCommReport.data.communityPosts.some((c) => c.id === commPostId), false);
+
+  // 3. Trailing-slash & case-variation route normalization (Content-Type 415, 6 MB upload parser, rate limiters)
+  for (const checkinPath of ['/api/wellness/checkin/', '/api/WELLNESS/CHECKIN']) {
+    const noJsonRes = await fetch(`${srv.baseUrl}${checkinPath}`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${userA.token}` },
+      body: JSON.stringify({ nothingness: 60 })
+    });
+    assert.equal(noJsonRes.status, 415, `expected 415 for ${checkinPath} without Content-Type`);
+  }
+
+  const tinyPngBuf = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6p0AAAAASUVORK5CYII=',
+    'base64'
+  );
+  const largePngBuf = Buffer.concat([tinyPngBuf, Buffer.alloc(120 * 1024)]);
+  const largePngDataUrl = `data:image/png;base64,${largePngBuf.toString('base64')}`;
+
+  const slashUpload = await reqJson(srv.baseUrl, '/api/uploads/', {
+    method: 'POST',
+    token: userA.token,
+    body: { dataUrl: largePngDataUrl }
+  });
+  assert.equal(slashUpload.status, 201);
+  assert.match(slashUpload.data.url, /^\/uploads\/.+\.png$/);
+
+  const upperUpload = await reqJson(srv.baseUrl, '/api/UPLOADS', {
+    method: 'POST',
+    token: userA.token,
+    body: { dataUrl: largePngDataUrl }
+  });
+  assert.equal(upperUpload.status, 201);
+  assert.match(upperUpload.data.url, /^\/uploads\/.+\.png$/);
+
+  // Exhaust remaining 28 uploadLimiter slots (30 total), then verify normalized variants hit 429
+  for (let i = 0; i < 28; i += 1) {
+    const res = await reqJson(srv.baseUrl, '/api/uploads', {
+      method: 'POST',
+      token: userA.token,
+      body: {}
+    });
+    assert.equal(res.status, 400);
+  }
+  for (const uploadVariant of ['/api/uploads/', '/api/UPLOADS']) {
+    const limited = await reqJson(srv.baseUrl, uploadVariant, {
+      method: 'POST',
+      token: userA.token,
+      body: {}
+    });
+    assert.equal(limited.status, 429, `expected 429 for ${uploadVariant} after uploadLimiter exhausted`);
+  }
+
+  // Exhaust remaining 28 authLimiter slots (2 logins + 28 = 30 total), then verify normalized variants hit 429
+  for (let i = 0; i < 28; i += 1) {
+    const res = await reqJson(srv.baseUrl, '/api/auth/google', {
+      method: 'POST',
+      body: {}
+    });
+    assert.equal(res.status, 401);
+  }
+  for (const authVariant of ['/api/auth/google/', '/api/AUTH/GOOGLE']) {
+    const limited = await reqJson(srv.baseUrl, authVariant, {
+      method: 'POST',
+      body: {}
+    });
+    assert.equal(limited.status, 429, `expected 429 for ${authVariant} after authLimiter exhausted`);
+  }
+});

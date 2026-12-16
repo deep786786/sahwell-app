@@ -2,7 +2,8 @@ const COORD_GRID_STEP = 0.0025; // ~0.28 km grid to prevent exact GPS pinpointin
 const FEED_POSTS_QUERY_LIMIT = 150;
 const FEED_POSTS_RESULT_LIMIT = 100;
 const COMMUNITY_POSTS_QUERY_LIMIT = 100;
-const CHILD_BATCH_LIMIT = 1500;
+const PER_POST_CHILD_LIMIT = 100;
+const MAX_SCAN_BATCHES = 20;
 
 function formatRelativeTime(timestampMs) {
   const diffSec = Math.max(0, Math.floor((Date.now() - Number(timestampMs)) / 1000));
@@ -111,7 +112,7 @@ function serializeUser(row) {
 
 function getBlockedNames(db, userId) {
   return db
-    .prepare('SELECT blocked_name FROM blocked_users WHERE user_id = ? ORDER BY created_at DESC')
+    .prepare('SELECT blocked_name FROM blocked_users WHERE user_id = ? GROUP BY blocked_name ORDER BY MAX(created_at) DESC')
     .all(userId)
     .map((r) => r.blocked_name);
 }
@@ -123,70 +124,122 @@ function getBlockMatchers(db, userId) {
   const blockedNames = new Set();
   const blockedUserIds = new Set();
   for (const row of rows) {
-    if (row.blocked_name) blockedNames.add(row.blocked_name);
-    if (row.blocked_user_id) blockedUserIds.add(row.blocked_user_id);
+    if (row.blocked_user_id) {
+      blockedUserIds.add(row.blocked_user_id);
+    } else if (row.blocked_name) {
+      blockedNames.add(row.blocked_name);
+    }
   }
-  return { blockedNames, blockedUserIds };
+  return { viewerUserId: userId, blockedNames, blockedUserIds };
 }
 
 function isBlockedAuthor(blockMatchers, targetUserId, authorName) {
-  if (targetUserId && blockMatchers.blockedUserIds.has(targetUserId)) return true;
-  if (authorName && blockMatchers.blockedNames.has(authorName)) return true;
-  return false;
+  const normalizedTargetId = typeof targetUserId === 'string' ? targetUserId.trim() : '';
+  if (normalizedTargetId) {
+    if (blockMatchers.viewerUserId && normalizedTargetId === blockMatchers.viewerUserId) {
+      return false;
+    }
+    return blockMatchers.blockedUserIds.has(normalizedTargetId);
+  }
+  return Boolean(authorName && blockMatchers.blockedNames.has(authorName));
 }
 
 function getFeedPostsForUser(db, userId, radiusKm, viewerCoords = null) {
   const now = Date.now();
   const blockMatchers = getBlockMatchers(db, userId);
-  const maxDist = Number(radiusKm || 10);
+  const parsedRadius = Number(radiusKm);
+  const maxDist = Number.isFinite(parsedRadius) && parsedRadius > 0 ? Math.min(10, Math.max(1, parsedRadius)) : 10;
   const rawViewer = viewerCoords ? normalizeCoords(viewerCoords.lat, viewerCoords.lng) : null;
   const validViewer = rawViewer ? snapCoordsToGrid(rawViewer) : null;
 
-  const posts = db
-    .prepare(
-      `SELECT * FROM feed_posts
-       WHERE expires_at > ?
-       ORDER BY created_at DESC
-       LIMIT ?`
-    )
-    .all(now, FEED_POSTS_QUERY_LIMIT)
-    .filter((p) => !isBlockedAuthor(blockMatchers, p.user_id, p.author_name));
+  let bboxClause = '';
+  const bboxParams = [];
+  if (validViewer && Math.abs(validViewer.lat) < 85) {
+    const latDelta = (maxDist + 2) / 110.574;
+    const lngDelta = (maxDist + 2) / (111.32 * Math.cos((validViewer.lat * Math.PI) / 180));
+    if (validViewer.lng - lngDelta >= -180 && validViewer.lng + lngDelta <= 180) {
+      bboxClause = ' AND (lat IS NULL OR lng IS NULL OR (lat BETWEEN ? AND ? AND lng BETWEEN ? AND ?))';
+      bboxParams.push(
+        validViewer.lat - latDelta,
+        validViewer.lat + latDelta,
+        validViewer.lng - lngDelta,
+        validViewer.lng + lngDelta
+      );
+    }
+  }
 
   const visiblePosts = [];
-  for (const p of posts) {
-    const rawPostCoords = normalizeCoords(p.lat, p.lng);
-    const postCoords = rawPostCoords ? snapCoordsToGrid(rawPostCoords) : null;
-    let distance = null;
-    let x = null;
-    let y = null;
+  let cursorCreatedAt = null;
+  let cursorId = null;
 
-    if (validViewer && postCoords) {
-      const polar = computePolarFromCoords(validViewer.lat, validViewer.lng, postCoords.lat, postCoords.lng, maxDist);
-      distance = polar.distance;
-      x = polar.x;
-      y = polar.y;
+  for (let batchIdx = 0; batchIdx < MAX_SCAN_BATCHES; batchIdx += 1) {
+    const cursorClause =
+      cursorCreatedAt === null ? '' : ' AND (created_at < ? OR (created_at = ? AND id < ?))';
+    const cursorParams = cursorCreatedAt === null ? [] : [cursorCreatedAt, cursorCreatedAt, cursorId];
+    const batch = db
+      .prepare(
+        `SELECT * FROM feed_posts
+         WHERE expires_at > ?${cursorClause}${bboxClause}
+         ORDER BY created_at DESC, id DESC
+         LIMIT ?`
+      )
+      .all(now, ...cursorParams, ...bboxParams, FEED_POSTS_QUERY_LIMIT);
+
+    if (batch.length === 0) break;
+
+    for (const p of batch) {
+      if (isBlockedAuthor(blockMatchers, p.user_id, p.author_name)) continue;
+
+      const rawPostCoords = normalizeCoords(p.lat, p.lng);
+      const postCoords = rawPostCoords ? snapCoordsToGrid(rawPostCoords) : null;
+      let distance = null;
+      let x = null;
+      let y = null;
+
+      if (validViewer && postCoords) {
+        const polar = computePolarFromCoords(validViewer.lat, validViewer.lng, postCoords.lat, postCoords.lng, maxDist);
+        distance = polar.distance;
+        x = polar.x;
+        y = polar.y;
+      }
+
+      if (distance !== null && distance > maxDist) {
+        continue;
+      }
+
+      visiblePosts.push({ p, distance, x, y });
+      if (visiblePosts.length >= FEED_POSTS_RESULT_LIMIT) break;
     }
 
-    if (distance !== null && distance > maxDist) {
-      continue;
+    if (visiblePosts.length >= FEED_POSTS_RESULT_LIMIT || batch.length < FEED_POSTS_QUERY_LIMIT) {
+      break;
     }
-
-    visiblePosts.push({ p, distance, x, y });
-    if (visiblePosts.length >= FEED_POSTS_RESULT_LIMIT) break;
+    const lastRow = batch[batch.length - 1];
+    cursorCreatedAt = lastRow.created_at;
+    cursorId = lastRow.id;
   }
 
   const repliesByPost = new Map();
   if (visiblePosts.length > 0) {
     const postIds = visiblePosts.map((entry) => entry.p.id);
     const placeholders = postIds.map(() => '?').join(', ');
+    const blockedIdList =
+      blockMatchers.blockedUserIds.size > 0 && blockMatchers.blockedUserIds.size <= 200
+        ? Array.from(blockMatchers.blockedUserIds)
+        : [];
+    const blockedIdFilter =
+      blockedIdList.length > 0 ? ` AND user_id NOT IN (${blockedIdList.map(() => '?').join(', ')})` : '';
     const replyRows = db
       .prepare(
-        `SELECT * FROM feed_replies
-         WHERE post_id IN (${placeholders})
-         ORDER BY created_at ASC
-         LIMIT ?`
+        `SELECT * FROM (
+           SELECT *, ROW_NUMBER() OVER (PARTITION BY post_id ORDER BY created_at ASC, id ASC) AS rn
+           FROM feed_replies
+           WHERE post_id IN (${placeholders})${blockedIdFilter}
+         )
+         WHERE rn <= ?
+         ORDER BY created_at ASC, id ASC`
       )
-      .all(...postIds, CHILD_BATCH_LIMIT);
+      .all(...postIds, ...blockedIdList, PER_POST_CHILD_LIMIT);
 
     for (const r of replyRows) {
       if (isBlockedAuthor(blockMatchers, r.user_id, r.author_name)) continue;
@@ -228,10 +281,37 @@ function getFeedPostsForUser(db, userId, radiusKm, viewerCoords = null) {
 
 function getCommunityPostsForUser(db, userId) {
   const blockMatchers = getBlockMatchers(db, userId);
-  const posts = db
-    .prepare('SELECT * FROM community_posts ORDER BY created_at DESC LIMIT ?')
-    .all(COMMUNITY_POSTS_QUERY_LIMIT)
-    .filter((p) => !isBlockedAuthor(blockMatchers, p.user_id, p.author_name));
+  const posts = [];
+  let cursorCreatedAt = null;
+  let cursorId = null;
+
+  for (let batchIdx = 0; batchIdx < MAX_SCAN_BATCHES; batchIdx += 1) {
+    const cursorClause =
+      cursorCreatedAt === null ? '' : ' WHERE (created_at < ? OR (created_at = ? AND id < ?))';
+    const cursorParams = cursorCreatedAt === null ? [] : [cursorCreatedAt, cursorCreatedAt, cursorId];
+    const batch = db
+      .prepare(
+        `SELECT * FROM community_posts${cursorClause}
+         ORDER BY created_at DESC, id DESC
+         LIMIT ?`
+      )
+      .all(...cursorParams, COMMUNITY_POSTS_QUERY_LIMIT);
+
+    if (batch.length === 0) break;
+
+    for (const p of batch) {
+      if (isBlockedAuthor(blockMatchers, p.user_id, p.author_name)) continue;
+      posts.push(p);
+      if (posts.length >= COMMUNITY_POSTS_QUERY_LIMIT) break;
+    }
+
+    if (posts.length >= COMMUNITY_POSTS_QUERY_LIMIT || batch.length < COMMUNITY_POSTS_QUERY_LIMIT) {
+      break;
+    }
+    const lastRow = batch[batch.length - 1];
+    cursorCreatedAt = lastRow.created_at;
+    cursorId = lastRow.id;
+  }
 
   if (posts.length === 0) return [];
 
@@ -258,14 +338,23 @@ function getCommunityPostsForUser(db, userId) {
     .all(userId, ...postIds);
   const repostMap = new Map(repostRows.map((r) => [r.post_id, r]));
 
+  const blockedIdList =
+    blockMatchers.blockedUserIds.size > 0 && blockMatchers.blockedUserIds.size <= 200
+      ? Array.from(blockMatchers.blockedUserIds)
+      : [];
+  const blockedIdFilter =
+    blockedIdList.length > 0 ? ` AND user_id NOT IN (${blockedIdList.map(() => '?').join(', ')})` : '';
   const commentRows = db
     .prepare(
-      `SELECT * FROM community_comments
-       WHERE post_id IN (${placeholders})
-       ORDER BY created_at ASC
-       LIMIT ?`
+      `SELECT * FROM (
+         SELECT *, ROW_NUMBER() OVER (PARTITION BY post_id ORDER BY created_at ASC, id ASC) AS rn
+         FROM community_comments
+         WHERE post_id IN (${placeholders})${blockedIdFilter}
+       )
+       WHERE rn <= ?
+       ORDER BY created_at ASC, id ASC`
     )
-    .all(...postIds, CHILD_BATCH_LIMIT);
+    .all(...postIds, ...blockedIdList, PER_POST_CHILD_LIMIT);
 
   const commentsByPost = new Map();
   for (const c of commentRows) {
@@ -309,19 +398,14 @@ function getCommunityPostsForUser(db, userId) {
 
 function getWellnessForUser(db, userId) {
   const p = db.prepare('SELECT * FROM health_pillars WHERE user_id = ?').get(userId);
-  const histRows = db
-    .prepare('SELECT period, label, score FROM health_history WHERE user_id = ? ORDER BY sort_order ASC')
-    .all(userId);
-
-  const history = { Weekly: [], Monthly: [], Yearly: [] };
-  for (const row of histRows) {
-    if (history[row.period]) {
-      history[row.period].push({ label: row.label, val: Number(row.score) });
-    }
-  }
-  history.Weekly = history.Weekly.slice(-7);
-  history.Monthly = history.Monthly.slice(-12);
-  history.Yearly = history.Yearly.slice(-8);
+  const historyStmt = db.prepare(
+    'SELECT label, score FROM health_history WHERE user_id = ? AND period = ? ORDER BY sort_order DESC LIMIT ?'
+  );
+  const history = {
+    Weekly: historyStmt.all(userId, 'Weekly', 7).reverse().map((r) => ({ label: r.label, val: Number(r.score) })),
+    Monthly: historyStmt.all(userId, 'Monthly', 12).reverse().map((r) => ({ label: r.label, val: Number(r.score) })),
+    Yearly: historyStmt.all(userId, 'Yearly', 8).reverse().map((r) => ({ label: r.label, val: Number(r.score) }))
+  };
 
   return {
     chartPeriod: p ? p.chart_period : 'Weekly',

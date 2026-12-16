@@ -233,6 +233,8 @@ const I18N = {
     pickupPresetEvening: '5 PM – 9 PM',
     pickupTimePreviewEmpty: 'Select pickup window',
     pickupTimeRequiredErr: 'Please select pickup time',
+    pickupTimeInvalidErr: 'Pickup end time must be after start time',
+    giveHelpValidationErr: 'Please enter a title and select pickup time',
     feedValidationErr: 'Please enter a title and reason'
   },
   hi: {
@@ -465,6 +467,8 @@ const I18N = {
     pickupPresetEvening: '5 PM – 9 PM',
     pickupTimePreviewEmpty: 'पिकअप समय चुनें',
     pickupTimeRequiredErr: 'कृपया पिकअप समय चुनें',
+    pickupTimeInvalidErr: 'पिकअप समाप्ति समय प्रारंभ समय के बाद होना चाहिए',
+    giveHelpValidationErr: 'कृपया शीर्षक दर्ज करें और पिकअप समय चुनें',
     feedValidationErr: 'कृपया शीर्षक और कारण दर्ज करें'
   },
   pa: {
@@ -697,6 +701,8 @@ const I18N = {
     pickupPresetEvening: '5 PM – 9 PM',
     pickupTimePreviewEmpty: 'ਪਿਕਅੱਪ ਸਮਾਂ ਚੁਣੋ',
     pickupTimeRequiredErr: 'ਕਿਰਪਾ ਕਰਕੇ ਪਿਕਅੱਪ ਸਮਾਂ ਚੁਣੋ',
+    pickupTimeInvalidErr: 'ਪਿਕਅੱਪ ਸਮਾਪਤੀ ਸਮਾਂ ਸ਼ੁਰੂਆਤੀ ਸਮੇਂ ਤੋਂ ਬਾਅਦ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ',
+    giveHelpValidationErr: 'ਕਿਰਪਾ ਕਰਕੇ ਸਿਰਲੇਖ ਦਰਜ ਕਰੋ ਅਤੇ ਪਿਕਅੱਪ ਸਮਾਂ ਚੁਣੋ',
     feedValidationErr: 'ਕਿਰਪਾ ਕਰਕੇ ਸਿਰਲੇਖ ਅਤੇ ਕਾਰਨ ਦਰਜ ਕਰੋ'
   }
 };
@@ -802,6 +808,20 @@ let activeWellnessMetricKey = null;
 let checkInDraftPillars = null;
 
 const API_TIMEOUT_MS = 25000;
+const inFlightActions = new Set();
+
+async function runWithActionLock(lockKey, btnEl, fn) {
+  if (inFlightActions.has(lockKey)) return;
+  inFlightActions.add(lockKey);
+  const targetBtn = btnEl && 'disabled' in btnEl ? btnEl : null;
+  if (targetBtn) targetBtn.disabled = true;
+  try {
+    return await fn();
+  } finally {
+    inFlightActions.delete(lockKey);
+    if (targetBtn && targetBtn.isConnected) targetBtn.disabled = false;
+  }
+}
 
 function resetSessionState() {
   clearInterval(liveSyncTimer);
@@ -921,11 +941,12 @@ async function apiRequest(path, options = {}) {
       if (res.status >= 500) {
         console.error('[Sahwell API]', fetchOptions.method || 'GET', path, res.status, parsedJson ? data : rawText);
       }
+      const normalizedApiPath = String(path || '').split('?')[0];
       if (
         res.status === 401 &&
-        path !== '/api/bootstrap' &&
-        path !== '/api/auth/google' &&
-        path !== '/api/auth/session'
+        normalizedApiPath !== '/api/bootstrap' &&
+        normalizedApiPath !== '/api/auth/google' &&
+        normalizedApiPath !== '/api/auth/session'
       ) {
         resetSessionState();
         render();
@@ -1031,7 +1052,9 @@ async function refreshDataFromServer(silent = false) {
     const payload = await apiRequest(appendCoordsQuery('/api/bootstrap'));
     hydrateFromServer(payload);
     state.isSyncing = false;
-    render();
+    if (!(silent && isUserActivelyTypingOrInModal())) {
+      render();
+    }
     if (!silent) showToast(t('syncedToast'), 'info');
   } catch (err) {
     state.isSyncing = false;
@@ -1211,7 +1234,7 @@ function getSahwellLogoSVG(size = 84) {
   const soleGradId = `sahwellSoleGrad_${uid}`;
   const toeTopGradId = `sahwellToeTop_${uid}`;
   return `
-    <svg width="${size}" height="${size}" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <svg width="${size}" height="${size}" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="shrink-0">
       <defs>
         <linearGradient id="${soleGradId}" x1="15" y1="55" x2="95" y2="105" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stop-color="#10B981"/>
@@ -1887,18 +1910,18 @@ function renderMainApp(root) {
   };
 
   root.innerHTML = `
-    <header class="px-4 py-3 bg-[#FAF9F6] dark:bg-slate-900 border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between shrink-0">
-      <button type="button" data-action="open-drawer" class="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-slate-200 shadow-xs active:scale-95 transition" aria-label="Open Menu">
+    <header class="px-3 sm:px-4 py-3 bg-[#FAF9F6] dark:bg-slate-900 border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
+      <button type="button" data-action="open-drawer" class="shrink-0 p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-slate-200 shadow-xs active:scale-95 transition" aria-label="Open Menu">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M4 6h16M4 12h12M4 18h16"/></svg>
       </button>
 
-      <button type="button" data-action="go-home-feed" class="flex items-center gap-2">
+      <button type="button" data-action="go-home-feed" class="flex items-center gap-1.5 sm:gap-2 min-w-0">
         ${getSahwellLogoSVG(28)}
-        <span class="font-extrabold text-lg tracking-tight text-slate-900 dark:text-white">${escapeHTML(t('appName'))}</span>
+        <span class="font-extrabold text-[15px] sm:text-lg tracking-tight text-slate-900 dark:text-white truncate">${escapeHTML(t('appName'))}</span>
       </button>
 
-      <div class="flex items-center gap-2">
-        <button id="headerSyncBtn" type="button" data-action="sync-now" ${state.isSyncing ? 'disabled' : ''} class="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-300 hover:border-emerald-300 dark:hover:border-emerald-700 shadow-xs active:scale-95 transition flex items-center justify-center disabled:opacity-70" title="${escapeHTML(t('syncTooltip'))}" aria-label="${escapeHTML(t('syncTooltip'))}">
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="headerSyncBtn" type="button" data-action="sync-now" ${state.isSyncing ? 'disabled' : ''} class="w-9 h-9 shrink-0 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-300 hover:border-emerald-300 dark:hover:border-emerald-700 shadow-xs active:scale-95 transition flex items-center justify-center disabled:opacity-70" title="${escapeHTML(t('syncTooltip'))}" aria-label="${escapeHTML(t('syncTooltip'))}">
           <svg id="headerSyncIcon" class="w-4 h-4 ${state.isSyncing ? 'animate-spin text-emerald-700 dark:text-emerald-400' : ''}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
             <path d="M3 3v5h5" />
@@ -1906,7 +1929,7 @@ function renderMainApp(root) {
             <path d="M16 16h5v5" />
           </svg>
         </button>
-        <button type="button" data-action="go-home-map" class="inline-flex items-center gap-1 h-9 px-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100/70 dark:hover:bg-emerald-900/50 text-xs font-extrabold active:scale-95 transition">
+        <button type="button" data-action="go-home-map" class="inline-flex items-center gap-1 h-9 px-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100/70 dark:hover:bg-emerald-900/50 text-xs font-extrabold whitespace-nowrap shrink-0 active:scale-95 transition">
           <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
             <circle cx="12" cy="10" r="3" />
@@ -2079,16 +2102,18 @@ function renderFeedView(container) {
   `;
 }
 
-async function deleteFeedPost(postId) {
-  try {
-    const res = await apiRequest(appendCoordsQuery(`/api/feed/${encodeURIComponent(postId)}`), { method: 'DELETE' });
-    state.feedPosts = res.feedPosts;
-    state.activityLog = res.activityLog;
-    render();
-    showToast('Post marked resolved and removed ✓', 'info');
-  } catch (err) {
-    showToast(err.message, 'error');
-  }
+async function deleteFeedPost(postId, btnEl) {
+  await runWithActionLock(`delete-feed:${postId}`, btnEl, async () => {
+    try {
+      const res = await apiRequest(appendCoordsQuery(`/api/feed/${encodeURIComponent(postId)}`), { method: 'DELETE' });
+      state.feedPosts = res.feedPosts;
+      state.activityLog = res.activityLog;
+      render();
+      showToast('Post marked resolved and removed ✓', 'info');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
 }
 
 function hashIdToUnit(id) {
@@ -2105,7 +2130,7 @@ function computeJitteredMapPins(posts) {
   if (!Array.isArray(posts) || posts.length === 0) return [];
   const sorted = [...posts].sort((a, b) => String(a.id).localeCompare(String(b.id)));
   const clusters = [];
-  const threshold = 9;
+  const threshold = 13;
 
   for (const post of sorted) {
     const px = Number(post.x);
@@ -2138,7 +2163,7 @@ function computeJitteredMapPins(posts) {
     } else {
       const k = cl.items.length;
       const baseAngle = hashIdToUnit(cl.items[0].id) * Math.PI * 2;
-      const ringRadius = Math.min(12, 6.2 + k * 0.9);
+      const ringRadius = Math.min(16, 9 + k * 1.2);
       cl.items.forEach((p, idx) => {
         const angle = baseAngle + (2 * Math.PI * idx) / k;
         posMap.set(p.id, {
@@ -2188,9 +2213,9 @@ function renderMapView(container) {
           .join('')}
       </div>
 
-      <div class="relative w-[290px] h-[290px] mx-auto rounded-full border-4 border-sky-500 bg-gradient-to-br from-emerald-50/70 via-sky-50/50 to-rose-50/50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 overflow-hidden shadow-inner">
-        <div class="absolute inset-[46px] rounded-full border border-dashed border-slate-400/40 pointer-events-none"></div>
-        <div class="absolute inset-[94px] rounded-full border border-dashed border-slate-400/40 pointer-events-none"></div>
+      <div class="relative w-full max-w-[290px] aspect-square mx-auto rounded-full border-4 border-sky-500 bg-gradient-to-br from-emerald-50/70 via-sky-50/50 to-rose-50/50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 overflow-hidden shadow-inner">
+        <div class="absolute inset-[16%] rounded-full border border-dashed border-slate-400/40 pointer-events-none"></div>
+        <div class="absolute inset-[33%] rounded-full border border-dashed border-slate-400/40 pointer-events-none"></div>
 
         <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center z-10 pointer-events-none">
           <div class="w-4 h-4 rounded-full bg-sky-600 border-2 border-white shadow"></div>
@@ -2259,6 +2284,11 @@ function stopActiveVoiceRecording() {
       rec.onstop = null;
       rec.ondataavailable = null;
     } catch {}
+    if (typeof rec._resolveStop === 'function') {
+      try {
+        rec._resolveStop();
+      } catch {}
+    }
     if (rec.state !== 'inactive') {
       try {
         rec.stop();
@@ -2281,6 +2311,8 @@ function openModal(html) {
   const content = document.getElementById('modalContent');
   if (!overlay || !content) return;
   content.innerHTML = html;
+  const heading = content.querySelector('h2, h3');
+  content.setAttribute('aria-label', (heading && heading.textContent ? heading.textContent.trim() : '') || 'Dialog');
   overlay.classList.remove('hidden');
 }
 
@@ -2360,23 +2392,29 @@ function openHelpModal(postId) {
   `);
 }
 
-async function deleteFeedReply(postId, replyId) {
-  try {
-    const res = await apiRequest(
-      appendCoordsQuery(`/api/feed/${encodeURIComponent(postId)}/replies/${encodeURIComponent(replyId)}`),
-      { method: 'DELETE' }
-    );
-    state.feedPosts = res.feedPosts;
-    state.activityLog = res.activityLog;
-    render();
-    const overlay = document.getElementById('modalOverlay');
-    if (overlay && !overlay.classList.contains('hidden')) {
-      openHelpModal(postId);
+async function deleteFeedReply(postId, replyId, btnEl) {
+  await runWithActionLock(`delete-reply:${postId}:${replyId}`, btnEl, async () => {
+    try {
+      const res = await apiRequest(
+        appendCoordsQuery(`/api/feed/${encodeURIComponent(postId)}/replies/${encodeURIComponent(replyId)}`),
+        { method: 'DELETE' }
+      );
+      state.feedPosts = res.feedPosts;
+      state.activityLog = res.activityLog;
+      render();
+      const overlay = document.getElementById('modalOverlay');
+      if (overlay && !overlay.classList.contains('hidden')) {
+        if (state.feedPosts.some((p) => p.id === postId)) {
+          openHelpModal(postId);
+        } else {
+          closeModal();
+        }
+      }
+      showToast(t('replyDeletedToast'), 'info');
+    } catch (err) {
+      showToast(err.message, 'error');
     }
-    showToast(t('replyDeletedToast'), 'info');
-  } catch (err) {
-    showToast(err.message, 'error');
-  }
+  });
 }
 
 async function toggleVoiceNote(postId) {
@@ -2466,45 +2504,53 @@ async function toggleVoiceNote(postId) {
     btn.disabled = true;
   }
 
+  const rec = activeMediaRecorder;
   let audioUrl = '';
   try {
-    if (activeMediaRecorder && activeMediaRecorder.state !== 'inactive') {
-      const rec = activeMediaRecorder;
-      activeMediaRecorder = null;
-      await new Promise((resolve) => {
-        rec.onstop = resolve;
-        rec.stop();
-      });
-      if (rec._stream) {
-        try {
-          rec._stream.getTracks().forEach((tr) => tr.stop());
-        } catch {}
+    if (rec) {
+      if (rec.state !== 'inactive') {
+        await new Promise((resolve) => {
+          const done = () => {
+            rec.onstop = null;
+            rec._resolveStop = null;
+            resolve();
+          };
+          rec._resolveStop = done;
+          rec.onstop = done;
+          try {
+            rec.stop();
+          } catch {
+            done();
+          }
+        });
       }
-      if (stopSession !== activeModalSession) {
-        recordedChunks = [];
-        return;
-      }
-      if (recordedChunks.length > 0) {
+      if (stopSession === activeModalSession && recordedChunks.length > 0) {
         const blob = new Blob(recordedChunks, { type: rec.mimeType || 'audio/webm' });
         const dataUrl = await blobToDataUrl(blob);
-        if (stopSession !== activeModalSession) {
-          recordedChunks = [];
-          return;
+        if (stopSession === activeModalSession) {
+          const up = await apiRequest('/api/uploads', { method: 'POST', body: { dataUrl } });
+          audioUrl = up.url || '';
         }
-        const up = await apiRequest('/api/uploads', { method: 'POST', body: { dataUrl } });
-        audioUrl = up.url || '';
       }
     }
   } catch {
     audioUrl = '';
   } finally {
+    if (rec && rec._stream) {
+      try {
+        rec._stream.getTracks().forEach((tr) => tr.stop());
+      } catch {}
+    }
+    if (activeMediaRecorder === rec) {
+      activeMediaRecorder = null;
+    }
     recordedChunks = [];
-    if (btn && stopSession === activeModalSession) btn.disabled = false;
   }
 
   if (stopSession !== activeModalSession) return;
 
   if (!audioUrl) {
+    if (btn && btn.isConnected && stopSession === activeModalSession) btn.disabled = false;
     showToast(t('micUploadFailed'), 'error');
     return;
   }
@@ -2523,34 +2569,49 @@ async function toggleVoiceNote(postId) {
     state.activityLog = res.activityLog;
     render();
     if (stopSession === activeModalSession) {
-      openHelpModal(postId);
+      if (state.feedPosts.some((p) => p.id === postId)) {
+        openHelpModal(postId);
+      } else {
+        closeModal();
+      }
     }
     showToast('Voice note sent! 💚');
   } catch (err) {
     showToast(err.message, 'error');
+  } finally {
+    if (btn && btn.isConnected && stopSession === activeModalSession) {
+      btn.disabled = false;
+    }
   }
 }
 
-async function submitHelpReply(postId) {
+async function submitHelpReply(postId, btnEl) {
   const inp = document.getElementById('helpReplyInput');
   const val = inp ? inp.value.trim() : '';
   if (!val) {
     showToast('Please enter a message or use Mic', 'error');
     return;
   }
-  try {
-    const res = await apiRequest(appendCoordsQuery(`/api/feed/${encodeURIComponent(postId)}/replies`), {
-      method: 'POST',
-      body: { text: val, isVoice: false }
-    });
-    state.feedPosts = res.feedPosts;
-    state.activityLog = res.activityLog;
-    render();
-    openHelpModal(postId);
-    showToast('Help reply sent! 💚');
-  } catch (err) {
-    showToast(err.message, 'error');
-  }
+  const submitBtn = btnEl || document.querySelector('#modalContent [data-action="submit-help-reply"]');
+  await runWithActionLock(`help-reply:${postId}`, submitBtn, async () => {
+    try {
+      const res = await apiRequest(appendCoordsQuery(`/api/feed/${encodeURIComponent(postId)}/replies`), {
+        method: 'POST',
+        body: { text: val, isVoice: false }
+      });
+      state.feedPosts = res.feedPosts;
+      state.activityLog = res.activityLog;
+      render();
+      if (state.feedPosts.some((p) => p.id === postId)) {
+        openHelpModal(postId);
+      } else {
+        closeModal();
+      }
+      showToast('Help reply sent! 💚');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
 }
 
 /* =========================================================================
@@ -3121,28 +3182,64 @@ function openFoodSafetyModal(returnToDraft = false) {
   `);
 }
 
-function formatTime12h(hhmm) {
+function parseTimeToMinutes(hhmm) {
   const match = String(hhmm || '').trim().match(/^(\d{1,2}):(\d{2})$/);
-  if (!match) return '';
+  if (!match) return null;
   const h24 = Number(match[1]);
   const mins = Number(match[2]);
-  if (h24 < 0 || h24 > 23 || mins < 0 || mins > 59) return '';
+  if (h24 < 0 || h24 > 23 || mins < 0 || mins > 59) return null;
+  return h24 * 60 + mins;
+}
+
+function isPickupRangeInvalid(fromVal, toVal) {
+  const fromMins = parseTimeToMinutes(fromVal);
+  const toMins = parseTimeToMinutes(toVal);
+  return fromMins !== null && toMins !== null && fromMins >= toMins;
+}
+
+function formatTime12h(hhmm) {
+  const totalMins = parseTimeToMinutes(hhmm);
+  if (totalMins === null) return '';
+  const h24 = Math.floor(totalMins / 60);
+  const mins = totalMins % 60;
   const period = h24 >= 12 ? 'PM' : 'AM';
   const h12 = h24 % 12 || 12;
   return `${h12}:${String(mins).padStart(2, '0')} ${period}`;
 }
 
 function buildPickupTimeRange(fromVal, toVal) {
+  const fromMins = parseTimeToMinutes(fromVal);
+  const toMins = parseTimeToMinutes(toVal);
+  if (fromMins === null || toMins === null || fromMins >= toMins) return '';
   const fromFmt = formatTime12h(fromVal);
   const toFmt = formatTime12h(toVal);
   return fromFmt && toFmt ? `${fromFmt} to ${toFmt}` : '';
 }
 
+function updatePickupPresetButtonsDom() {
+  document.querySelectorAll('[data-action="set-pickup-preset"]').forEach((btn) => {
+    const active =
+      draftPost.pickupFrom === (btn.dataset.from || '') &&
+      draftPost.pickupTo === (btn.dataset.to || '');
+    btn.className = `px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all ${
+      active
+        ? 'bg-emerald-600 text-white border-emerald-600'
+        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+    }`;
+  });
+}
+
 function updatePickupPreviewDom() {
   const preview = document.getElementById('draftPickupPreview');
-  if (!preview) return;
-  const range = buildPickupTimeRange(draftPost.pickupFrom, draftPost.pickupTo);
-  preview.textContent = range || t('pickupTimePreviewEmpty');
+  if (preview) {
+    const invalid = isPickupRangeInvalid(draftPost.pickupFrom, draftPost.pickupTo);
+    const range = buildPickupTimeRange(draftPost.pickupFrom, draftPost.pickupTo);
+    preview.textContent = invalid ? t('pickupTimeInvalidErr') : range || t('pickupTimePreviewEmpty');
+    preview.className = `${
+      invalid ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'
+    } truncate`;
+  }
+  updatePickupPresetButtonsDom();
 }
 
 function openCreatePostModal() {
@@ -3181,7 +3278,7 @@ function openCreatePostModal() {
               .map((c) => {
                 const active = draftPost.category === c;
                 return `
-                <button type="button" data-action="set-draft-category" data-category="${c}" class="p-2 rounded-xl border text-[11px] font-extrabold text-center transition ${active ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300' : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'}">
+                <button type="button" data-action="set-draft-category" data-category="${c}" class="px-1 py-2 rounded-xl border text-[10px] sm:text-[11px] font-extrabold text-center transition ${active ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300' : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'}">
                   <div class="text-base">${getCategoryBadge(c).icon}</div>
                   <div class="truncate">${escapeHTML(tCategory(c))}</div>
                 </button>
@@ -3195,12 +3292,12 @@ function openCreatePostModal() {
           draftPost.type === 'GIVE HELP' && draftPost.category === 'Food'
             ? `
           <div id="draftFoodSafetyBanner" class="p-3 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 space-y-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
               <div class="min-w-0 flex-1">
                 <div class="text-xs font-extrabold text-emerald-900 dark:text-emerald-100">🍽️ ${escapeHTML(t('foodSafetyBannerTitle'))}</div>
                 <p class="text-[11px] font-semibold text-slate-700 dark:text-slate-200 leading-snug mt-0.5">${escapeHTML(t('foodSafetyBannerHint'))}</p>
               </div>
-              <button type="button" data-action="open-food-safety" data-return-draft="1" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200 text-[11px] font-extrabold hover:bg-emerald-100/70 dark:hover:bg-emerald-900/60 transition shrink-0">
+              <button type="button" data-action="open-food-safety" data-return-draft="1" class="self-start sm:self-auto inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200 text-[11px] font-extrabold hover:bg-emerald-100/70 dark:hover:bg-emerald-900/60 transition shrink-0">
                 🛡️ ${escapeHTML(t('readFoodSafetyRulesBtn'))}
               </button>
             </div>
@@ -3218,8 +3315,8 @@ function openCreatePostModal() {
         ${draftPost.type === 'GIVE HELP' ? `
         <div id="draftPickupTimeSection" class="space-y-2">
           <div class="flex items-center justify-between gap-2 text-[11px] font-extrabold">
-            <span class="text-slate-600 dark:text-slate-300">🕒 ${escapeHTML(t('pickupTimeLabel'))}</span>
-            <span id="draftPickupPreview" class="text-emerald-700 dark:text-emerald-400 truncate">${escapeHTML(buildPickupTimeRange(draftPost.pickupFrom, draftPost.pickupTo) || t('pickupTimePreviewEmpty'))}</span>
+            <span class="text-slate-600 dark:text-slate-300 shrink-0">🕒 ${escapeHTML(t('pickupTimeLabel'))}</span>
+            <span id="draftPickupPreview" class="${isPickupRangeInvalid(draftPost.pickupFrom, draftPost.pickupTo) ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'} truncate">${escapeHTML(isPickupRangeInvalid(draftPost.pickupFrom, draftPost.pickupTo) ? t('pickupTimeInvalidErr') : buildPickupTimeRange(draftPost.pickupFrom, draftPost.pickupTo) || t('pickupTimePreviewEmpty'))}</span>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
@@ -3307,10 +3404,18 @@ async function handleDraftPhotoUpload(ev) {
 async function submitNewFeedPost() {
   syncDraftFormValuesFromDom('feed');
   const isGiveHelp = draftPost.type === 'GIVE HELP';
+  if (isGiveHelp && isPickupRangeInvalid(draftPost.pickupFrom, draftPost.pickupTo)) {
+    showToast(t('pickupTimeInvalidErr'), 'error');
+    return;
+  }
   const pickupRange = isGiveHelp ? buildPickupTimeRange(draftPost.pickupFrom, draftPost.pickupTo) : '';
   const effectiveReason = isGiveHelp ? pickupRange : draftPost.reason.trim();
   if (!draftPost.title.trim() || !effectiveReason) {
-    showToast(isGiveHelp && draftPost.title.trim() ? t('pickupTimeRequiredErr') : t('feedValidationErr'), 'error');
+    if (isGiveHelp) {
+      showToast(draftPost.title.trim() ? t('pickupTimeRequiredErr') : t('giveHelpValidationErr'), 'error');
+    } else {
+      showToast(t('feedValidationErr'), 'error');
+    }
     return;
   }
   if (isGiveHelp && draftPost.category === 'Food' && !draftPost.foodSafetyAccepted) {
@@ -3391,11 +3496,11 @@ function renderCommunityTab(container, isEmbedded = false) {
         ${draftCommunity.image ? `<img src="${escapeHTML(draftCommunity.image)}" alt="Preview" class="w-full h-28 object-cover rounded-2xl" />` : ''}
 
         <div class="flex gap-2">
-          <select id="commCatSel" data-change-action="comm-category" aria-label="${escapeHTML(t('categoryLabel'))}" class="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 text-[11px] font-extrabold border border-slate-200 dark:border-slate-700">
+          <select id="commCatSel" data-change-action="comm-category" aria-label="${escapeHTML(t('categoryLabel'))}" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 text-[11px] font-extrabold border border-slate-200 dark:border-slate-700">
             <option value="Tips & Tricks (Grow Plants)" ${draftCommunity.category === 'Tips & Tricks (Grow Plants)' ? 'selected' : ''}>🌱 ${escapeHTML(t('catTipPlants'))}</option>
             <option value="Knowledge & Experience" ${draftCommunity.category === 'Knowledge & Experience' ? 'selected' : ''}>💡 ${escapeHTML(t('catKnowledgeExp'))}</option>
           </select>
-          <button type="button" data-action="publish-comm-tip" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold">
+          <button type="button" data-action="publish-comm-tip" class="shrink-0 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold">
             ${escapeHTML(t('sharePost'))}
           </button>
         </div>
@@ -3479,7 +3584,7 @@ async function handleCommPhotoUpload(ev) {
   });
 }
 
-async function publishCommunityTip() {
+async function publishCommunityTip(btnEl) {
   const title = draftCommunity.title.trim();
   const text = draftCommunity.text.trim();
   const cat = draftCommunity.category || 'Tips & Tricks (Grow Plants)';
@@ -3487,31 +3592,36 @@ async function publishCommunityTip() {
     showToast('Please enter both title and experience', 'error');
     return;
   }
-  try {
-    const res = await apiRequest('/api/community', {
-      method: 'POST',
-      body: { title, text, category: cat, image: draftCommunity.image }
-    });
-    state.communityPosts = res.communityPosts;
-    state.activityLog = res.activityLog;
-    draftCommunity = { title: '', text: '', category: 'Tips & Tricks (Grow Plants)', image: '' };
-    render();
-    showToast('Shared with Community! 🌱');
-  } catch (err) {
-    showToast(err.message, 'error');
-  }
+  const submitBtn = btnEl || document.querySelector('[data-action="publish-comm-tip"]');
+  await runWithActionLock('publish-comm-tip', submitBtn, async () => {
+    try {
+      const res = await apiRequest('/api/community', {
+        method: 'POST',
+        body: { title, text, category: cat, image: draftCommunity.image }
+      });
+      state.communityPosts = res.communityPosts;
+      state.activityLog = res.activityLog;
+      draftCommunity = { title: '', text: '', category: 'Tips & Tricks (Grow Plants)', image: '' };
+      render();
+      showToast('Shared with Community! 🌱');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
 }
 
-async function deleteCommunityPost(id) {
-  try {
-    const res = await apiRequest(`/api/community/${encodeURIComponent(id)}`, { method: 'DELETE' });
-    state.communityPosts = res.communityPosts;
-    state.activityLog = res.activityLog;
-    render();
-    showToast('Community post deleted', 'info');
-  } catch (err) {
-    showToast(err.message, 'error');
-  }
+async function deleteCommunityPost(id, btnEl) {
+  await runWithActionLock(`delete-comm:${id}`, btnEl, async () => {
+    try {
+      const res = await apiRequest(`/api/community/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      state.communityPosts = res.communityPosts;
+      state.activityLog = res.activityLog;
+      render();
+      showToast('Community post deleted', 'info');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
 }
 
 function openReportConfirmModal(id, kind = 'community') {
@@ -3538,42 +3648,48 @@ function openReportConfirmModal(id, kind = 'community') {
   `);
 }
 
-async function toggleCommThanks(id) {
-  try {
-    const res = await apiRequest(`/api/community/${encodeURIComponent(id)}/thanks`, { method: 'POST' });
-    state.communityPosts = res.communityPosts;
-    render();
-  } catch (err) {
-    showToast(err.message, 'error');
-  }
+async function toggleCommThanks(id, btnEl) {
+  await runWithActionLock(`comm-thanks:${id}`, btnEl, async () => {
+    try {
+      const res = await apiRequest(`/api/community/${encodeURIComponent(id)}/thanks`, { method: 'POST' });
+      state.communityPosts = res.communityPosts;
+      render();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
 }
 
-async function toggleCommRepost(id) {
-  try {
-    const res = await apiRequest(`/api/community/${encodeURIComponent(id)}/repost`, { method: 'POST' });
-    state.communityPosts = res.communityPosts;
-    render();
-  } catch (err) {
-    showToast(err.message, 'error');
-  }
+async function toggleCommRepost(id, btnEl) {
+  await runWithActionLock(`comm-repost:${id}`, btnEl, async () => {
+    try {
+      const res = await apiRequest(`/api/community/${encodeURIComponent(id)}/repost`, { method: 'POST' });
+      state.communityPosts = res.communityPosts;
+      render();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
 }
 
-async function reportPostByKind(id, kind) {
+async function reportPostByKind(id, kind, btnEl) {
   const endpoint =
     kind === 'feed'
       ? appendCoordsQuery(`/api/feed/${encodeURIComponent(id)}/report`)
       : appendCoordsQuery(`/api/community/${encodeURIComponent(id)}/report`);
-  try {
-    const res = await apiRequest(endpoint, { method: 'POST' });
-    state.blockedUsers = res.blockedUsers;
-    state.communityPosts = res.communityPosts;
-    state.feedPosts = res.feedPosts;
-    closeModal();
-    render();
-    showToast(t('reportBlockedToast'), 'info');
-  } catch (err) {
-    showToast(err.message, 'error');
-  }
+  await runWithActionLock(`report:${kind}:${id}`, btnEl, async () => {
+    try {
+      const res = await apiRequest(endpoint, { method: 'POST' });
+      state.blockedUsers = res.blockedUsers;
+      state.communityPosts = res.communityPosts;
+      state.feedPosts = res.feedPosts;
+      closeModal();
+      render();
+      showToast(t('reportBlockedToast'), 'info');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
 }
 
 function openCommCommentsModal(id) {
@@ -3619,38 +3735,51 @@ function openCommCommentsModal(id) {
   `);
 }
 
-async function addCommComment(id) {
+async function addCommComment(id, btnEl) {
   const val = (document.getElementById('commCommentInp')?.value || '').trim();
   if (!val) return;
-  try {
-    const res = await apiRequest(`/api/community/${encodeURIComponent(id)}/comments`, {
-      method: 'POST',
-      body: { text: val }
-    });
-    state.communityPosts = res.communityPosts;
-    render();
-    openCommCommentsModal(id);
-  } catch (err) {
-    showToast(err.message, 'error');
-  }
+  const submitBtn = btnEl || document.querySelector('#modalContent [data-action="add-comm-comment"]');
+  await runWithActionLock(`comm-comment:${id}`, submitBtn, async () => {
+    try {
+      const res = await apiRequest(`/api/community/${encodeURIComponent(id)}/comments`, {
+        method: 'POST',
+        body: { text: val }
+      });
+      state.communityPosts = res.communityPosts;
+      render();
+      if (state.communityPosts.some((p) => p.id === id)) {
+        openCommCommentsModal(id);
+      } else {
+        closeModal();
+      }
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
 }
 
-async function deleteCommComment(postId, commentId) {
-  try {
-    const res = await apiRequest(`/api/community/${encodeURIComponent(postId)}/comments/${encodeURIComponent(commentId)}`, {
-      method: 'DELETE'
-    });
-    state.communityPosts = res.communityPosts;
-    state.activityLog = res.activityLog;
-    render();
-    const overlay = document.getElementById('modalOverlay');
-    if (overlay && !overlay.classList.contains('hidden')) {
-      openCommCommentsModal(postId);
+async function deleteCommComment(postId, commentId, btnEl) {
+  await runWithActionLock(`delete-comm-comment:${postId}:${commentId}`, btnEl, async () => {
+    try {
+      const res = await apiRequest(`/api/community/${encodeURIComponent(postId)}/comments/${encodeURIComponent(commentId)}`, {
+        method: 'DELETE'
+      });
+      state.communityPosts = res.communityPosts;
+      state.activityLog = res.activityLog;
+      render();
+      const overlay = document.getElementById('modalOverlay');
+      if (overlay && !overlay.classList.contains('hidden')) {
+        if (state.communityPosts.some((p) => p.id === postId)) {
+          openCommCommentsModal(postId);
+        } else {
+          closeModal();
+        }
+      }
+      showToast(t('commentDeletedToast'), 'info');
+    } catch (err) {
+      showToast(err.message, 'error');
     }
-    showToast(t('commentDeletedToast'), 'info');
-  } catch (err) {
-    showToast(err.message, 'error');
-  }
+  });
 }
 
 /* =========================================================================
@@ -4082,14 +4211,16 @@ function openDrawer() {
 
 async function setAppLanguage(code) {
   if (!['en', 'hi', 'pa'].includes(code)) return;
+  const wasLoggedIn = state.isLoggedIn;
   state.language = code;
   writeStorage(LANG_PREF_KEY, code);
-  if (state.isLoggedIn) {
+  if (wasLoggedIn) {
     closeDrawer();
   }
   render();
-  if (state.isLoggedIn) {
+  if (wasLoggedIn) {
     await syncServerPreferences({ language: code });
+    if (!state.isLoggedIn) return;
   }
   showToast(t('languageUpdated'));
 }
@@ -4097,6 +4228,7 @@ async function setAppLanguage(code) {
 async function updateRadiusKm(val) {
   state.radiusKm = Number(val);
   await syncServerPreferences({ radiusKm: state.radiusKm });
+  if (!state.isLoggedIn) return;
   render();
 }
 
@@ -4108,6 +4240,7 @@ async function toggleGhostMode() {
     geoRequested = false;
   }
   const ok = await syncServerPreferences({ locationPrivacy: nextLocationPrivacy });
+  if (!state.isLoggedIn) return;
   if (ok && nextLocationPrivacy) {
     requestBrowserLocation(syncResolvedCoords);
   }
@@ -4128,6 +4261,7 @@ async function toggleGhostMode() {
 async function toggleNotifications() {
   state.notificationsEnabled = !state.notificationsEnabled;
   await syncServerPreferences({ notificationsEnabled: state.notificationsEnabled });
+  if (!state.isLoggedIn) return;
   const drawerOverlay = document.getElementById('drawerOverlay');
   if (drawerOverlay && !drawerOverlay.classList.contains('hidden')) {
     openDrawer();
@@ -4244,12 +4378,12 @@ async function deleteUserAccount() {
 
 function openActivityModal() {
   openModal(`
-    <div class="p-5 space-y-3">
-      <div class="flex items-center justify-between">
+    <div class="flex flex-col max-h-full overflow-hidden">
+      <div class="px-5 pt-5 pb-3 flex items-center justify-between shrink-0 border-b border-slate-100 dark:border-slate-800">
         <h3 class="text-base font-extrabold text-slate-900 dark:text-white">📜 ${escapeHTML(t('recentActivity'))}</h3>
         <button type="button" data-action="close-modal" aria-label="Close" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-200">✕</button>
       </div>
-      <div class="max-h-60 overflow-y-auto space-y-2">
+      <div class="p-5 space-y-2 overflow-y-auto flex-1">
         ${
           state.activityLog.length === 0
             ? `<p class="text-xs text-slate-600 dark:text-slate-300 text-center py-3">${escapeHTML(t('emptyActivity'))}</p>`
@@ -4272,21 +4406,21 @@ function openActivityModal() {
 
 function openBlockedModal() {
   openModal(`
-    <div class="p-5 space-y-3">
-      <div class="flex items-center justify-between">
+    <div class="flex flex-col max-h-full overflow-hidden">
+      <div class="px-5 pt-5 pb-3 flex items-center justify-between shrink-0 border-b border-slate-100 dark:border-slate-800">
         <h3 class="text-base font-extrabold text-slate-900 dark:text-white">🚫 ${escapeHTML(t('blockedUsers'))}</h3>
         <button type="button" data-action="close-modal" aria-label="Close" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-200">✕</button>
       </div>
-      <div class="space-y-2">
+      <div class="p-5 space-y-2 overflow-y-auto flex-1">
         ${
           state.blockedUsers.length === 0
             ? `<p class="text-xs text-slate-600 dark:text-slate-300 text-center py-3">${escapeHTML(t('emptyBlocked'))}</p>`
             : state.blockedUsers
                 .map(
                   (u, idx) => `
-          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 flex items-center justify-between text-xs font-bold">
-            <span>${escapeHTML(u)}</span>
-            <button type="button" data-action="unblock-user" data-index="${idx}" class="text-emerald-700 dark:text-emerald-400 font-extrabold">${escapeHTML(t('unblockBtn'))}</button>
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 flex items-center justify-between gap-2 text-xs font-bold">
+            <span class="min-w-0 truncate">${escapeHTML(u)}</span>
+            <button type="button" data-action="unblock-user" data-index="${idx}" class="shrink-0 text-emerald-700 dark:text-emerald-400 font-extrabold">${escapeHTML(t('unblockBtn'))}</button>
           </div>
         `
                 )
@@ -4297,20 +4431,22 @@ function openBlockedModal() {
   `);
 }
 
-async function unblockUserByIndex(idx) {
+async function unblockUserByIndex(idx, btnEl) {
   const name = state.blockedUsers[idx];
   if (!name) return;
-  try {
-    const res = await apiRequest(appendCoordsQuery(`/api/blocks/${encodeURIComponent(name)}`), { method: 'DELETE' });
-    state.blockedUsers = res.blockedUsers;
-    state.feedPosts = res.feedPosts;
-    state.communityPosts = res.communityPosts;
-    openBlockedModal();
-    render();
-    showToast(`Unblocked ${name}`);
-  } catch (err) {
-    showToast(err.message, 'error');
-  }
+  await runWithActionLock(`unblock:${name}`, btnEl, async () => {
+    try {
+      const res = await apiRequest(appendCoordsQuery(`/api/blocks/${encodeURIComponent(name)}`), { method: 'DELETE' });
+      state.blockedUsers = res.blockedUsers;
+      state.feedPosts = res.feedPosts;
+      state.communityPosts = res.communityPosts;
+      openBlockedModal();
+      render();
+      showToast(`Unblocked ${name}`);
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
 }
 
 async function logoutUser() {
@@ -4460,6 +4596,7 @@ function dispatchActionElement(el) {
       break;
     case 'toggle-drawer-theme':
       toggleTheme().then(() => {
+        if (!state.isLoggedIn) return;
         const overlay = document.getElementById('drawerOverlay');
         if (overlay && !overlay.classList.contains('hidden')) {
           openDrawer();
@@ -4538,7 +4675,7 @@ function dispatchActionElement(el) {
       render();
       break;
     case 'delete-feed-post':
-      deleteFeedPost(el.dataset.id);
+      deleteFeedPost(el.dataset.id, el);
       break;
     case 'open-report-feed':
       openReportConfirmModal(el.dataset.id, 'feed');
@@ -4547,19 +4684,19 @@ function dispatchActionElement(el) {
       openReportConfirmModal(el.dataset.id, 'community');
       break;
     case 'confirm-report-post':
-      reportPostByKind(el.dataset.id, el.dataset.kind || 'community');
+      reportPostByKind(el.dataset.id, el.dataset.kind || 'community', el);
       break;
     case 'open-help-modal':
       openHelpModal(el.dataset.id);
       break;
     case 'delete-feed-reply':
-      deleteFeedReply(el.dataset.postId, el.dataset.replyId);
+      deleteFeedReply(el.dataset.postId, el.dataset.replyId, el);
       break;
     case 'toggle-voice-note':
       toggleVoiceNote(el.dataset.id);
       break;
     case 'submit-help-reply':
-      submitHelpReply(el.dataset.id);
+      submitHelpReply(el.dataset.id, el);
       break;
     case 'set-draft-type':
       syncDraftFormValuesFromDom('feed');
@@ -4617,25 +4754,25 @@ function dispatchActionElement(el) {
       render();
       break;
     case 'publish-comm-tip':
-      publishCommunityTip();
+      publishCommunityTip(el);
       break;
     case 'delete-comm-post':
-      deleteCommunityPost(el.dataset.id);
+      deleteCommunityPost(el.dataset.id, el);
       break;
     case 'toggle-comm-thanks':
-      toggleCommThanks(el.dataset.id);
+      toggleCommThanks(el.dataset.id, el);
       break;
     case 'toggle-comm-repost':
-      toggleCommRepost(el.dataset.id);
+      toggleCommRepost(el.dataset.id, el);
       break;
     case 'open-comm-comments':
       openCommCommentsModal(el.dataset.id);
       break;
     case 'add-comm-comment':
-      addCommComment(el.dataset.id);
+      addCommComment(el.dataset.id, el);
       break;
     case 'delete-comm-comment':
-      deleteCommComment(el.dataset.postId, el.dataset.commentId);
+      deleteCommComment(el.dataset.postId, el.dataset.commentId, el);
       break;
     case 'focus-metric':
       focusWellnessMetric(el.dataset.key);
@@ -4689,7 +4826,7 @@ function dispatchActionElement(el) {
       deleteUserAccount();
       break;
     case 'unblock-user':
-      unblockUserByIndex(Number(el.dataset.index));
+      unblockUserByIndex(Number(el.dataset.index), el);
       break;
     default:
       break;

@@ -149,10 +149,19 @@ async function setupBrowserGuards(page, { gsiMode = 'success' } = {}) {
     setGsiMode(nextMode) {
       currentGsiMode = nextMode;
     },
-    async assertClean({ allowGsiAbortConsoleError = false } = {}) {
-      const filteredConsole = allowGsiAbortConsoleError
-        ? consoleErrors.filter((text) => !/Failed to load resource: net::ERR_FAILED/i.test(text))
-        : consoleErrors;
+    async assertClean({ allowGsiAbortConsoleError = false, allowExpected401ConsoleError = false } = {}) {
+      const filteredConsole = consoleErrors.filter((text) => {
+        if (allowGsiAbortConsoleError && /Failed to load resource: net::ERR_FAILED/i.test(text)) {
+          return false;
+        }
+        if (
+          allowExpected401ConsoleError &&
+          /Failed to load resource: the server responded with a status of 401/i.test(text)
+        ) {
+          return false;
+        }
+        return true;
+      });
       expect(filteredConsole, `Unexpected console errors: ${filteredConsole.join(' | ')}`).toEqual([]);
       expect(pageErrors, `Unexpected page errors: ${pageErrors.join(' | ')}`).toEqual([]);
       const cspViolations = await page.evaluate(() => window.__cspViolations || []);
@@ -1353,6 +1362,173 @@ test.describe('5) Food Safety Rules & Sharing Consent Gate', () => {
     await expect(needFoodCard.locator('[data-action="open-food-safety"]')).toHaveCount(0);
 
     await guards.assertClean();
+    await context.close();
+  });
+});
+
+test.describe('6) Bariki #182 Frontend Regressions', () => {
+  test('Pickup Time From >= To validation & preset sync, 320x568 layout/locks, and mid-session 401 drawer close', async ({
+    browser,
+    baseURL
+  }) => {
+    const context = await browser.newContext({ viewport: { width: 320, height: 568 } });
+    const page = await context.newPage();
+    const guards = await setupBrowserGuards(page);
+
+    const { user: mainUser, token: mainToken } = seedUserWithSession({
+      email: 'e2e-bariki-182@example.com',
+      name: 'Bariki Tester',
+      sub: 'sub_e2e_bariki_182',
+      lat: 28.6139,
+      lng: 77.209
+    });
+    ensureUserWellness(db, mainUser.id);
+    seedFeedPost(mainUser, {
+      type: 'NEED',
+      category: 'Water',
+      title: 'Bariki Map Pin Check',
+      reason: 'Need clean drinking water nearby.',
+      lat: 28.6145,
+      lng: 77.2095
+    });
+
+    const { user: peerUser } = seedUserWithSession({
+      email: 'e2e-bariki-peer@example.com',
+      name: 'Neighbor Meera',
+      sub: 'sub_e2e_bariki_peer',
+      lat: 28.614,
+      lng: 77.2092
+    });
+    ensureUserWellness(db, peerUser.id);
+    seedCommunityPost(peerUser, {
+      category: 'Tips & Tricks (Grow Plants)',
+      title: 'Rainwater Barrel Filter',
+      text: 'Use fine mesh over the barrel inlet to keep leaves out.'
+    });
+
+    await context.addCookies([{ name: 'sahwell_token', value: mainToken, url: baseURL }]);
+
+    let postFeedAttempts = 0;
+    page.on('request', (req) => {
+      if (req.url().includes('/api/feed') && req.method() === 'POST') {
+        postFeedAttempts += 1;
+      }
+    });
+
+    await page.goto('/');
+    await expect(page.locator('#headerSyncBtn')).toBeVisible();
+    await assertNoHorizontalOverflow(page, 'Feed 320x568');
+
+    // 1. GIVE HELP Pickup Time rejects From >= To (18:00 -> 09:00 and 12:00 -> 12:00) and manual input clears preset pill
+    await page.locator('[data-action="open-create-post"]').click();
+    await page.locator('[data-action="set-draft-type"][data-type="GIVE HELP"]').click();
+    await page.locator('[data-action="set-draft-category"][data-category="Water"]').click();
+    await page.locator('#draftTitleInp').fill('Extra clean water bottles');
+
+    const morningPreset = page.locator('[data-action="set-pickup-preset"][data-from="09:00"][data-to="12:00"]');
+    await morningPreset.click();
+    await expect(morningPreset).toHaveClass(/bg-emerald-600/);
+
+    await page.locator('#draftPickupFromInp').fill('18:00');
+    await page.locator('#draftPickupToInp').fill('09:00');
+    await expect(morningPreset).not.toHaveClass(/bg-emerald-600/);
+    await expect(page.locator('#draftPickupPreview')).toContainText('Pickup end time must be after start time');
+
+    await page.locator('#submitFeedBtn').click();
+    await expect(page.locator('#toastContainer')).toContainText('Pickup end time must be after start time');
+    expect(postFeedAttempts).toBe(0);
+
+    await page.locator('#draftPickupFromInp').fill('12:00');
+    await page.locator('#draftPickupToInp').fill('12:00');
+    await expect(page.locator('#draftPickupPreview')).toContainText('Pickup end time must be after start time');
+
+    await page.locator('#submitFeedBtn').click();
+    await expect(page.locator('#toastContainer')).toContainText('Pickup end time must be after start time');
+    expect(postFeedAttempts).toBe(0);
+
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#modalOverlay')).toBeHidden();
+
+    // 2. At 320x568: Map radar fits inside #appShell with 0 horizontal overflow
+    await page.locator('[data-action="set-subtab"][data-subtab="map"]').click();
+    const mapRadar = page.locator('#tabContent .aspect-square.rounded-full');
+    await expect(mapRadar).toBeVisible();
+    const shellBox = await page.locator('#appShell').boundingBox();
+    const radarBox = await mapRadar.boundingBox();
+    expect(shellBox).not.toBeNull();
+    expect(radarBox).not.toBeNull();
+    expect(radarBox.width).toBeGreaterThan(200);
+    expect(radarBox.x).toBeGreaterThanOrEqual(shellBox.x);
+    expect(radarBox.x + radarBox.width).toBeLessThanOrEqual(shellBox.x + shellBox.width + 1);
+    await assertNoHorizontalOverflow(page, 'Map radar 320x568');
+
+    // 3. At 320x568: Community Share button stays inside #appShell, and double-clicking Thanks/Repost sends 1 POST each
+    await page.locator('[data-action="set-tab"][data-tab="community"]').click();
+    const shareBtn = page.locator('[data-action="publish-comm-tip"]');
+    await expect(shareBtn).toBeVisible();
+    const shareBox = await shareBtn.boundingBox();
+    expect(shareBox).not.toBeNull();
+    expect(shareBox.x).toBeGreaterThanOrEqual(shellBox.x);
+    expect(shareBox.x + shareBox.width).toBeLessThanOrEqual(shellBox.x + shellBox.width + 1);
+    await assertNoHorizontalOverflow(page, 'Community 320x568');
+
+    let thanksPostCount = 0;
+    let repostPostCount = 0;
+    await page.route('**/api/community/*/thanks', async (route) => {
+      if (route.request().method() === 'POST') {
+        thanksPostCount += 1;
+        await new Promise((resolve) => setTimeout(resolve, 150));
+      }
+      await route.continue();
+    });
+    await page.route('**/api/community/*/repost', async (route) => {
+      if (route.request().method() === 'POST') {
+        repostPostCount += 1;
+        await new Promise((resolve) => setTimeout(resolve, 150));
+      }
+      await route.continue();
+    });
+
+    const peerCard = page.locator('#tabContent article', { hasText: 'Rainwater Barrel Filter' });
+    const thanksBtn = peerCard.locator('[data-action="toggle-comm-thanks"]');
+    const repostBtn = peerCard.locator('[data-action="toggle-comm-repost"]');
+    await expect(thanksBtn).toContainText('(0)');
+    await expect(repostBtn).toContainText('(0)');
+
+    const thanksRespPromise = page.waitForResponse(
+      (res) => res.url().includes('/thanks') && res.request().method() === 'POST'
+    );
+    await thanksBtn.dblclick();
+    expect((await thanksRespPromise).status()).toBe(200);
+    await expect(thanksBtn).toContainText('(1)');
+    expect(thanksPostCount).toBe(1);
+
+    const repostRespPromise = page.waitForResponse(
+      (res) => res.url().includes('/repost') && res.request().method() === 'POST'
+    );
+    await repostBtn.dblclick();
+    expect((await repostRespPromise).status()).toBe(200);
+    await expect(repostBtn).toContainText('(1)');
+    expect(repostPostCount).toBe(1);
+
+    // 4. Mid-session 401 triggered from Menu Drawer closes Drawer cleanly over Login screen
+    await page.locator('[data-action="open-drawer"]').click();
+    await expect(page.locator('#menuDrawer')).toHaveAttribute('aria-hidden', 'false');
+    await expect(page.locator('#drawerNotifToggleBtn')).toBeVisible();
+
+    db.prepare('DELETE FROM sessions WHERE user_id = ?').run(mainUser.id);
+
+    const mid401Promise = page.waitForResponse(
+      (res) => res.url().includes('/api/profile') && res.request().method() === 'PATCH'
+    );
+    await page.locator('#drawerNotifToggleBtn').click();
+    expect((await mid401Promise).status()).toBe(401);
+
+    await expect(page.getByText('Welcome to your 10 km circle')).toBeVisible();
+    await expect(page.locator('#menuDrawer')).toHaveAttribute('aria-hidden', 'true');
+    await expect(page.locator('#drawerOverlay')).toBeHidden();
+
+    await guards.assertClean({ allowExpected401ConsoleError: true });
     await context.close();
   });
 });

@@ -142,7 +142,7 @@ function initDatabase(dbPath) {
       blocked_user_id TEXT NOT NULL DEFAULT '',
       reason TEXT NOT NULL DEFAULT 'Reported by user',
       created_at INTEGER NOT NULL,
-      PRIMARY KEY (user_id, blocked_name)
+      PRIMARY KEY (user_id, blocked_user_id, blocked_name)
     );
   `);
 
@@ -212,26 +212,84 @@ function initDatabase(dbPath) {
 
   db.exec(`
     UPDATE blocked_users
-    SET blocked_user_id = COALESCE((SELECT id FROM users WHERE name = blocked_users.blocked_name LIMIT 1), '')
+    SET blocked_user_id = (
+      SELECT id FROM users
+      WHERE name = blocked_users.blocked_name
+        AND id != blocked_users.user_id
+      LIMIT 1
+    )
     WHERE blocked_user_id = ''
+      AND (
+        SELECT COUNT(*) FROM users
+        WHERE name = blocked_users.blocked_name
+          AND id != blocked_users.user_id
+      ) = 1
+  `);
+
+  const blockedCols = db.prepare('PRAGMA table_info(blocked_users)').all();
+  const blockedUserIdCol = blockedCols.find((col) => col.name === 'blocked_user_id');
+  if (blockedUserIdCol && Number(blockedUserIdCol.pk) === 0) {
+    db.exec('BEGIN IMMEDIATE;');
+    try {
+      db.exec(`
+        CREATE TABLE blocked_users_v2 (
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          blocked_name TEXT NOT NULL,
+          blocked_user_id TEXT NOT NULL DEFAULT '',
+          reason TEXT NOT NULL DEFAULT 'Reported by user',
+          created_at INTEGER NOT NULL,
+          PRIMARY KEY (user_id, blocked_user_id, blocked_name)
+        );
+        INSERT OR IGNORE INTO blocked_users_v2 (user_id, blocked_name, blocked_user_id, reason, created_at)
+        SELECT bu.user_id, bu.blocked_name, COALESCE(bu.blocked_user_id, ''), COALESCE(bu.reason, 'Reported by user'), bu.created_at
+        FROM blocked_users bu
+        WHERE EXISTS (SELECT 1 FROM users u WHERE u.id = bu.user_id);
+        DROP TABLE blocked_users;
+        ALTER TABLE blocked_users_v2 RENAME TO blocked_users;
+      `);
+      db.exec('COMMIT;');
+    } catch (err) {
+      try {
+        db.exec('ROLLBACK;');
+      } catch {}
+      throw err;
+    }
+  }
+
+  db.exec(`
+    DELETE FROM blocked_users
+    WHERE blocked_user_id != ''
+      AND rowid NOT IN (
+        SELECT MAX(rowid) FROM blocked_users
+        WHERE blocked_user_id != ''
+        GROUP BY user_id, blocked_user_id
+      )
   `);
 
   db.exec(`
     CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub_unique ON users(google_sub) WHERE google_sub != '';
+    CREATE INDEX IF NOT EXISTS idx_users_name ON users(name);
     CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
     CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at);
     CREATE INDEX IF NOT EXISTS idx_feed_posts_expires_created ON feed_posts(expires_at, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_feed_posts_user_id ON feed_posts(user_id);
+    CREATE INDEX IF NOT EXISTS idx_feed_posts_image_url ON feed_posts(image_url) WHERE image_url != '';
     CREATE INDEX IF NOT EXISTS idx_feed_replies_post_created ON feed_replies(post_id, created_at ASC);
     CREATE INDEX IF NOT EXISTS idx_feed_replies_user_id ON feed_replies(user_id);
+    CREATE INDEX IF NOT EXISTS idx_feed_replies_audio_url ON feed_replies(audio_url) WHERE audio_url != '';
     CREATE INDEX IF NOT EXISTS idx_community_posts_created ON community_posts(created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_community_posts_user_id ON community_posts(user_id);
+    CREATE INDEX IF NOT EXISTS idx_community_posts_image_url ON community_posts(image_url) WHERE image_url != '';
+    CREATE INDEX IF NOT EXISTS idx_community_thanks_user_id ON community_thanks(user_id);
+    CREATE INDEX IF NOT EXISTS idx_community_reposts_user_id ON community_reposts(user_id);
     CREATE INDEX IF NOT EXISTS idx_community_comments_post_created ON community_comments(post_id, created_at ASC);
     CREATE INDEX IF NOT EXISTS idx_community_comments_user_id ON community_comments(user_id);
     CREATE INDEX IF NOT EXISTS idx_health_history_user_period ON health_history(user_id, period, sort_order ASC);
     CREATE INDEX IF NOT EXISTS idx_health_history_bucket ON health_history(user_id, period, bucket_key);
     CREATE INDEX IF NOT EXISTS idx_activity_logs_user_created ON activity_logs(user_id, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_blocked_users_blocked_user_id ON blocked_users(blocked_user_id);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_blocked_users_user_target ON blocked_users(user_id, blocked_user_id) WHERE blocked_user_id != '';
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_blocked_users_user_name_legacy ON blocked_users(user_id, blocked_name) WHERE blocked_user_id = '';
   `);
 
   return db;

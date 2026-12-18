@@ -10,7 +10,9 @@ const I18N = {
     community: 'Community',
     levels: 'Levels',
     helpNow: 'Help Now',
+    getHelp: 'Get Help',
     sendHelp: 'Send Help',
+    sendRequest: 'Send Request',
     newPost: 'NEW POST',
     sharePost: 'Share',
     healthLevels: 'HEALTH LEVELS',
@@ -151,6 +153,7 @@ const I18N = {
     postBtn: 'Post',
     addCommentPh: 'Add a comment...',
     writeHelpPh: 'Write how you can help...',
+    writeRequestPh: 'Write what you need or pickup note...',
     quickVoiceNote: 'Quick Voice Note',
     micBtn: 'Mic',
     stopSendBtn: 'Stop & Send',
@@ -245,7 +248,9 @@ const I18N = {
     community: 'समुदाय',
     levels: 'स्वास्थ्य स्तर',
     helpNow: 'अभी मदद करें',
+    getHelp: 'मदद लें',
     sendHelp: 'मदद भेजें',
+    sendRequest: 'अनुरोध भेजें',
     newPost: 'नई पोस्ट',
     sharePost: 'साझा करें',
     healthLevels: 'स्वास्थ्य स्तर',
@@ -385,6 +390,7 @@ const I18N = {
     postBtn: 'पोस्ट करें',
     addCommentPh: 'टिप्पणी लिखें...',
     writeHelpPh: 'लिखें कि आप कैसे मदद कर सकते हैं...',
+    writeRequestPh: 'लिखें कि आपको क्या चाहिए या पिकअप समय...',
     quickVoiceNote: 'त्वरित वॉइस नोट',
     micBtn: 'माइक',
     stopSendBtn: 'रोकें व भेजें',
@@ -479,7 +485,9 @@ const I18N = {
     community: 'ਭਾਈਚਾਰਾ',
     levels: 'ਸਿਹਤ ਪੱਧਰ',
     helpNow: 'ਹੁਣੇ ਮਦਦ ਕਰੋ',
+    getHelp: 'ਮਦਦ ਲਓ',
     sendHelp: 'ਮਦਦ ਭੇਜੋ',
+    sendRequest: 'ਬੇਨਤੀ ਭੇਜੋ',
     newPost: 'ਨਵੀਂ ਪੋਸਟ',
     sharePost: 'ਸਾਂਝਾ ਕਰੋ',
     healthLevels: 'ਸਿਹਤ ਪੱਧਰ',
@@ -619,6 +627,7 @@ const I18N = {
     postBtn: 'ਪੋਸਟ ਕਰੋ',
     addCommentPh: 'ਟਿੱਪਣੀ ਲਿਖੋ...',
     writeHelpPh: 'ਲਿਖੋ ਕਿ ਤੁਸੀਂ ਕਿਵੇਂ ਮਦਦ ਕਰ ਸਕਦੇ ਹੋ...',
+    writeRequestPh: 'ਲਿਖੋ ਕਿ ਤੁਹਾਨੂੰ ਕੀ ਚਾਹੀਦਾ ਹੈ ਜਾਂ ਪਿਕਅੱਪ ਸਮਾਂ...',
     quickVoiceNote: 'ਤੁਰੰਤ ਵੌਇਸ ਨੋਟ',
     micBtn: 'ਮਾਈਕ',
     stopSendBtn: 'ਰੋਕੋ ਅਤੇ ਭੇਜੋ',
@@ -2089,7 +2098,7 @@ function renderFeedView(container) {
                     : `<button type="button" data-action="open-report-feed" data-id="${escapeHTML(post.id)}" aria-label="${escapeHTML(t('reportBtn'))}" title="${escapeHTML(t('reportBtn'))}" class="px-2.5 py-2 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-rose-100 hover:text-rose-700 dark:hover:bg-rose-950/60 dark:hover:text-rose-300 transition">🚩</button>`
                 }
                 <button type="button" data-action="open-help-modal" data-id="${escapeHTML(post.id)}" class="px-4 py-2 rounded-full text-xs font-extrabold text-white shadow-sm active:scale-95 transition ${isNeed ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-700 hover:bg-emerald-800'}">
-                  ${escapeHTML(t('helpNow'))}
+                  ${escapeHTML(isNeed ? t('helpNow') : t('getHelp'))}
                 </button>
               </div>
             </div>
@@ -2247,8 +2256,8 @@ function renderMapView(container) {
             <div class="text-xs font-extrabold truncate text-slate-900 dark:text-white">${escapeHTML(selected.title)}</div>
             <div class="text-[11px] text-slate-600 dark:text-slate-300">${escapeHTML(t('byAuthor'))} ${escapeHTML(selected.author)}</div>
           </div>
-          <button type="button" data-action="open-help-modal" data-id="${escapeHTML(selected.id)}" class="shrink-0 px-3.5 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold">
-            ${escapeHTML(t('helpNow'))}
+          <button type="button" data-action="open-help-modal" data-id="${escapeHTML(selected.id)}" class="shrink-0 px-3.5 py-2 rounded-full ${selected.type === 'NEED' ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-700 hover:bg-emerald-800'} text-white text-xs font-extrabold">
+            ${escapeHTML(selected.type === 'NEED' ? t('helpNow') : t('getHelp'))}
           </button>
         </div>
       `
@@ -2383,9 +2392,9 @@ function openHelpModal(postId) {
       </div>
 
       <div class="flex gap-2">
-        <input id="helpReplyInput" type="text" data-enter-action="submit-help-reply" data-id="${escapeHTML(post.id)}" placeholder="${escapeHTML(t('writeHelpPh'))}" class="flex-1 px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold outline-none border border-slate-200 dark:border-slate-700" />
-        <button type="button" data-action="submit-help-reply" data-id="${escapeHTML(post.id)}" class="px-4 py-2.5 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold">
-          ${escapeHTML(t('sendHelp'))}
+        <input id="helpReplyInput" type="text" data-enter-action="submit-help-reply" data-id="${escapeHTML(post.id)}" placeholder="${escapeHTML(post.type === 'NEED' ? t('writeHelpPh') : t('writeRequestPh'))}" class="flex-1 px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold outline-none border border-slate-200 dark:border-slate-700" />
+        <button type="button" data-action="submit-help-reply" data-id="${escapeHTML(post.id)}" class="px-4 py-2.5 rounded-2xl ${post.type === 'NEED' ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-700 hover:bg-emerald-800'} text-white text-xs font-extrabold">
+          ${escapeHTML(post.type === 'NEED' ? t('sendHelp') : t('sendRequest'))}
         </button>
       </div>
     </div>

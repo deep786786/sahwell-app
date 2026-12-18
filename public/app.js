@@ -2236,8 +2236,8 @@ function renderMapView(container) {
             const badge = getCategoryBadge(p.category);
             const isSel = selected && selected.id === p.id;
             return `
-            <button type="button" data-action="select-map-pin" data-id="${escapeHTML(p.id)}" aria-label="${escapeHTML(p.title)} (${p.distance} ${escapeHTML(t('km'))})" style="left:${p.dispX}%; top:${p.dispY}%;" class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center z-20 transition-transform ${isSel ? 'scale-[1.15]' : 'hover:scale-110'}">
-              <div style="background:${badge.pinBg};" class="w-8 h-8 rounded-full text-white flex items-center justify-center text-sm border-2 border-white shadow-md">
+            <button type="button" data-action="select-map-pin" data-id="${escapeHTML(p.id)}" aria-label="${p.distance} ${escapeHTML(t('km'))} - ${escapeHTML(p.title)}" style="left:${p.dispX}%; top:${p.dispY}%;" class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center z-20 transition-transform ${isSel ? 'scale-[1.15]' : 'hover:scale-110'}">
+              <div style="background:${badge.pinBg};" aria-hidden="true" class="w-8 h-8 rounded-full text-white flex items-center justify-center text-sm border-2 border-white shadow-md">
                 ${badge.icon}
               </div>
               <span class="text-[9px] font-extrabold bg-white/95 dark:bg-slate-800/95 text-slate-800 dark:text-slate-100 px-1.5 rounded-md mt-0.5 shadow-xs">${p.distance} ${escapeHTML(t('km'))}</span>
@@ -4208,6 +4208,7 @@ function openDrawer() {
     </div>
   `;
 
+  drawer.inert = false;
   drawer.setAttribute('aria-hidden', 'false');
   overlay.classList.remove('hidden');
   drawerOpenRaf = requestAnimationFrame(() => {
@@ -4285,8 +4286,18 @@ function closeDrawer() {
   const overlay = document.getElementById('drawerOverlay');
   const drawer = document.getElementById('menuDrawer');
   if (drawer) {
+    if (drawer.contains(document.activeElement) && typeof document.activeElement.blur === 'function') {
+      document.activeElement.blur();
+    }
+    drawer.inert = true;
     drawer.classList.add('-translate-x-full');
     drawer.setAttribute('aria-hidden', 'true');
+    const modalEl = document.getElementById('modalOverlay');
+    const modalOpen = modalEl && !modalEl.classList.contains('hidden');
+    const triggerBtn = !modalOpen && state.isLoggedIn ? document.querySelector('[data-action="open-drawer"]') : null;
+    if (triggerBtn && typeof triggerBtn.focus === 'function') {
+      triggerBtn.focus();
+    }
   }
   drawerCloseTimer = setTimeout(() => {
     drawerCloseTimer = null;

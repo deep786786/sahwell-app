@@ -2081,25 +2081,27 @@ function renderFeedView(container) {
 
             ${post.image ? `<img src="${escapeHTML(post.image)}" alt="Post media" class="w-full h-36 object-cover rounded-2xl border border-slate-100 dark:border-slate-700" />` : ''}
 
-            <div class="pt-2 border-t border-slate-100 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
-              <div class="min-w-0 flex-1">
-                <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100 truncate">${escapeHTML(post.author)}</div>
-                <div class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">📍 ${escapeHTML(distLabel)} • ${post.replies.length} ${escapeHTML(replyWord)}</div>
+            <div class="pt-2.5 border-t border-slate-100 dark:border-slate-700 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
+                <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100 truncate min-w-0">${escapeHTML(post.author)}</div>
+                <div class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 shrink-0">📍 ${escapeHTML(distLabel)} • ${post.replies.length} ${escapeHTML(replyWord)}</div>
               </div>
-              <div class="flex flex-wrap items-center justify-end gap-1.5 shrink-0 max-w-full">
+              <div class="flex flex-wrap items-center justify-between gap-1.5">
                 ${
                   post.type === 'GIVE HELP' && post.category === 'Food'
-                    ? `<button type="button" data-action="open-food-safety" class="px-2.5 py-2 rounded-full text-[11px] font-extrabold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition whitespace-nowrap">🛡️ ${escapeHTML(t('foodSafetyPill'))}</button>`
+                    ? `<button type="button" data-action="open-food-safety" class="px-2.5 py-1.5 rounded-full text-[11px] font-extrabold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition whitespace-nowrap">🛡️ ${escapeHTML(t('foodSafetyPill'))}</button>`
                     : ''
                 }
-                ${
-                  post.isOwner
-                    ? `<button type="button" data-action="delete-feed-post" data-id="${escapeHTML(post.id)}" class="px-3 py-2 rounded-full text-xs font-extrabold bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-rose-100 hover:text-rose-700 transition">${escapeHTML(t('resolveBtn'))}</button>`
-                    : `<button type="button" data-action="open-report-feed" data-id="${escapeHTML(post.id)}" aria-label="${escapeHTML(t('reportBtn'))}" title="${escapeHTML(t('reportBtn'))}" class="px-2.5 py-2 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-rose-100 hover:text-rose-700 dark:hover:bg-rose-950/60 dark:hover:text-rose-300 transition">🚩</button>`
-                }
-                <button type="button" data-action="open-help-modal" data-id="${escapeHTML(post.id)}" class="px-4 py-2 rounded-full text-xs font-extrabold text-white shadow-sm active:scale-95 transition ${isNeed ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-700 hover:bg-emerald-800'}">
-                  ${escapeHTML(isNeed ? t('helpNow') : t('getHelp'))}
-                </button>
+                <div class="flex flex-wrap items-center justify-end gap-1.5 ml-auto">
+                  ${
+                    post.isOwner
+                      ? `<button type="button" data-action="delete-feed-post" data-id="${escapeHTML(post.id)}" class="px-3 py-1.5 rounded-full text-xs font-extrabold bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-rose-100 hover:text-rose-700 transition whitespace-nowrap">${escapeHTML(t('resolveBtn'))}</button>`
+                      : `<button type="button" data-action="open-report-feed" data-id="${escapeHTML(post.id)}" aria-label="${escapeHTML(t('reportBtn'))}" title="${escapeHTML(t('reportBtn'))}" class="px-2.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-rose-100 hover:text-rose-700 dark:hover:bg-rose-950/60 dark:hover:text-rose-300 transition">🚩</button>`
+                  }
+                  <button type="button" data-action="open-help-modal" data-id="${escapeHTML(post.id)}" class="px-4 py-1.5 rounded-full text-xs font-extrabold text-white shadow-sm active:scale-95 transition whitespace-nowrap ${isNeed ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-700 hover:bg-emerald-800'}">
+                    ${escapeHTML(isNeed ? t('helpNow') : t('getHelp'))}
+                  </button>
+                </div>
               </div>
             </div>
           </article>

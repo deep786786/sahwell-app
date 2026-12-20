@@ -3,12 +3,20 @@
   "name": "Sahwell — Help Nearby & Health Levels",
   "short_name": "Sahwell",
   "description": "Hyper-local community help within 10 km, tips sharing, and 6-pillar holistic wellness tracking.",
+  "lang": "en",
+  "dir": "ltr",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
   "background_color": "#FAF9F6",
   "theme_color": "#10B981",
+  "categories": ["social", "lifestyle", "health"],
+  "prefer_related_applications": false,
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  },
   "icons": [
     {
       "src": "/icons/icon-192.png",
@@ -39,6 +47,77 @@
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Nearby Help Feed",
+      "short_name": "Nearby",
+      "description": "Browse 24-hour local help requests and offers",
+      "url": "/?tab=home&subtab=feed",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "10 km Map",
+      "short_name": "Map",
+      "description": "View active local help pins on the 10 km radar",
+      "url": "/?tab=home&subtab=map",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Health Levels",
+      "short_name": "Levels",
+      "description": "Check in on your 6-pillar wellness score",
+      "url": "/?tab=levels",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshots/feed-mobile.png",
+      "sizes": "375x812",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Nearby Help Feed with Pickup Times and Food Safety"
+    },
+    {
+      "src": "/screenshots/map-mobile.png",
+      "sizes": "375x812",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "10 km Nearby Radar Map"
+    },
+    {
+      "src": "/screenshots/levels-mobile.png",
+      "sizes": "375x812",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "6-Pillar Holistic Health Levels"
+    },
+    {
+      "src": "/screenshots/feed-desktop.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Sahwell Desktop Feed View"
     }
   ]
 }

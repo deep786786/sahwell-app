@@ -607,8 +607,21 @@ test('Sahwell full-stack API flow', async (t) => {
     const man = await manRes.json();
     assert.equal(man.short_name, 'Sahwell');
     assert.equal(man.display, 'standalone');
+    assert.equal(man.lang, 'en');
+    assert.equal(man.dir, 'ltr');
+    assert.equal(man.prefer_related_applications, false);
+    assert.ok(Array.isArray(man.categories) && man.categories.length >= 2);
+    assert.ok(Array.isArray(man.display_override) && man.display_override.includes('standalone'));
+    assert.equal(man.launch_handler?.client_mode, 'navigate-existing');
+    assert.ok(Array.isArray(man.shortcuts) && man.shortcuts.length >= 3);
+    assert.ok(Array.isArray(man.screenshots) && man.screenshots.length >= 4);
     assert.ok(man.icons.some((i) => i.sizes === '192x192'));
     assert.ok(man.icons.some((i) => i.sizes === '512x512'));
+    for (const shot of man.screenshots) {
+      const shotRes = await fetch(`${srv.baseUrl}${shot.src}`);
+      assert.equal(shotRes.status, 200);
+      assert.match(shotRes.headers.get('content-type') || '', /^image\/png/);
+    }
 
     const swRes = await fetch(`${srv.baseUrl}/sw.js`);
     assert.equal(swRes.status, 200);

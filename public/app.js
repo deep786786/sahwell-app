@@ -4996,6 +4996,15 @@ async function bootSahwellApp() {
 
   if (sessionResult && sessionResult.authenticated) {
     hydrateFromServer(sessionResult);
+    const launchParams = new URLSearchParams(window.location.search);
+    const launchTab = launchParams.get('tab');
+    const launchSubtab = launchParams.get('subtab');
+    if (launchTab === 'home' || launchTab === 'community' || launchTab === 'levels') {
+      state.activeTab = launchTab;
+      if (launchTab === 'home' && (launchSubtab === 'feed' || launchSubtab === 'map')) {
+        state.homeSubTab = launchSubtab;
+      }
+    }
     state.isLoggedIn = true;
     state.isBooting = false;
     state.screen = 'main';

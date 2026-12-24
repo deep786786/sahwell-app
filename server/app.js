@@ -82,6 +82,24 @@ const FALLBACK_PRIVACY_HTML = `<!DOCTYPE html>
 </body>
 </html>`;
 
+const FALLBACK_TERMS_HTML = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sahwell Terms of Service</title>
+</head>
+<body style="font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; color: #0f172a;">
+  <h1>Sahwell Terms of Service</h1>
+  <p>By using Sahwell, you agree to participate respectfully in hyper-local mutual aid, community wisdom sharing, and personal wellness tracking.</p>
+  <ul>
+    <li><strong>Eligibility &amp; Community Rules:</strong> Sahwell is for adults (18+). Members must post accurate, lawful content and may report or block abusive activity.</li>
+    <li><strong>Food Safety Rules:</strong> Contributors offering food must follow in-app food safety standards, allergen transparency, and safe storage rules. Sahwell does not inspect or guarantee shared items.</li>
+    <li><strong>Non-Medical Wellness Disclaimer:</strong> Wellness levels and streaks are for general personal fitness and relaxation only and do not constitute medical advice.</li>
+  </ul>
+</body>
+</html>`;
+
 function safeString(val) {
   return typeof val === 'string' ? val : '';
 }
@@ -566,6 +584,15 @@ function createApp(options = {}) {
       return res.sendFile(privacyPath);
     }
     return res.status(200).type('html').send(FALLBACK_PRIVACY_HTML);
+  });
+
+  // Play Store Terms of Service (serves public/terms.html if present, or safe fallback)
+  app.get('/terms', (req, res) => {
+    const termsPath = path.join(publicDir, 'terms.html');
+    if (fs.existsSync(termsPath)) {
+      return res.sendFile(termsPath);
+    }
+    return res.status(200).type('html').send(FALLBACK_TERMS_HTML);
   });
 
   // Android Digital Asset Links for Play Store TWA verification

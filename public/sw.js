@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sahwell-pwa-v18';
+const CACHE_NAME = 'sahwell-pwa-v19';
 const APP_SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -7,6 +7,7 @@ const APP_SHELL_ASSETS = [
   '/manifest.webmanifest',
   '/privacy.html',
   '/terms.html',
+  '/child-safety.html',
   '/offline.html',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
@@ -86,6 +87,14 @@ self.addEventListener('fetch', (event) => {
               Response.error()
             );
           }
+          if (url.pathname === '/child-safety' || url.pathname === '/child-safety.html') {
+            return (
+              (await caches.match('/child-safety')) ||
+              (await caches.match('/child-safety.html')) ||
+              (await caches.match('/offline.html')) ||
+              Response.error()
+            );
+          }
           return (await caches.match('/offline.html')) || (await caches.match('/')) || Response.error();
         })
     );
@@ -99,7 +108,9 @@ self.addEventListener('fetch', (event) => {
     url.pathname === '/privacy' ||
     url.pathname === '/privacy.html' ||
     url.pathname === '/terms' ||
-    url.pathname === '/terms.html'
+    url.pathname === '/terms.html' ||
+    url.pathname === '/child-safety' ||
+    url.pathname === '/child-safety.html'
   ) {
     event.respondWith(
       fetch(req)
@@ -121,6 +132,9 @@ self.addEventListener('fetch', (event) => {
           }
           if (url.pathname === '/terms') {
             return (await caches.match('/terms.html')) || Response.error();
+          }
+          if (url.pathname === '/child-safety') {
+            return (await caches.match('/child-safety.html')) || Response.error();
           }
           return Response.error();
         })

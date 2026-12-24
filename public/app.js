@@ -75,6 +75,7 @@ const I18N = {
     ghostModeDesc: 'Hide approximate coordinates from profile & new posts',
     notifications: 'Notifications',
     privacyPolicy: 'Privacy Policy',
+    termsOfService: 'Terms of Service',
     replySingular: 'reply',
     replyPlural: 'replies',
     emptyFeedTitle: 'Your neighborhood circle is quiet right now',
@@ -313,6 +314,7 @@ const I18N = {
     ghostModeDesc: 'प्रोफ़ाइल और नई पोस्ट से अनुमानित स्थान छिपाएं',
     notifications: 'सूचनाएं',
     privacyPolicy: 'गोपनीयता नीति',
+    termsOfService: 'सेवा की शर्तें',
     replySingular: 'जवाब',
     replyPlural: 'जवाब',
     emptyFeedTitle: 'आपका पड़ोस दायरा अभी शांत है',
@@ -550,6 +552,7 @@ const I18N = {
     ghostModeDesc: 'ਪ੍ਰੋਫਾਈਲ ਅਤੇ ਨਵੀਆਂ ਪੋਸਟਾਂ ਤੋਂ ਅੰਦਾਜ਼ਨ ਟਿਕਾਣਾ ਲੁਕਾਓ',
     notifications: 'ਸੂਚਨਾਵਾਂ',
     privacyPolicy: 'ਗੋਪਨੀਯਤਾ ਨੀਤੀ',
+    termsOfService: 'ਸੇਵਾ ਦੀਆਂ ਸ਼ਰਤਾਂ',
     replySingular: 'ਜਵਾਬ',
     replyPlural: 'ਜਵਾਬ',
     emptyFeedTitle: 'ਤੁਹਾਡਾ ਗੁਆਂਢੀ ਘੇਰਾ ਇਸ ਵੇਲੇ ਸ਼ਾਂਤ ਹੈ',
@@ -1728,6 +1731,10 @@ function renderLogin(root) {
           ${escapeHTML(t('loginPrivacyFooter'))} •
           <a href="/privacy" class="underline text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 font-bold">
             ${escapeHTML(t('privacyPolicy'))}
+          </a>
+          •
+          <a href="/terms" class="underline text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 font-bold">
+            ${escapeHTML(t('termsOfService'))}
           </a>
         </p>
       </div>
@@ -4192,6 +4199,9 @@ function openDrawer() {
 
       <a href="/privacy" class="w-full p-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between text-xs font-extrabold text-slate-800 dark:text-slate-100">
         <span>🔒 ${escapeHTML(t('privacyPolicy'))}</span><span class="text-slate-600 dark:text-slate-300">›</span>
+      </a>
+      <a href="/terms" class="w-full p-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between text-xs font-extrabold text-slate-800 dark:text-slate-100">
+        <span>📜 ${escapeHTML(t('termsOfService'))}</span><span class="text-slate-600 dark:text-slate-300">›</span>
       </a>
 
       ${

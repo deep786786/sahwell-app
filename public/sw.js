@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sahwell-pwa-v17';
+const CACHE_NAME = 'sahwell-pwa-v18';
 const APP_SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -6,6 +6,7 @@ const APP_SHELL_ASSETS = [
   '/styles.css',
   '/manifest.webmanifest',
   '/privacy.html',
+  '/terms.html',
   '/offline.html',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
@@ -77,6 +78,14 @@ self.addEventListener('fetch', (event) => {
               Response.error()
             );
           }
+          if (url.pathname === '/terms' || url.pathname === '/terms.html') {
+            return (
+              (await caches.match('/terms')) ||
+              (await caches.match('/terms.html')) ||
+              (await caches.match('/offline.html')) ||
+              Response.error()
+            );
+          }
           return (await caches.match('/offline.html')) || (await caches.match('/')) || Response.error();
         })
     );
@@ -88,7 +97,9 @@ self.addEventListener('fetch', (event) => {
     url.pathname === '/index.html' ||
     url.pathname === '/styles.css' ||
     url.pathname === '/privacy' ||
-    url.pathname === '/privacy.html'
+    url.pathname === '/privacy.html' ||
+    url.pathname === '/terms' ||
+    url.pathname === '/terms.html'
   ) {
     event.respondWith(
       fetch(req)
@@ -107,6 +118,9 @@ self.addEventListener('fetch', (event) => {
           if (cached) return cached;
           if (url.pathname === '/privacy') {
             return (await caches.match('/privacy.html')) || Response.error();
+          }
+          if (url.pathname === '/terms') {
+            return (await caches.match('/terms.html')) || Response.error();
           }
           return Response.error();
         })

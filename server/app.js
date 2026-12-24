@@ -100,6 +100,24 @@ const FALLBACK_TERMS_HTML = `<!DOCTYPE html>
 </body>
 </html>`;
 
+const FALLBACK_CHILD_SAFETY_HTML = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sahwell Child Safety Standards</title>
+</head>
+<body style="font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; color: #0f172a;">
+  <h1>Sahwell Child Safety Standards</h1>
+  <p>Sahwell maintains zero tolerance for Child Sexual Abuse and Exploitation (CSAE) and Child Sexual Abuse Material (CSAM) across its platform (com.sahwell.app).</p>
+  <ul>
+    <li><strong>Age &amp; Conduct:</strong> Sahwell is strictly for adults (18+). Any CSAE, CSAM, grooming, or child endangerment results in immediate content removal and account termination.</li>
+    <li><strong>In-App Reporting:</strong> Users can report posts and block abusive accounts directly inside Nearby Feed and Community.</li>
+    <li><strong>Authority Reporting &amp; Contact:</strong> Confirmed CSAM is reported to relevant national/regional authorities. Child safety inquiries: deepraj786poot@gmail.com.</li>
+  </ul>
+</body>
+</html>`;
+
 function safeString(val) {
   return typeof val === 'string' ? val : '';
 }
@@ -593,6 +611,15 @@ function createApp(options = {}) {
       return res.sendFile(termsPath);
     }
     return res.status(200).type('html').send(FALLBACK_TERMS_HTML);
+  });
+
+  // Play Store Child Safety Standards / CSAE Policy (serves public/child-safety.html or fallback)
+  app.get('/child-safety', (req, res) => {
+    const safetyPath = path.join(publicDir, 'child-safety.html');
+    if (fs.existsSync(safetyPath)) {
+      return res.sendFile(safetyPath);
+    }
+    return res.status(200).type('html').send(FALLBACK_CHILD_SAFETY_HTML);
   });
 
   // Android Digital Asset Links for Play Store TWA verification

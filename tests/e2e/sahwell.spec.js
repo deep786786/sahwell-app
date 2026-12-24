@@ -406,6 +406,14 @@ test.describe('1) Unauth & Login UX', () => {
     await expect(page.getByRole('heading', { name: 'Sahwell Terms of Service' })).toBeVisible();
     await expect(page.getByText('3. Food Sharing & Food Safety Rules')).toBeVisible();
     await expect(page.getByText('5. Wellness Levels (Non-Medical Disclaimer)')).toBeVisible();
+    await assertZeroInlineHandlersAndScripts(page);
+
+    // Follow footer link from /terms to /child-safety and verify CSAE page
+    await page.locator('footer a[href="/child-safety"]').click();
+    await expect(page).toHaveURL(`${baseURL}/child-safety`);
+    await expect(page.getByRole('heading', { name: 'Sahwell Child Safety Standards' })).toBeVisible();
+    await expect(page.getByText('1. Zero Tolerance Against CSAE & CSAM')).toBeVisible();
+    await expect(page.getByText('4. Designated Child Safety Contact')).toBeVisible();
 
     // /.well-known/assetlinks.json returns valid Digital Asset Links JSON
     const assetRes = await request.get('/.well-known/assetlinks.json');

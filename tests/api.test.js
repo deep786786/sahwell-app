@@ -1381,6 +1381,13 @@ test('Sahwell full-stack API flow', async (t) => {
     assert.match(termsHtml, /Sahwell Terms of Service/i);
     assert.match(termsHtml, /Food Safety Rules/i);
 
+    const safetyRes = await fetch(`${srv.baseUrl}/child-safety`);
+    assert.equal(safetyRes.status, 200);
+    assert.match(safetyRes.headers.get('content-type') || '', /text\/html/);
+    const safetyHtml = await safetyRes.text();
+    assert.match(safetyHtml, /Sahwell Child Safety Standards/i);
+    assert.match(safetyHtml, /CSAE/i);
+
     const prevPkg = process.env.ANDROID_PACKAGE_NAME;
     const prevFp = process.env.ANDROID_SHA256_FINGERPRINTS;
     delete process.env.ANDROID_PACKAGE_NAME;

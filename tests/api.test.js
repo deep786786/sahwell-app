@@ -1367,12 +1367,19 @@ test('Sahwell full-stack API flow', async (t) => {
   });
 
   await t.test('Wave 2 security & routes: reply/comment deletes, logout-all, Ghost Mode, CSRF, privacy, assetlinks, and DELETE /api/profile cascade', async () => {
-    // 1. Play Store privacy & Digital Asset Links routes
+    // 1. Play Store privacy, terms & Digital Asset Links routes
     const privRes = await fetch(`${srv.baseUrl}/privacy`);
     assert.equal(privRes.status, 200);
     assert.match(privRes.headers.get('content-type') || '', /text\/html/);
     const privHtml = await privRes.text();
     assert.match(privHtml, /Privacy Policy/i);
+
+    const termsRes = await fetch(`${srv.baseUrl}/terms`);
+    assert.equal(termsRes.status, 200);
+    assert.match(termsRes.headers.get('content-type') || '', /text\/html/);
+    const termsHtml = await termsRes.text();
+    assert.match(termsHtml, /Sahwell Terms of Service/i);
+    assert.match(termsHtml, /Food Safety Rules/i);
 
     const prevPkg = process.env.ANDROID_PACKAGE_NAME;
     const prevFp = process.env.ANDROID_SHA256_FINGERPRINTS;

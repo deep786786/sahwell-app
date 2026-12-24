@@ -394,6 +394,18 @@ test.describe('1) Unauth & Login UX', () => {
     await expect(page.getByRole('heading', { name: 'Sahwell Privacy Policy' })).toBeVisible();
     await expect(page.getByText('1. Account & Google Sign-In Data')).toBeVisible();
     await expect(page.getByText('5. Session Control & Deleting Your Account')).toBeVisible();
+    await assertZeroInlineHandlersAndScripts(page);
+
+    // Return to login screen via Back to App and verify /terms link + page
+    await page.locator('a[href="/"]').click();
+    await expect(page.getByText('Welcome to your 10 km circle')).toBeVisible();
+    const termsLink = page.locator('#viewRoot a[href="/terms"]');
+    await expect(termsLink).toBeVisible();
+    await termsLink.click();
+    await expect(page).toHaveURL(`${baseURL}/terms`);
+    await expect(page.getByRole('heading', { name: 'Sahwell Terms of Service' })).toBeVisible();
+    await expect(page.getByText('3. Food Sharing & Food Safety Rules')).toBeVisible();
+    await expect(page.getByText('5. Wellness Levels (Non-Medical Disclaimer)')).toBeVisible();
 
     // /.well-known/assetlinks.json returns valid Digital Asset Links JSON
     const assetRes = await request.get('/.well-known/assetlinks.json');
@@ -1302,14 +1314,20 @@ test.describe('5) Food Safety Rules & Sharing Consent Gate', () => {
     expect(postFeedAttempts).toBe(1);
     await expect(page.locator('#modalOverlay')).toBeHidden();
 
-    // 4. Verify Pickup Time & "🛡️ Food Safety" pill on GIVE HELP Food feed card (and absent on non-Food card) + overflow
+    // 4. Verify Pickup Time, Get Help vs Help Now labels, & "🛡️ Food Safety" pill on GIVE HELP Food feed card (and absent on non-Food card) + overflow
     const waterCard = page.locator('#tabContent article', { hasText: 'Need clean drinking water' });
     await expect(waterCard).toBeVisible();
     await expect(waterCard.locator('[data-action="open-food-safety"]')).toHaveCount(0);
+    await expect(waterCard.locator('[data-action="open-help-modal"]')).toHaveText('Help Now');
 
     const foodCard = page.locator('#tabContent article', { hasText: giveFoodTitle });
     await expect(foodCard).toBeVisible();
     await expect(foodCard).toContainText('Pickup Time: 10:00 AM to 6:00 PM');
+    await expect(foodCard.locator('[data-action="open-help-modal"]')).toHaveText('Get Help');
+    await foodCard.locator('[data-action="open-help-modal"]').click();
+    await expect(page.locator('#modalContent [data-action="submit-help-reply"]')).toHaveText('Send Request');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#modalOverlay')).toBeHidden();
     const cardFoodSafetyPill = foodCard.locator('[data-action="open-food-safety"]');
     await expect(cardFoodSafetyPill).toBeVisible();
     await expect(cardFoodSafetyPill).toContainText('Food Safety');

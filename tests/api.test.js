@@ -107,10 +107,12 @@ function installMockGoogleTokenInfo(clientId) {
       if (tokenVal.startsWith('valid:')) {
         const [, email, ...nameParts] = tokenVal.split(':');
         const name = nameParts.join(':');
+        const deterministicSub = `sub_${crypto.createHash('sha256').update(String(email || '').toLowerCase()).digest('hex').slice(0, 12)}`;
         return new Response(
           JSON.stringify({
             aud: clientId,
             iss: 'https://accounts.google.com',
+            sub: deterministicSub,
             email,
             name: name || undefined,
             email_verified: 'true',
@@ -405,8 +407,8 @@ test('Sahwell full-stack API flow', async (t) => {
     });
     assert.equal(okProf.status, 200);
     assert.equal(okProf.data.user.location, '');
-    assert.equal(okProf.data.user.lat, viewerLat);
-    assert.equal(okProf.data.user.lng, viewerLng);
+    assert.equal(okProf.data.user.lat, 30.34);
+    assert.equal(okProf.data.user.lng, 76.3875);
     const farViaProfile = okProf.data.feedPosts.find((p) => p.title === 'Far GPS Post');
     assert.ok(farViaProfile);
     assert.ok(farViaProfile.distance >= 7.5 && farViaProfile.distance <= 8.5);
@@ -2295,4 +2297,271 @@ test('Bariki #183 regressions: ID-based shared-name blocks, CSRF Host spoofing, 
   assert.equal(fs.existsSync(orphanOldPath), false, 'unreferenced >24h upload should be deleted');
   assert.equal(fs.existsSync(orphanRecentPath), true, 'recent unreferenced upload should be kept');
   assert.equal(fs.existsSync(referencedOldPath), true, 'referenced >24h upload should be kept');
+});
+
+test('SW-01..SW-06 & SW-13 minimal security and compliance regressions', async (t) => {
+  const srv = await startTestServer();
+  const prevClientId = process.env.GOOGLE_CLIENT_ID;
+  const prevAdminKey = process.env.ADMIN_API_KEY;
+  const origFetch = global.fetch;
+  const testClientId = 'test-sw-regressions.apps.googleusercontent.com';
+  process.env.GOOGLE_CLIENT_ID = testClientId;
+  delete process.env.ADMIN_API_KEY;
+
+  t.after(async () => {
+    global.fetch = origFetch;
+    if (prevClientId === undefined) delete process.env.GOOGLE_CLIENT_ID;
+    else process.env.GOOGLE_CLIENT_ID = prevClientId;
+    if (prevAdminKey === undefined) delete process.env.ADMIN_API_KEY;
+    else process.env.ADMIN_API_KEY = prevAdminKey;
+    await srv.close();
+  });
+
+  global.fetch = async (url, init) => {
+    if (String(url).startsWith('https://oauth2.googleapis.com/tokeninfo')) {
+      const tokenVal = decodeURIComponent(String(url).split('id_token=')[1] || '');
+      const futureExp = String(Math.floor(Date.now() / 1000) + 3600);
+      if (tokenVal === 'no_sub_tok') {
+        return new Response(
+          JSON.stringify({
+            aud: testClientId,
+            iss: 'https://accounts.google.com',
+            email: 'nosub@gmail.com',
+            email_verified: 'true',
+            exp: futureExp
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (tokenVal.startsWith('subtok:')) {
+        const [, sub, email, ...nameParts] = tokenVal.split(':');
+        return new Response(
+          JSON.stringify({
+            aud: testClientId,
+            iss: 'https://accounts.google.com',
+            sub,
+            email,
+            name: nameParts.join(':') || 'User',
+            email_verified: 'true',
+            exp: futureExp
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response('{}', { status: 400 });
+    }
+    return origFetch(url, init);
+  };
+
+  // SW-13: missing sub -> 401; email collision with mismatched google_sub -> 409
+  const missingSubRes = await reqJson(srv.baseUrl, '/api/auth/google', {
+    method: 'POST',
+    body: { idToken: 'no_sub_tok' }
+  });
+  assert.equal(missingSubRes.status, 401);
+
+  const authA = await reqJson(srv.baseUrl, '/api/auth/google', {
+    method: 'POST',
+    body: { idToken: 'subtok:sub_owner_a:owner-a@gmail.com:Owner A' }
+  });
+  assert.equal(authA.status, 200);
+  const authB = await reqJson(srv.baseUrl, '/api/auth/google', {
+    method: 'POST',
+    body: { idToken: 'subtok:sub_user_b:user-b@gmail.com:User B' }
+  });
+  assert.equal(authB.status, 200);
+
+  const collisionRes = await reqJson(srv.baseUrl, '/api/auth/google', {
+    method: 'POST',
+    body: { idToken: 'subtok:sub_attacker_x:owner-a@gmail.com:Attacker' }
+  });
+  assert.equal(collisionRes.status, 409);
+
+  // SW-04: pre-auth POST /api/uploads with >6 MB JSON body returns 401 before parsing
+  const largePayload = `{"dataUrl":"${'A'.repeat(6 * 1024 * 1024 + 1024)}"}`;
+  const preAuthUploadRes = await fetch(`${srv.baseUrl}/api/uploads`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: largePayload
+  });
+  assert.equal(preAuthUploadRes.status, 401);
+
+  // SW-03: /uploads/ returns Cache-Control: private, no-store
+  const tinyPngBase64 =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6p0AAAAASUVORK5CYII=';
+  const uploadA = await reqJson(srv.baseUrl, '/api/uploads', {
+    method: 'POST',
+    token: authA.data.token,
+    body: { dataUrl: `data:image/png;base64,${tinyPngBase64}` }
+  });
+  assert.equal(uploadA.status, 201);
+  const mediaFetch = await fetch(`${srv.baseUrl}${uploadA.data.url}`, {
+    headers: { Authorization: `Bearer ${authA.data.token}` }
+  });
+  assert.equal(mediaFetch.status, 200);
+  assert.equal(mediaFetch.headers.get('cache-control'), 'private, no-store');
+
+  // SW-02: cross-user upload attach rejected (403) on feed, community, and voice reply
+  const crossFeedRes = await reqJson(srv.baseUrl, '/api/feed', {
+    method: 'POST',
+    token: authB.data.token,
+    body: {
+      type: 'NEED',
+      category: 'Water',
+      title: 'Stolen Image Feed',
+      reason: 'Trying to reuse someone else upload.',
+      image: uploadA.data.url
+    }
+  });
+  assert.equal(crossFeedRes.status, 403);
+
+  const crossCommRes = await reqJson(srv.baseUrl, '/api/community', {
+    method: 'POST',
+    token: authB.data.token,
+    body: {
+      title: 'Stolen Image Comm',
+      text: 'Trying to reuse someone else upload.',
+      image: uploadA.data.url
+    }
+  });
+  assert.equal(crossCommRes.status, 403);
+
+  const audioBase64 = Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x01, 0x00]).toString('base64');
+  const audioUploadA = await reqJson(srv.baseUrl, '/api/uploads', {
+    method: 'POST',
+    token: authA.data.token,
+    body: { dataUrl: `data:audio/webm;base64,${audioBase64}` }
+  });
+  assert.equal(audioUploadA.status, 201);
+
+  // SW-05: PATCH /api/profile snaps coordinates to grid
+  const profSnapRes = await reqJson(srv.baseUrl, '/api/profile', {
+    method: 'PATCH',
+    token: authA.data.token,
+    body: { lat: 28.613939, lng: 77.209021 }
+  });
+  assert.equal(profSnapRes.status, 200);
+  assert.equal(profSnapRes.data.user.lat, 28.615);
+  assert.equal(profSnapRes.data.user.lng, 77.21);
+
+  // SW-06: POST /api/feed rejects wrong-case/unknown category & malformed Food pickup times
+  const badCatRes = await reqJson(srv.baseUrl, '/api/feed', {
+    method: 'POST',
+    token: authA.data.token,
+    body: { type: 'GIVE HELP', category: 'food', title: 'Free lunch', reason: 'Fresh meal' }
+  });
+  assert.equal(badCatRes.status, 400);
+
+  const badFoodTimeRes = await reqJson(srv.baseUrl, '/api/feed', {
+    method: 'POST',
+    token: authA.data.token,
+    body: {
+      type: 'GIVE HELP',
+      category: 'Food',
+      title: 'Free lunch',
+      reason: 'around 5 pm',
+      foodSafetyAccepted: true
+    }
+  });
+  assert.equal(badFoodTimeRes.status, 400);
+
+  // SW-01: reports table records feed/community reports with reason & survives unblock
+  const feedA = await reqJson(srv.baseUrl, '/api/feed', {
+    method: 'POST',
+    token: authA.data.token,
+    body: { type: 'NEED', category: 'Water', title: 'Reportable Feed', reason: 'Need water soon.' }
+  });
+  assert.equal(feedA.status, 201);
+  const feedAId = feedA.data.feedPosts.find((p) => p.title === 'Reportable Feed').id;
+
+  const crossReplyRes = await reqJson(srv.baseUrl, `/api/feed/${feedAId}/replies`, {
+    method: 'POST',
+    token: authB.data.token,
+    body: { text: '', isVoice: true, audioUrl: audioUploadA.data.url, durationSec: 2 }
+  });
+  assert.equal(crossReplyRes.status, 403);
+
+  const commA = await reqJson(srv.baseUrl, '/api/community', {
+    method: 'POST',
+    token: authA.data.token,
+    body: { title: 'Reportable Tip', text: 'Community content text.' }
+  });
+  assert.equal(commA.status, 201);
+  const commAId = commA.data.communityPosts.find((p) => p.title === 'Reportable Tip').id;
+
+  const repFeedRes = await reqJson(srv.baseUrl, `/api/feed/${feedAId}/report`, {
+    method: 'POST',
+    token: authB.data.token,
+    body: { reason: 'Unsafe item listing' }
+  });
+  assert.equal(repFeedRes.status, 200);
+
+  const repCommRes = await reqJson(srv.baseUrl, `/api/community/${commAId}/report`, {
+    method: 'POST',
+    token: authB.data.token,
+    body: { reason: 'Harmful advice' }
+  });
+  assert.equal(repCommRes.status, 200);
+
+  // Unblock Owner A — reports must survive
+  const unblockRes = await reqJson(
+    srv.baseUrl,
+    `/api/blocks/${encodeURIComponent(authA.data.user.name)}`,
+    { method: 'DELETE', token: authB.data.token }
+  );
+  assert.equal(unblockRes.status, 200);
+
+  const savedReports = srv.db.prepare('SELECT post_type, post_id, reason, status FROM reports ORDER BY created_at ASC').all();
+  assert.equal(savedReports.length, 2);
+  assert.deepEqual(
+    savedReports.map((r) => ({ post_type: r.post_type, post_id: r.post_id, reason: r.reason, status: r.status })),
+    [
+      { post_type: 'feed', post_id: feedAId, reason: 'Unsafe item listing', status: 'open' },
+      { post_type: 'community', post_id: commAId, reason: 'Harmful advice', status: 'open' }
+    ]
+  );
+
+  // Admin endpoint returns 404 without ADMIN_API_KEY, 401 with wrong key, 200/PATCH with valid key
+  const adminNoKeyGet = await reqJson(srv.baseUrl, '/api/admin/reports');
+  assert.equal(adminNoKeyGet.status, 404);
+  const adminNoKeyPatch = await reqJson(srv.baseUrl, `/api/admin/reports/missing`, {
+    method: 'PATCH',
+    body: { status: 'actioned' }
+  });
+  assert.equal(adminNoKeyPatch.status, 404);
+
+  process.env.ADMIN_API_KEY = 'sw-test-admin-secret-key';
+  const adminBadKey = await reqJson(srv.baseUrl, '/api/admin/reports', { token: 'wrong-key' });
+  assert.equal(adminBadKey.status, 401);
+
+  const adminList = await reqJson(srv.baseUrl, '/api/admin/reports?status=open', {
+    token: 'sw-test-admin-secret-key'
+  });
+  assert.equal(adminList.status, 200);
+  assert.equal(adminList.data.reports.length, 2);
+
+  const targetReportId = adminList.data.reports[0].id;
+  const adminPatch = await reqJson(srv.baseUrl, `/api/admin/reports/${targetReportId}`, {
+    method: 'PATCH',
+    token: 'sw-test-admin-secret-key',
+    body: { status: 'actioned', resolvedBy: 'moderator-1' }
+  });
+  assert.equal(adminPatch.status, 200);
+  assert.equal(adminPatch.data.report.status, 'actioned');
+  assert.equal(adminPatch.data.report.resolved_by, 'moderator-1');
+  assert.ok(adminPatch.data.report.resolved_at > 0);
+
+  // SW-02: DELETE /api/profile deletes unposted owned uploads (row + file)
+  const unpostedFilename = path.basename(uploadA.data.url);
+  const unpostedDiskPath = path.join(srv.uploadsDir, unpostedFilename);
+  assert.equal(fs.existsSync(unpostedDiskPath), true);
+  assert.ok(srv.db.prepare('SELECT 1 FROM uploads WHERE filename = ?').get(unpostedFilename));
+
+  const delProfRes = await reqJson(srv.baseUrl, '/api/profile', {
+    method: 'DELETE',
+    token: authA.data.token
+  });
+  assert.equal(delProfRes.status, 200);
+  assert.equal(srv.db.prepare('SELECT 1 FROM uploads WHERE filename = ?').get(unpostedFilename), undefined);
+  assert.equal(fs.existsSync(unpostedDiskPath), false);
 });

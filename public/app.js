@@ -76,6 +76,7 @@ const I18N = {
     notifications: 'Notifications',
     privacyPolicy: 'Privacy Policy',
     termsOfService: 'Terms of Service',
+    childSafety: 'Child Safety',
     replySingular: 'reply',
     replyPlural: 'replies',
     emptyFeedTitle: 'Your neighborhood circle is quiet right now',
@@ -315,6 +316,7 @@ const I18N = {
     notifications: 'सूचनाएं',
     privacyPolicy: 'गोपनीयता नीति',
     termsOfService: 'सेवा की शर्तें',
+    childSafety: 'बाल सुरक्षा',
     replySingular: 'जवाब',
     replyPlural: 'जवाब',
     emptyFeedTitle: 'आपका पड़ोस दायरा अभी शांत है',
@@ -553,6 +555,7 @@ const I18N = {
     notifications: 'ਸੂਚਨਾਵਾਂ',
     privacyPolicy: 'ਗੋਪਨੀਯਤਾ ਨੀਤੀ',
     termsOfService: 'ਸੇਵਾ ਦੀਆਂ ਸ਼ਰਤਾਂ',
+    childSafety: 'ਬਾਲ ਸੁਰੱਖਿਆ',
     replySingular: 'ਜਵਾਬ',
     replyPlural: 'ਜਵਾਬ',
     emptyFeedTitle: 'ਤੁਹਾਡਾ ਗੁਆਂਢੀ ਘੇਰਾ ਇਸ ਵੇਲੇ ਸ਼ਾਂਤ ਹੈ',
@@ -1159,18 +1162,25 @@ function escapeHTML(str) {
     .replace(/'/g, '&#39;');
 }
 
+let activeToastTimer = null;
+
 function showToast(msg, type = 'success') {
   const box = document.getElementById('toastContainer');
   if (!box) return;
-  while (box.children.length >= 3) {
-    box.firstElementChild.remove();
+  if (activeToastTimer) {
+    clearTimeout(activeToastTimer);
+    activeToastTimer = null;
   }
+  box.innerHTML = '';
   const el = document.createElement('div');
   const bg = type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-slate-900' : 'bg-emerald-700';
   el.className = `${bg} text-white text-xs font-extrabold px-4 py-2.5 rounded-full shadow-lg text-center animate-fade-in`;
   el.textContent = msg;
   box.appendChild(el);
-  setTimeout(() => el.remove(), 2600);
+  activeToastTimer = setTimeout(() => {
+    activeToastTimer = null;
+    el.remove();
+  }, 2600);
 }
 
 function applyTheme() {
@@ -1736,6 +1746,10 @@ function renderLogin(root) {
           <a href="/terms" class="underline text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 font-bold">
             ${escapeHTML(t('termsOfService'))}
           </a>
+          •
+          <a href="/child-safety" class="underline text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 font-bold">
+            ${escapeHTML(t('childSafety'))}
+          </a>
         </p>
       </div>
     </div>
@@ -1823,6 +1837,9 @@ function retryGoogleScriptLoad() {
   render();
 }
 
+let initializedGsiClientId = null;
+let initializedGsiApi = null;
+
 function initGoogleIdentityButton() {
   const clientId = state.authConfig && state.authConfig.googleClientId;
   if (!clientId || state.isSigningIn) return;
@@ -1830,53 +1847,58 @@ function initGoogleIdentityButton() {
   const renderBtn = () => {
     if (state.screen !== 'login' || state.isSigningIn) return;
     const target = document.getElementById('gsiButtonContainer');
-    if (!target || !window.google || !window.google.accounts || !window.google.accounts.id) return;
+    const gsiId = window.google && window.google.accounts && window.google.accounts.id;
+    if (!target || !gsiId) return;
 
     target.innerHTML = '';
-    window.google.accounts.id.initialize({
-      client_id: clientId,
-      ux_mode: 'popup',
-      callback: async (response) => {
-        if (!response || !response.credential) {
-          state.isSigningIn = false;
-          state.loginError = t('signInRetryHint');
-          render();
-          showToast(state.loginError, 'error');
-          return;
-        }
-        state.isSigningIn = true;
-        state.loginError = '';
-        render();
-        try {
-          const payload = await apiRequest('/api/auth/google', {
-            method: 'POST',
-            body: { idToken: response.credential }
-          });
-          state.isSigningIn = false;
-          state.loginError = '';
-          state.isLoggedIn = true;
-          state.screen = 'main';
-          state.activeTab = 'home';
-          hydrateFromServer(payload);
-          startLiveSync();
-          if (state.locationPrivacy !== false) {
-            if (state.userCoords.lat !== null && state.userCoords.lng !== null) {
-              syncResolvedCoords(state.userCoords.lat, state.userCoords.lng);
-            } else {
-              requestBrowserLocation(syncResolvedCoords);
-            }
+    if (initializedGsiClientId !== clientId || initializedGsiApi !== gsiId) {
+      gsiId.initialize({
+        client_id: clientId,
+        ux_mode: 'popup',
+        callback: async (response) => {
+          if (!response || !response.credential) {
+            state.isSigningIn = false;
+            state.loginError = t('signInRetryHint');
+            render();
+            showToast(state.loginError, 'error');
+            return;
           }
+          state.isSigningIn = true;
+          state.loginError = '';
           render();
-          showToast(t('welcomeToast'));
-        } catch (err) {
-          state.isSigningIn = false;
-          state.loginError = (err && err.message) || t('signInRetryHint');
-          render();
-          showToast(state.loginError, 'error');
+          try {
+            const payload = await apiRequest('/api/auth/google', {
+              method: 'POST',
+              body: { idToken: response.credential }
+            });
+            state.isSigningIn = false;
+            state.loginError = '';
+            state.isLoggedIn = true;
+            state.screen = 'main';
+            state.activeTab = 'home';
+            hydrateFromServer(payload);
+            startLiveSync();
+            if (state.locationPrivacy !== false) {
+              if (state.userCoords.lat !== null && state.userCoords.lng !== null) {
+                syncResolvedCoords(state.userCoords.lat, state.userCoords.lng);
+              } else {
+                requestBrowserLocation(syncResolvedCoords);
+              }
+            }
+            render();
+            showToast(t('welcomeToast'));
+          } catch (err) {
+            state.isSigningIn = false;
+            state.loginError = (err && err.message) || t('signInRetryHint');
+            render();
+            showToast(state.loginError, 'error');
+          }
         }
-      }
-    });
-    window.google.accounts.id.renderButton(target, {
+      });
+      initializedGsiClientId = clientId;
+      initializedGsiApi = gsiId;
+    }
+    gsiId.renderButton(target, {
       theme: state.theme === 'dark' ? 'filled_black' : 'outline',
       size: 'large',
       shape: 'pill',
@@ -2172,24 +2194,74 @@ function computeJitteredMapPins(posts) {
   }
 
   const posMap = new Map();
-  const clampPin = (val) => Math.max(10, Math.min(90, Number(val.toFixed(1))));
+  const CENTER = 50;
+  const MIN_CENTER_DIST = 20;
+  const MAX_CENTER_DIST = 38;
+  const MIN_PIN_SEP = 15;
+  const clampCoord = (val) => Math.max(12, Math.min(88, Number(val.toFixed(1))));
+  const clampToRing = (x, y, seedKey) => {
+    const dx = x - CENTER;
+    const dy = y - CENTER;
+    const dist = Math.hypot(dx, dy);
+    const angle = dist < 0.01 ? hashIdToUnit(seedKey) * Math.PI * 2 : Math.atan2(dy, dx);
+    const clampedDist = Math.max(MIN_CENTER_DIST, Math.min(MAX_CENTER_DIST, dist));
+    return {
+      x: CENTER + clampedDist * Math.cos(angle),
+      y: CENTER + clampedDist * Math.sin(angle)
+    };
+  };
 
+  const placed = [];
   for (const cl of clusters) {
     if (cl.items.length === 1) {
       const p = cl.items[0];
-      posMap.set(p.id, { dispX: clampPin(Number(p.x)), dispY: clampPin(Number(p.y)) });
+      const pt = clampToRing(Number(p.x), Number(p.y), p.id);
+      placed.push({ id: p.id, x: pt.x, y: pt.y });
     } else {
       const k = cl.items.length;
       const baseAngle = hashIdToUnit(cl.items[0].id) * Math.PI * 2;
-      const ringRadius = Math.min(16, 9 + k * 1.2);
+      const centerDist = Math.hypot(cl.cx - CENTER, cl.cy - CENTER);
+      const ringRadius = centerDist < MIN_CENTER_DIST ? Math.max(MIN_CENTER_DIST, Math.min(32, 15 + k * 2)) : Math.min(18, 9 + k * 1.4);
+      const ringCx = centerDist < MIN_CENTER_DIST ? CENTER : cl.cx;
+      const ringCy = centerDist < MIN_CENTER_DIST ? CENTER : cl.cy;
       cl.items.forEach((p, idx) => {
         const angle = baseAngle + (2 * Math.PI * idx) / k;
-        posMap.set(p.id, {
-          dispX: clampPin(cl.cx + ringRadius * Math.cos(angle)),
-          dispY: clampPin(cl.cy + ringRadius * Math.sin(angle))
-        });
+        const pt = clampToRing(ringCx + ringRadius * Math.cos(angle), ringCy + ringRadius * Math.sin(angle), p.id);
+        placed.push({ id: p.id, x: pt.x, y: pt.y });
       });
     }
+  }
+
+  for (let iter = 0; iter < 12; iter++) {
+    let moved = false;
+    for (let i = 0; i < placed.length; i++) {
+      for (let j = i + 1; j < placed.length; j++) {
+        const a = placed[i];
+        const b = placed[j];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < MIN_PIN_SEP) {
+          const angle = dist < 0.01 ? hashIdToUnit(`${a.id}:${b.id}`) * Math.PI * 2 : Math.atan2(dy, dx);
+          const push = (MIN_PIN_SEP - dist) / 2 + 0.1;
+          a.x -= push * Math.cos(angle);
+          a.y -= push * Math.sin(angle);
+          b.x += push * Math.cos(angle);
+          b.y += push * Math.sin(angle);
+          moved = true;
+        }
+      }
+    }
+    for (const item of placed) {
+      const pt = clampToRing(item.x, item.y, item.id);
+      item.x = pt.x;
+      item.y = pt.y;
+    }
+    if (!moved) break;
+  }
+
+  for (const item of placed) {
+    posMap.set(item.id, { dispX: clampCoord(item.x), dispY: clampCoord(item.y) });
   }
 
   return posts.map((p) => {
@@ -4202,6 +4274,9 @@ function openDrawer() {
       </a>
       <a href="/terms" class="w-full p-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between text-xs font-extrabold text-slate-800 dark:text-slate-100">
         <span>📜 ${escapeHTML(t('termsOfService'))}</span><span class="text-slate-600 dark:text-slate-300">›</span>
+      </a>
+      <a href="/child-safety" class="w-full p-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between text-xs font-extrabold text-slate-800 dark:text-slate-100">
+        <span>🛡️ ${escapeHTML(t('childSafety'))}</span><span class="text-slate-600 dark:text-slate-300">›</span>
       </a>
 
       ${

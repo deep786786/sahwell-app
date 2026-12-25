@@ -349,6 +349,11 @@ test.describe('1) Unauth & Login UX', () => {
     await page.locator('[data-action="toggle-theme"]').click();
     await expect(page.locator('html')).not.toHaveClass(/dark/);
 
+    // SW-20: rapid language/theme toggles keep at most 1 visible toast
+    await expect(page.locator('#toastContainer > div')).toHaveCount(1);
+    const toastCount = await page.locator('#toastContainer > div').count();
+    expect(toastCount).toBeLessThanOrEqual(1);
+
     // Quick Tour returns to Onboarding and Skip returns to Login
     await page.locator('[data-action="open-tour"]').click();
     await expect(page.getByText('1 / 3 • HYPER-LOCAL HELP')).toBeVisible();
@@ -387,13 +392,24 @@ test.describe('1) Unauth & Login UX', () => {
     await page.locator('#menuDrawer [data-action="logout-user"]').click();
     await expect(page.getByText('Welcome to your 10 km circle')).toBeVisible();
 
+    // Verify direct /child-safety link on Login footer
+    const loginChildSafetyLink = page.locator('#viewRoot a[href="/child-safety"]');
+    await expect(loginChildSafetyLink).toBeVisible();
+    await loginChildSafetyLink.click();
+    await expect(page).toHaveURL(`${baseURL}/child-safety`);
+    await expect(page.getByRole('heading', { name: 'Sahwell Child Safety Standards' })).toBeVisible();
+    await assertZeroInlineHandlersAndScripts(page);
+
+    await page.locator('a[href="/"]').click();
+    await expect(page.getByText('Welcome to your 10 km circle')).toBeVisible();
+
     const privacyLink = page.locator('#viewRoot a[href="/privacy"]');
     await expect(privacyLink).toBeVisible();
     await privacyLink.click();
     await expect(page).toHaveURL(`${baseURL}/privacy`);
     await expect(page.getByRole('heading', { name: 'Sahwell Privacy Policy' })).toBeVisible();
-    await expect(page.getByText('1. Account & Google Sign-In Data')).toBeVisible();
-    await expect(page.getByText('5. Session Control & Deleting Your Account')).toBeVisible();
+    await expect(page.getByText('1. Account, Eligibility (18+) & Google Sign-In Data')).toBeVisible();
+    await expect(page.getByText('6. Session Control, Deleting Your Account & Contact')).toBeVisible();
     await assertZeroInlineHandlersAndScripts(page);
 
     // Return to login screen via Back to App and verify /terms link + page
@@ -406,6 +422,7 @@ test.describe('1) Unauth & Login UX', () => {
     await expect(page.getByRole('heading', { name: 'Sahwell Terms of Service' })).toBeVisible();
     await expect(page.getByText('3. Food Sharing & Food Safety Rules')).toBeVisible();
     await expect(page.getByText('5. Wellness Levels (Non-Medical Disclaimer)')).toBeVisible();
+    await expect(page.locator('body')).not.toContainText(/focus timer/i);
     await assertZeroInlineHandlersAndScripts(page);
 
     // Follow footer link from /terms to /child-safety and verify CSAE page
@@ -572,7 +589,21 @@ test.describe('2) Full User Journeys', () => {
     await page.locator('[data-action="set-subtab"][data-subtab="map"]').click();
     await expect(page.locator('[data-action="select-map-pin"]')).toHaveCount(1);
     await expect(page.getByText('1 Active Pins')).toBeVisible();
+    const assertPinDoesNotOverlapYou = async () => {
+      const youBox = await page.locator('#homeSubContent .z-10').boundingBox();
+      const pinBox = await page.locator('[data-action="select-map-pin"]').first().boundingBox();
+      expect(youBox).not.toBeNull();
+      expect(pinBox).not.toBeNull();
+      const overlaps =
+        pinBox.x < youBox.x + youBox.width &&
+        pinBox.x + pinBox.width > youBox.x &&
+        pinBox.y < youBox.y + youBox.height &&
+        pinBox.y + pinBox.height > youBox.y;
+      expect(overlaps, `Map pin overlaps center "You" dot: pin=${JSON.stringify(pinBox)} you=${JSON.stringify(youBox)}`).toBe(false);
+    };
+    await assertPinDoesNotOverlapYou();
     await page.locator('[data-action="select-map-pin"]').first().click();
+    await assertPinDoesNotOverlapYou();
     await expect(page.getByText('Need 2 drinking water cans')).toBeVisible();
 
     // Track browser geolocation calls while Ghost Mode is enabled

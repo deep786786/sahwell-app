@@ -161,8 +161,12 @@ async function verifyGoogleCredential(idToken) {
   if (!payload.email) {
     throw createAuthError('Google account email missing', 401);
   }
+  const cleanSub = payload.sub ? String(payload.sub).trim() : '';
+  if (!cleanSub) {
+    throw createAuthError('Google account identifier missing', 401);
+  }
   return {
-    sub: payload.sub ? String(payload.sub).trim() : '',
+    sub: cleanSub,
     email: String(payload.email).toLowerCase(),
     name: String(payload.name || payload.email.split('@')[0] || 'User')
   };
@@ -173,15 +177,22 @@ function findOrCreateUser(db, { email, name, sub }) {
   const cleanSub = String(sub || '').trim();
   const cleanName = String(name || '').trim() || cleanEmail.split('@')[0] || 'User';
 
-  let user = cleanSub
-    ? db.prepare('SELECT * FROM users WHERE google_sub = ?').get(cleanSub)
-    : null;
+  if (!cleanSub) {
+    throw createAuthError('Google account identifier missing', 401);
+  }
+
+  let user = db.prepare('SELECT * FROM users WHERE google_sub = ?').get(cleanSub);
 
   if (!user) {
     user = db.prepare('SELECT * FROM users WHERE email = ?').get(cleanEmail);
-    if (user && cleanSub && !user.google_sub) {
-      db.prepare('UPDATE users SET google_sub = ? WHERE id = ?').run(cleanSub, user.id);
-      user = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
+    if (user) {
+      if (user.google_sub && user.google_sub !== cleanSub) {
+        throw createAuthError('This email is already linked to a different Google account.', 409);
+      }
+      if (!user.google_sub) {
+        db.prepare('UPDATE users SET google_sub = ? WHERE id = ?').run(cleanSub, user.id);
+        user = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
+      }
     }
   } else if (cleanEmail && user.email !== cleanEmail) {
     const emailOwner = db.prepare('SELECT id FROM users WHERE email = ?').get(cleanEmail);

@@ -48,7 +48,9 @@ const ALLOWED_COMMUNITY_CATEGORIES = new Set([
 
 const ALLOWED_AUDIO_EXTENSIONS = new Set(['webm', 'ogg', 'm4a', 'mp3']);
 const ALLOWED_IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'webp', 'gif']);
-const UPLOAD_ORPHAN_MAX_AGE_MS = 24 * 3600 * 1000;
+const UPLOAD_ORPHAN_MAX_AGE_MS = 2 * 60 * 60 * 1000;
+const MAX_USER_UPLOAD_BYTES = 40 * 1024 * 1024;
+const ALLOWED_REPORT_STATUSES = new Set(['reviewed', 'dismissed', 'actioned']);
 
 const ALLOWED_UPLOAD_MIMES = {
   'image/png': 'png',
@@ -150,7 +152,74 @@ function clampScore(val, fallback = 0) {
   return Math.max(0, Math.min(100, Math.round(num)));
 }
 
-function sanitizeImageUrl(rawUrl, uploadsDir = '') {
+function checkUploadOwnership(db, filename, userId) {
+  if (!db || !userId) return { ok: true };
+  const row = db.prepare('SELECT owner_id FROM uploads WHERE filename = ?').get(filename);
+  if (row && row.owner_id !== userId) {
+    return { ok: false, status: 403, error: "You cannot attach another user's uploaded media." };
+  }
+  return { ok: true };
+}
+
+function checkAdminAuth(req) {
+  const configuredKey = safeString(process.env.ADMIN_API_KEY).trim();
+  if (!configuredKey) {
+    return { ok: false, status: 404, error: 'Endpoint not found' };
+  }
+  const authHeader = safeString(req.headers.authorization);
+  if (!authHeader.startsWith('Bearer ')) {
+    return { ok: false, status: 401, error: 'Admin authentication required.' };
+  }
+  const provided = authHeader.slice(7).trim();
+  const expectedBuf = Buffer.from(configuredKey, 'utf8');
+  const providedBuf = Buffer.from(provided, 'utf8');
+  if (expectedBuf.length !== providedBuf.length || !crypto.timingSafeEqual(expectedBuf, providedBuf)) {
+    return { ok: false, status: 401, error: 'Invalid admin credentials.' };
+  }
+  return { ok: true };
+}
+
+function emitModerationReport(report) {
+  console.warn(
+    '[Moderation Report]',
+    JSON.stringify({
+      id: report.id,
+      postType: report.post_type,
+      postId: report.post_id,
+      reporterId: report.reporter_id,
+      reportedUserId: report.reported_user_id,
+      reason: report.reason,
+      createdAt: report.created_at
+    })
+  );
+  const webhookUrl = safeString(process.env.MODERATION_WEBHOOK_URL).trim();
+  if (!webhookUrl) return;
+  try {
+    const parsed = new URL(webhookUrl);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return;
+  } catch {
+    return;
+  }
+  Promise.resolve()
+    .then(() =>
+      fetch(webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(report),
+        signal: AbortSignal.timeout(5000)
+      })
+    )
+    .then((resp) => {
+      if (!resp.ok) {
+        console.warn('[Moderation Webhook] Non-OK response:', resp.status);
+      }
+    })
+    .catch((err) => {
+      console.warn('[Moderation Webhook] Delivery failed:', err && (err.code || err.message));
+    });
+}
+
+function sanitizeImageUrl(rawUrl, uploadsDir = '', db = null, ownerUserId = '') {
   if (rawUrl === undefined || rawUrl === null || rawUrl === '') return { ok: true, url: '' };
   if (typeof rawUrl !== 'string' || rawUrl.length > 1000) {
     return { ok: false, error: 'Image URL is too long or invalid.' };
@@ -171,10 +240,12 @@ function sanitizeImageUrl(rawUrl, uploadsDir = '') {
       return { ok: false, error: 'Uploaded image file does not exist on server.' };
     }
   }
+  const ownCheck = checkUploadOwnership(db, filename, ownerUserId);
+  if (!ownCheck.ok) return ownCheck;
   return { ok: true, url: `/uploads/${filename}` };
 }
 
-function validatePickupTimeRange(reason) {
+function validatePickupTimeRange(reason, strictFood = false) {
   const trimmed = reason.trim();
   const match12h = trimmed.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)\s*(?:to|-)\s*(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
   if (match12h) {
@@ -210,6 +281,10 @@ function validatePickupTimeRange(reason) {
     return { ok: true };
   }
 
+  if (strictFood && /\d{1,2}:\d{2}|\b(?:am|pm)\b|\d+\s*(?:to|-)\s*\d+/i.test(trimmed)) {
+    return { ok: false, error: 'Invalid pickup time format.' };
+  }
+
   return { ok: true };
 }
 
@@ -223,7 +298,7 @@ function extractUploadFilename(rawUrl) {
   return filename;
 }
 
-function sanitizeAudioUrl(rawUrl, uploadsDir) {
+function sanitizeAudioUrl(rawUrl, uploadsDir, db = null, ownerUserId = '') {
   const filename = extractUploadFilename(rawUrl);
   if (!filename) {
     return { ok: false, error: 'A valid uploaded audioUrl (/uploads/...) is required.' };
@@ -238,6 +313,8 @@ function sanitizeAudioUrl(rawUrl, uploadsDir) {
   if (!resolvedFile.startsWith(resolvedDir + path.sep) || !fs.existsSync(resolvedFile)) {
     return { ok: false, error: 'Uploaded audio file does not exist on server.' };
   }
+  const ownCheck = checkUploadOwnership(db, filename, ownerUserId);
+  if (!ownCheck.ok) return ownCheck;
   return { ok: true, url: `/uploads/${filename}` };
 }
 
@@ -309,6 +386,7 @@ function deleteUnreferencedUploads(db, uploadsDir, candidateUrls) {
       EXISTS(SELECT 1 FROM feed_replies WHERE audio_url = ?)
     ) AS in_use
   `);
+  const delUploadStmt = db.prepare('DELETE FROM uploads WHERE filename = ?');
 
   for (const rawUrl of candidateUrls) {
     const filename = extractUploadFilename(rawUrl);
@@ -324,8 +402,11 @@ function deleteUnreferencedUploads(db, uploadsDir, candidateUrls) {
     if (!resolvedFile.startsWith(resolvedDir + path.sep)) continue;
     try {
       fs.unlinkSync(resolvedFile);
+      delUploadStmt.run(filename);
     } catch (err) {
-      if (err && err.code !== 'ENOENT') {
+      if (err && err.code === 'ENOENT') {
+        delUploadStmt.run(filename);
+      } else {
         console.error('[Uploads] Failed to delete unreferenced file:', filename, err.code || err.message);
       }
     }
@@ -527,7 +608,11 @@ function isJsonMutationRoute(method, reqPath) {
     );
   }
   if (method === 'PATCH') {
-    return normalizedPath === '/api/profile' || normalizedPath === '/api/wellness/period';
+    return (
+      normalizedPath === '/api/profile' ||
+      normalizedPath === '/api/wellness/period' ||
+      /^\/api\/admin\/reports\/[^/]+$/.test(normalizedPath)
+    );
   }
   if (method === 'PUT') {
     return normalizedPath === '/api/wellness/checkin';
@@ -661,10 +746,10 @@ function createApp(options = {}) {
     (req, res, next) => {
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Content-Security-Policy', "default-src 'none'");
-      res.setHeader('Cache-Control', 'private, max-age=86400');
+      res.setHeader('Cache-Control', 'private, no-store');
       next();
     },
-    express.static(uploadsDir, { maxAge: '1d' })
+    express.static(uploadsDir, { cacheControl: false })
   );
 
   // CSRF + JSON Content-Type enforcement on API mutation routes
@@ -753,12 +838,12 @@ function createApp(options = {}) {
     return next();
   });
 
-  // Scope 6mb JSON limit strictly to /api/uploads; 100kb elsewhere
+  // Scope 6mb JSON limit strictly to authenticated POST /api/uploads; 100kb elsewhere
   const uploadJsonParser = express.json({ limit: '6mb' });
   const defaultJsonParser = express.json({ limit: '100kb' });
   app.use((req, res, next) => {
     if (normalizeApiPath(req.path) === '/api/uploads') {
-      return uploadJsonParser(req, res, next);
+      return next();
     }
     return defaultJsonParser(req, res, next);
   });
@@ -938,8 +1023,9 @@ function createApp(options = {}) {
         if (!coords) {
           return res.status(400).json({ error: 'Valid latitude (-90..90) and longitude (-180..180) are required.' });
         }
+        const snapped = snapCoordsToGrid(coords);
         updates.push('lat = ?', 'lng = ?');
-        params.push(coords.lat, coords.lng);
+        params.push(snapped.lat, snapped.lng);
       }
     }
     if (body.theme !== undefined) {
@@ -1058,6 +1144,12 @@ function createApp(options = {}) {
         .all(req.user.id, req.user.id);
       for (const row of replyAudios) urls.push(row.audio_url);
 
+      const ownedUploads = db
+        .prepare('SELECT filename FROM uploads WHERE owner_id = ?')
+        .all(req.user.id);
+      for (const row of ownedUploads) urls.push(`/uploads/${row.filename}`);
+
+      db.prepare('DELETE FROM uploads WHERE owner_id = ?').run(req.user.id);
       db.prepare('DELETE FROM blocked_users WHERE blocked_user_id = ?').run(req.user.id);
       db.prepare('DELETE FROM users WHERE id = ?').run(req.user.id);
       return urls;
@@ -1072,6 +1164,7 @@ function createApp(options = {}) {
   app.post(
     '/api/uploads',
     auth,
+    uploadJsonParser,
     asyncHandler(async (req, res) => {
       const { dataUrl } = plainBody(req);
       if (typeof dataUrl !== 'string') {
@@ -1098,11 +1191,29 @@ function createApp(options = {}) {
         return res.status(400).json({ error: `Uploaded file signature does not match ${mime}.` });
       }
 
-      const filename = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+      const usageRow = db
+        .prepare('SELECT COALESCE(SUM(size_bytes), 0) AS total_bytes FROM uploads WHERE owner_id = ?')
+        .get(req.user.id);
+      const usedBytes = Number(usageRow && usageRow.total_bytes) || 0;
+      if (usedBytes + buffer.length > MAX_USER_UPLOAD_BYTES) {
+        return res.status(413).json({
+          error: 'Upload storage limit reached (40 MB max). Please delete old posts or drafts.'
+        });
+      }
+
+      const now = Date.now();
+      const filename = `${now}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+      const filePath = path.join(uploadsDir, filename);
       try {
         await fs.promises.mkdir(uploadsDir, { recursive: true });
-        await fs.promises.writeFile(path.join(uploadsDir, filename), buffer);
+        await fs.promises.writeFile(filePath, buffer);
+        db.prepare(
+          'INSERT INTO uploads (filename, owner_id, size_bytes, created_at) VALUES (?, ?, ?, ?)'
+        ).run(filename, req.user.id, buffer.length, now);
       } catch (err) {
+        try {
+          await fs.promises.unlink(filePath);
+        } catch {}
         const code = err && err.code;
         console.error('[Upload Error]', code || 'UNKNOWN', err);
         if (code === 'ENOSPC' || code === 'EDQUOT') {
@@ -1134,7 +1245,14 @@ function createApp(options = {}) {
     if (!cleanType) {
       return res.status(400).json({ error: 'Post type must be NEED or GIVE HELP.' });
     }
-    const cleanCat = ALLOWED_CATEGORIES.has(category) ? category : 'Others';
+    if (category !== undefined && category !== null && typeof category !== 'string') {
+      return res.status(400).json({ error: 'Invalid feed category.' });
+    }
+    const rawCat = category === undefined || category === null ? '' : category.trim();
+    if (rawCat && !ALLOWED_CATEGORIES.has(rawCat)) {
+      return res.status(400).json({ error: 'Invalid feed category.' });
+    }
+    const cleanCat = rawCat || 'Others';
     if (cleanType === 'GIVE HELP' && cleanCat === 'Food' && foodSafetyAccepted !== true) {
       return res.status(400).json({ error: 'Please accept the Food Safety Rules before sharing food.' });
     }
@@ -1154,15 +1272,15 @@ function createApp(options = {}) {
       return res.status(400).json({ error: 'Reason cannot exceed 30 words.' });
     }
     if (cleanType === 'GIVE HELP') {
-      const pickupCheck = validatePickupTimeRange(cleanReason);
+      const pickupCheck = validatePickupTimeRange(cleanReason, cleanCat === 'Food');
       if (!pickupCheck.ok) {
         return res.status(400).json({ error: pickupCheck.error });
       }
     }
 
-    const imgCheck = sanitizeImageUrl(image, uploadsDir);
+    const imgCheck = sanitizeImageUrl(image, uploadsDir, db, req.user.id);
     if (!imgCheck.ok) {
-      return res.status(400).json({ error: imgCheck.error });
+      return res.status(imgCheck.status || 400).json({ error: imgCheck.error });
     }
     const cleanImage = imgCheck.url;
     const isGhostMode = Number(req.user.location_privacy) === 0;
@@ -1245,14 +1363,29 @@ function createApp(options = {}) {
     });
   });
 
-  // Nearby Feed: Report & block post author
+  // Nearby Feed: Report & block post author (persisted to moderation reports queue)
   app.post('/api/feed/:id/report', auth, (req, res) => {
-    const post = db.prepare('SELECT id, user_id, author_name FROM feed_posts WHERE id = ?').get(req.params.id);
+    const post = db
+      .prepare('SELECT id, user_id, author_name, title, reason, image_url FROM feed_posts WHERE id = ?')
+      .get(req.params.id);
     if (!post) return res.status(404).json({ error: 'Post not found.' });
     if (isOwnPostAuthor(post, req.user)) {
       return res.status(400).json({ error: 'Cannot block yourself.' });
     }
     const reason = safeString(plainBody(req).reason).trim().slice(0, 200) || 'Reported feed post';
+    const now = Date.now();
+    const reportRow = {
+      id: 'rep_' + crypto.randomUUID().slice(0, 12),
+      reporter_id: req.user.id,
+      reported_user_id: post.user_id || '',
+      post_type: 'feed',
+      post_id: post.id,
+      reason,
+      content_snapshot: JSON.stringify({ title: post.title || '', text: post.reason || '' }),
+      media_url: post.image_url || '',
+      status: 'open',
+      created_at: now
+    };
 
     runInTransaction(db, () => {
       db.prepare(
@@ -1262,9 +1395,27 @@ function createApp(options = {}) {
         post.author_name,
         post.user_id || '',
         reason,
-        Date.now()
+        now
+      );
+      db.prepare(`
+        INSERT INTO reports (
+          id, reporter_id, reported_user_id, post_type, post_id, reason, content_snapshot, media_url, status, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        reportRow.id,
+        reportRow.reporter_id,
+        reportRow.reported_user_id,
+        reportRow.post_type,
+        reportRow.post_id,
+        reportRow.reason,
+        reportRow.content_snapshot,
+        reportRow.media_url,
+        reportRow.status,
+        reportRow.created_at
       );
     });
+
+    emitModerationReport(reportRow);
 
     const viewerCoords = getQueryViewerCoords(req, req.user);
     res.json({
@@ -1293,9 +1444,9 @@ function createApp(options = {}) {
     const trimmedAudio = typeof audioUrl === 'string' ? audioUrl.trim() : '';
     let cleanAudio = '';
     if (voiceFlag || trimmedAudio) {
-      const audioCheck = sanitizeAudioUrl(trimmedAudio, uploadsDir);
+      const audioCheck = sanitizeAudioUrl(trimmedAudio, uploadsDir, db, req.user.id);
       if (!audioCheck.ok) {
-        return res.status(400).json({ error: audioCheck.error });
+        return res.status(audioCheck.status || 400).json({ error: audioCheck.error });
       }
       cleanAudio = audioCheck.url;
     }
@@ -1421,9 +1572,9 @@ function createApp(options = {}) {
       return res.status(400).json({ error: 'Experience text cannot exceed 1500 characters.' });
     }
 
-    const imgCheck = sanitizeImageUrl(image, uploadsDir);
+    const imgCheck = sanitizeImageUrl(image, uploadsDir, db, req.user.id);
     if (!imgCheck.ok) {
-      return res.status(400).json({ error: imgCheck.error });
+      return res.status(imgCheck.status || 400).json({ error: imgCheck.error });
     }
     const now = Date.now();
     const id = 'c_' + crypto.randomUUID().slice(0, 10);
@@ -1618,13 +1769,29 @@ function createApp(options = {}) {
     });
   });
 
-  // Report & block post author
+  // Report & block post author (persisted to moderation reports queue)
   app.post('/api/community/:id/report', auth, (req, res) => {
-    const post = db.prepare('SELECT user_id, author_name FROM community_posts WHERE id = ?').get(req.params.id);
+    const post = db
+      .prepare('SELECT id, user_id, author_name, title, text, image_url FROM community_posts WHERE id = ?')
+      .get(req.params.id);
     if (!post) return res.status(404).json({ error: 'Community post not found.' });
     if (isOwnPostAuthor(post, req.user)) {
       return res.status(400).json({ error: 'Cannot block yourself.' });
     }
+    const reason = safeString(plainBody(req).reason).trim().slice(0, 200) || 'Reported community post';
+    const now = Date.now();
+    const reportRow = {
+      id: 'rep_' + crypto.randomUUID().slice(0, 12),
+      reporter_id: req.user.id,
+      reported_user_id: post.user_id || '',
+      post_type: 'community',
+      post_id: post.id,
+      reason,
+      content_snapshot: JSON.stringify({ title: post.title || '', text: post.text || '' }),
+      media_url: post.image_url || '',
+      status: 'open',
+      created_at: now
+    };
 
     runInTransaction(db, () => {
       db.prepare(
@@ -1633,10 +1800,28 @@ function createApp(options = {}) {
         req.user.id,
         post.author_name,
         post.user_id || '',
-        'Reported community post',
-        Date.now()
+        reason,
+        now
+      );
+      db.prepare(`
+        INSERT INTO reports (
+          id, reporter_id, reported_user_id, post_type, post_id, reason, content_snapshot, media_url, status, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        reportRow.id,
+        reportRow.reporter_id,
+        reportRow.reported_user_id,
+        reportRow.post_type,
+        reportRow.post_id,
+        reportRow.reason,
+        reportRow.content_snapshot,
+        reportRow.media_url,
+        reportRow.status,
+        reportRow.created_at
       );
     });
+
+    emitModerationReport(reportRow);
 
     const viewerCoords = getQueryViewerCoords(req, req.user);
     res.json({
@@ -1644,6 +1829,46 @@ function createApp(options = {}) {
       communityPosts: getCommunityPostsForUser(db, req.user.id),
       feedPosts: getFeedPostsForUser(db, req.user.id, req.user.radius_km, viewerCoords)
     });
+  });
+
+  // Admin moderation queue (hidden with 404 when ADMIN_API_KEY is unset)
+  app.get('/api/admin/reports', (req, res) => {
+    const adminCheck = checkAdminAuth(req);
+    if (!adminCheck.ok) {
+      return res.status(adminCheck.status).json({ error: adminCheck.error });
+    }
+    const rawStatus = req.query && req.query.status !== undefined ? safeString(req.query.status).trim().toLowerCase() : 'open';
+    const statusFilter = rawStatus || 'open';
+    if (statusFilter !== 'all' && statusFilter !== 'open' && !ALLOWED_REPORT_STATUSES.has(statusFilter)) {
+      return res.status(400).json({ error: 'Invalid report status filter.' });
+    }
+    const reports =
+      statusFilter === 'all'
+        ? db.prepare('SELECT * FROM reports ORDER BY created_at DESC LIMIT 200').all()
+        : db.prepare('SELECT * FROM reports WHERE status = ? ORDER BY created_at DESC LIMIT 200').all(statusFilter);
+    return res.json({ reports });
+  });
+
+  app.patch('/api/admin/reports/:id', (req, res) => {
+    const adminCheck = checkAdminAuth(req);
+    if (!adminCheck.ok) {
+      return res.status(adminCheck.status).json({ error: adminCheck.error });
+    }
+    const body = plainBody(req);
+    const nextStatus = safeString(body.status).trim().toLowerCase();
+    if (!ALLOWED_REPORT_STATUSES.has(nextStatus)) {
+      return res.status(400).json({ error: 'Status must be reviewed, dismissed, or actioned.' });
+    }
+    const resolvedBy = safeString(body.resolvedBy).trim().slice(0, 80) || 'admin';
+    const now = Date.now();
+    const updateRes = db
+      .prepare('UPDATE reports SET status = ?, resolved_at = ?, resolved_by = ? WHERE id = ?')
+      .run(nextStatus, now, resolvedBy, req.params.id);
+    if (!updateRes || Number(updateRes.changes) === 0) {
+      return res.status(404).json({ error: 'Report not found.' });
+    }
+    const report = db.prepare('SELECT * FROM reports WHERE id = ?').get(req.params.id);
+    return res.json({ ok: true, report });
   });
 
   // Wellness: Save Daily Check-in

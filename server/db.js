@@ -144,6 +144,28 @@ function initDatabase(dbPath) {
       created_at INTEGER NOT NULL,
       PRIMARY KEY (user_id, blocked_user_id, blocked_name)
     );
+
+    CREATE TABLE IF NOT EXISTS reports (
+      id TEXT PRIMARY KEY,
+      reporter_id TEXT NOT NULL,
+      reported_user_id TEXT NOT NULL DEFAULT '',
+      post_type TEXT NOT NULL CHECK(post_type IN ('feed', 'community')),
+      post_id TEXT NOT NULL,
+      reason TEXT NOT NULL DEFAULT '',
+      content_snapshot TEXT NOT NULL DEFAULT '',
+      media_url TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open', 'reviewed', 'dismissed', 'actioned')),
+      created_at INTEGER NOT NULL,
+      resolved_at INTEGER,
+      resolved_by TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS uploads (
+      filename TEXT PRIMARY KEY,
+      owner_id TEXT NOT NULL,
+      size_bytes INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL
+    );
   `);
 
   // Safe migrations for existing legacy databases
@@ -290,6 +312,9 @@ function initDatabase(dbPath) {
     CREATE INDEX IF NOT EXISTS idx_blocked_users_blocked_user_id ON blocked_users(blocked_user_id);
     CREATE UNIQUE INDEX IF NOT EXISTS idx_blocked_users_user_target ON blocked_users(user_id, blocked_user_id) WHERE blocked_user_id != '';
     CREATE UNIQUE INDEX IF NOT EXISTS idx_blocked_users_user_name_legacy ON blocked_users(user_id, blocked_name) WHERE blocked_user_id = '';
+    CREATE INDEX IF NOT EXISTS idx_reports_status_created ON reports(status, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_reports_post ON reports(post_type, post_id);
+    CREATE INDEX IF NOT EXISTS idx_uploads_owner_id ON uploads(owner_id);
   `);
 
   return db;
